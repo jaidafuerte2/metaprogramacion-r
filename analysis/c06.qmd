@@ -1,0 +1,710 @@
+---
+title: "6. El código también es un objeto"
+lang: es
+format: html
+editor: visual
+---
+
+## Una pregunta antes de empezar
+
+Cuando escribimos una instrucción como:
+
+``` r
+x + 10
+```
+
+normalmente pensamos en una operación: R toma el valor de `x`, le suma 10 y produce un resultado.
+
+Pero podemos hacer otra pregunta:
+
+**¿Y si no queremos ejecutar esa instrucción todavía? ¿Podemos observar cómo está construida?**
+
+Esta pregunta nos lleva a una idea fundamental de la metaprogramación: el código también puede representarse como un objeto que podemos inspeccionar y manipular.
+
+En este capítulo aprenderemos a observar la estructura de una expresión. Todavía no construiremos programas automáticamente; primero necesitamos reconocer las piezas con las que podremos hacerlo.
+
+## 1. El código tiene una estructura
+
+Empecemos con una operación normal:
+
+``` r
+2 + 2
+```
+
+R la ejecuta y devuelve:
+
+``` text
+[1] 4
+```
+
+En cambio, si intentamos ejecutar:
+
+``` r
+x + 10
+```
+
+sin haber definido `x`, R produce un error. Para realizar la suma necesita encontrar un valor asociado a ese nombre.
+
+Pero podemos conservar la expresión sin ejecutar la suma:
+
+``` r
+expresion <- expression(x + 10)
+
+expresion
+```
+
+Resultado:
+
+``` text
+expression(x + 10)
+```
+
+Examinemos el objeto:
+
+``` r
+typeof(expresion)
+str(expresion)
+```
+
+En nuestro experimento obtuvimos:
+
+``` text
+[1] "expression"
+expression(x + 10)
+```
+
+Un objeto de tipo `expression` es un contenedor especial de R que puede almacenar una o varias expresiones sin evaluarlas. En este caso contiene una sola: `x + 10`.
+
+No es una cadena de caracteres. Tampoco es el resultado de una suma. Es una representación de código que R conserva como objeto.
+
+Podemos extraer la expresión individual:
+
+``` r
+expr <- expresion[[1]]
+
+expr
+typeof(expr)
+str(expr)
+```
+
+Resultados:
+
+``` text
+x + 10
+[1] "language"
+language x + 10
+```
+
+La expresión individual es un objeto de tipo `language`. Más adelante veremos que esta expresión concreta es una llamada.
+
+### Una primera conexión con Racket
+
+En Racket podemos representar código como datos. Por ejemplo:
+
+``` racket
+(define codigo '(+ x 10))
+```
+
+La comilla hace que Racket trate la lista `(+ x 10)` como datos, en lugar de ejecutar la suma.
+
+En R también podemos conservar una representación de código. `expression()` crea un contenedor de expresiones; en capítulos posteriores estudiaremos `quote()`, que permite capturar expresiones individuales de otra manera.
+
+La analogía es conceptual, no una equivalencia exacta: Racket y R tienen mecanismos y sistemas de representación propios. Lo que comparten es la posibilidad de tratar el código como una estructura que puede ser examinada.
+
+## 2. Dos maneras de extraer: `[ ]` y `[[ ]]`
+
+Esta distinción merece atención porque aparecerá repetidamente en metaprogramación.
+
+Tenemos:
+
+``` r
+expresion <- expression(x + 10)
+
+expresion[[1]]
+expresion[1]
+```
+
+Los resultados observados son:
+
+``` text
+x + 10
+expression(x + 10)
+```
+
+¿Por qué son diferentes?
+
+- `[[ ]]` extrae un elemento individual del contenedor.
+- `[ ]` selecciona elementos, pero conserva la estructura del contenedor.
+
+En nuestro caso:
+
+``` r
+expresion[[1]]
+```
+
+extrae la expresión individual `x + 10`. Su tipo es `"language"`.
+
+En cambio:
+
+``` r
+expresion[1]
+```
+
+devuelve un objeto que sigue siendo de tipo `"expression"` y contiene el primer elemento.
+
+Podemos comprobarlo:
+
+``` r
+typeof(expresion)
+typeof(expresion[1])
+typeof(expresion[[1]])
+```
+
+Resultado:
+
+``` text
+[1] "expression"
+[1] "expression"
+[1] "language"
+```
+
+La diferencia no está en el contenido que vemos impreso, sino en la estructura del objeto que recibimos.
+
+Una advertencia: la conservación de estructura depende del tipo de objeto. Cuando más adelante utilicemos `[ ]` sobre una llamada, el resultado será otra llamada, no un contenedor `expression`. Por eso siempre conviene tener presente qué objeto estamos manipulando.
+
+## 3. Una llamada está formada por partes
+
+La expresión:
+
+``` r
+x + 10
+```
+
+no es una pieza indivisible. Tiene componentes.
+
+Podemos inspeccionar su estructura con `as.list()`:
+
+``` r
+partes <- as.list(expr)
+
+partes
+```
+
+En nuestro experimento obtuvimos:
+
+``` text
+[[1]]
+`+`
+
+[[2]]
+x
+
+[[3]]
+[1] 10
+```
+
+Una llamada está organizada de esta manera:
+
+1.  El primer componente representa la función u operador.
+2.  El segundo componente representa el primer argumento.
+3.  El tercer componente representa el segundo argumento.
+
+Podemos extraer cada componente:
+
+``` r
+expr[[1]]
+expr[[2]]
+expr[[3]]
+```
+
+Resultados:
+
+``` text
+`+`
+x
+[1] 10
+```
+
+También podemos inspeccionar sus tipos:
+
+``` r
+typeof(expr[[1]])
+typeof(expr[[2]])
+typeof(expr[[3]])
+```
+
+Resultados:
+
+``` text
+[1] "symbol"
+[1] "symbol"
+[1] "double"
+```
+
+El operador `+` y el nombre `x` son símbolos. El número `10` es un valor numérico de tipo `double`.
+
+Podemos comprobar si los dos primeros componentes son nombres:
+
+``` r
+is.name(expr[[1]])
+is.name(expr[[2]])
+```
+
+Ambos resultados son `TRUE`.
+
+Y podemos comprobar si la expresión completa es una llamada:
+
+``` r
+is.call(expr)
+```
+
+El resultado también es `TRUE`.
+
+Por tanto, podemos describir la estructura así:
+
+| Elemento | Tipo       | Papel                             |
+|----------|------------|-----------------------------------|
+| `+`      | `symbol`   | Operador o función                |
+| `x`      | `symbol`   | Nombre que aparece como argumento |
+| `10`     | `double`   | Valor numérico                    |
+| `x + 10` | `language` | Llamada                           |
+
+En R, `typeof()` utiliza el término `"symbol"` para este tipo de objeto. La función `is.name()` permite comprobar si un objeto es un nombre.
+
+### ¿Qué ocurre si utilizamos `[ ]` sobre una llamada?
+
+Probemos:
+
+``` r
+expr[1]
+expr[2]
+expr[3]
+```
+
+En nuestro entorno los resultados fueron:
+
+``` text
+`+`()
+x()
+10()
+```
+
+Esto puede parecer desconcertante. Recordemos que `expr` ya no es un objeto `expression`: es una llamada de tipo `language`.
+
+Al seleccionar con `[ ]` una parte de una llamada, R conserva la estructura de llamada. El elemento seleccionado queda en la posición de la función u operador de la nueva llamada.
+
+Por eso:
+
+- `expr[1]` representa una llamada cuyo elemento principal es `+`;
+- `expr[2]` representa una llamada cuyo elemento principal es `x`;
+- `expr[3]` representa una llamada cuyo elemento principal es `10`.
+
+Los paréntesis indican que el resultado tiene estructura de llamada. **No significan que `x` o `10` se hayan convertido en funciones válidas.**
+
+Podemos comprobarlo:
+
+``` r
+typeof(expr[3])
+is.name(expr[3])
+is.call(expr[3])
+```
+
+Resultados:
+
+``` text
+[1] "language"
+[1] FALSE
+[1] TRUE
+```
+
+En cambio:
+
+``` r
+typeof(expr[[3]])
+is.name(expr[[3]])
+is.call(expr[[3]])
+```
+
+Resultados:
+
+``` text
+[1] "double"
+[1] FALSE
+[1] FALSE
+```
+
+La diferencia es importante:
+
+- `expr[[3]]` extrae el número `10`.
+- `expr[3]` produce una nueva estructura de llamada que se imprime como `10()`.
+
+`is.call()` comprueba si un objeto tiene estructura de llamada. No comprueba si esa llamada tiene sentido o si puede ejecutarse correctamente.
+
+Por eso una estructura como `10()` puede ser una llamada desde el punto de vista estructural, aunque intentar evaluarla no tenga sentido: `10` no es una función.
+
+**Regla práctica:** para inspeccionar los componentes de una llamada, utiliza `[[ ]]`. Usa `[ ]` cuando quieras seleccionar conservando la estructura de llamada y sepas que ese es el resultado que buscas.
+
+## 4. Una llamada puede contener otra llamada
+
+Veamos un ejemplo algo más complejo:
+
+``` r
+otra_expr <- expression(mean(c(10, 20, 30)))[[1]]
+
+otra_expr
+is.call(otra_expr)
+str(otra_expr)
+```
+
+Resultados:
+
+``` text
+mean(c(10, 20, 30))
+[1] TRUE
+language mean(c(10, 20, 30))
+```
+
+La expresión principal es una llamada a `mean()`.
+
+Examinemos sus componentes:
+
+``` r
+as.list(otra_expr)
+```
+
+La estructura contiene:
+
+``` text
+[[1]]
+mean
+
+[[2]]
+c(10, 20, 30)
+```
+
+El primer componente es el nombre `mean`. El segundo es, a su vez, otra llamada: `c(10, 20, 30)`.
+
+Podemos comprobarlo:
+
+``` r
+is.call(otra_expr[[2]])
+typeof(otra_expr[[2]])
+```
+
+La llamada exterior contiene una llamada interior. Esta organización anidada es habitual en el código de R.
+
+La palabra `language` que aparece en `str()` identifica la familia de objetos de lenguaje a la que pertenece la expresión. En este caso, `is.call()` confirma que se trata de una llamada.
+
+La conexión con Racket vuelve a ser útil: una lista como `'(mean (c 10 20 30))` también permite observar una estructura con una operación exterior y otra interior. Sin embargo, no debemos confundir las listas ordinarias de Racket con los objetos `language` de R.
+
+## 5. Expresiones relacionadas con Business Analytics
+
+Consideremos una operación que podríamos utilizar para calcular la ganancia:
+
+``` r
+expresion_ventas <- expression(Sales - Cost)
+
+expr_ventas <- expresion_ventas[[1]]
+
+expr_ventas
+typeof(expr_ventas)
+is.call(expr_ventas)
+as.list(expr_ventas)
+```
+
+En nuestro experimento obtuvimos:
+
+``` text
+Sales - Cost
+[1] "language"
+[1] TRUE
+
+[[1]]
+`-`
+
+[[2]]
+Sales
+
+[[3]]
+Cost
+```
+
+La estructura contiene el operador `-` y los nombres `Sales` y `Cost`.
+
+Podemos extraer sus componentes:
+
+``` r
+expr_ventas[[1]]
+expr_ventas[[2]]
+expr_ventas[[3]]
+```
+
+Ahora observemos una condición:
+
+``` r
+expresion_filtro <- expression(ventas > 1000)
+
+expr_filtro <- expresion_filtro[[1]]
+
+is.call(expr_filtro)
+as.list(expr_filtro)
+```
+
+La estructura contiene:
+
+``` text
+[[1]]
+`>`
+
+[[2]]
+ventas
+
+[[3]]
+[1] 1000
+```
+
+Estas expresiones representan operaciones que podrían formar parte de un análisis de datos. En este capítulo no las aplicamos a una tabla ni calculamos resultados. Solo aprendemos a reconocer su estructura.
+
+¿Por qué es útil? Porque una herramienta analítica programática podría necesitar identificar qué operación se solicita, qué variables aparecen en ella o qué argumentos forman parte de una condición.
+
+Para construir herramientas así, primero necesitamos poder observar el código como estructura.
+
+## 6. Resumen de lo aprendido
+
+En este capítulo hemos comprobado que:
+
+- `expression()` crea un contenedor que conserva una o varias expresiones sin evaluarlas.
+- Al extraer una expresión individual, podemos obtener un objeto de tipo `"language"`.
+- Una llamada tiene componentes: una función u operador y sus argumentos.
+- Los nombres aparecen como objetos de tipo `"symbol"` y pueden reconocerse con `is.name()`.
+- Los valores, como `10`, conservan su tipo propio.
+- Una llamada puede contener otras llamadas.
+- `as.list()` permite inspeccionar los componentes de una llamada como elementos de una lista.
+- `[ ]` y `[[ ]]` no son intercambiables: el primero conserva la estructura del objeto; el segundo extrae un componente individual.
+
+La idea central es sencilla:
+
+**Podemos estudiar el código como una estructura, no solamente como algo que se ejecuta.**
+
+## 7. Ejercicios
+
+Ejecuta cada ejercicio y observa los resultados. No necesitas memorizar definiciones: el objetivo es reconocer las estructuras.
+
+### Ejercicio 1. Inspeccionar una operación
+
+Crea una expresión que represente:
+
+``` r
+Profit + 100
+```
+
+Después:
+
+1.  Extrae la expresión individual.
+2.  Examina su `typeof()`.
+3.  Utiliza `is.call()` para comprobar si es una llamada.
+4.  Utiliza `as.list()` para observar sus componentes.
+
+### Ejercicio 2. Reconocer los componentes
+
+A partir de la expresión del ejercicio anterior:
+
+1.  Extrae el primer componente.
+2.  Extrae el segundo componente.
+3.  Extrae el tercer componente.
+4.  Utiliza `is.name()` para comprobar cuáles son nombres.
+
+¿Qué componente es un valor numérico?
+
+### Ejercicio 3. Explorar una condición
+
+Crea una expresión que represente:
+
+``` r
+Quantity > 5
+```
+
+Después:
+
+1.  Comprueba si es una llamada.
+2.  Examina sus componentes con `as.list()`.
+3.  Comprueba si el operador es un nombre.
+4.  Comprueba si `Quantity` es un nombre.
+
+### Ejercicio 4. Una llamada dentro de otra llamada
+
+Crea una expresión que represente:
+
+``` r
+mean(c(10, 20, 30))
+```
+
+Después:
+
+1.  Comprueba si la expresión principal es una llamada.
+2.  Examina sus componentes.
+3.  Identifica cuál de ellos contiene la llamada `c(10, 20, 30)`.
+
+## 8. Soluciones revisadas de los ejercicios
+
+Las siguientes soluciones corresponden a los ejercicios anteriores. Se incluyen para que puedas comparar el procedimiento y los resultados.
+
+### Solución del ejercicio 1
+
+``` r
+expresion_profit <- expression(Profit + 100)
+
+expresion_profit
+```
+
+Resultado:
+
+``` text
+expression(Profit + 100)
+```
+
+Extraemos la expresión individual:
+
+``` r
+expr_profit <- expresion_profit[[1]]
+
+expr_profit
+typeof(expr_profit)
+is.call(expr_profit)
+as.list(expr_profit)
+```
+
+Resultados observados:
+
+``` text
+Profit + 100
+[1] "language"
+[1] TRUE
+
+[[1]]
+`+`
+
+[[2]]
+Profit
+
+[[3]]
+[1] 100
+```
+
+### Solución del ejercicio 2
+
+Partimos de:
+
+``` r
+expr_profit <- expresion_profit[[1]]
+```
+
+Extraemos sus componentes:
+
+``` r
+expr_profit[[1]]
+expr_profit[[2]]
+expr_profit[[3]]
+```
+
+Resultados:
+
+``` text
+`+`
+Profit
+[1] 100
+```
+
+Comprobamos cuáles son nombres:
+
+``` r
+is.name(expr_profit[[1]])
+is.name(expr_profit[[2]])
+is.name(expr_profit[[3]])
+```
+
+Los dos primeros resultados son `TRUE`; el tercero es `FALSE`.
+
+Por tanto, `+` y `Profit` son nombres, mientras que `100` es un valor numérico.
+
+### Solución del ejercicio 3
+
+``` r
+expr_quantity <- expression(Quantity > 5)[[1]]
+
+is.call(expr_quantity)
+is.name(expr_quantity[[1]])
+is.name(expr_quantity[[2]])
+```
+
+Resultados:
+
+``` text
+[1] TRUE
+[1] TRUE
+[1] TRUE
+```
+
+La expresión completa es una llamada. El operador `>` y el nombre `Quantity` son símbolos reconocidos como nombres.
+
+El tercer componente es el valor numérico `5`:
+
+``` r
+expr_quantity[[3]]
+typeof(expr_quantity[[3]])
+```
+
+Resultado:
+
+``` text
+[1] 5
+[1] "double"
+```
+
+### Solución del ejercicio 4
+
+``` r
+expresion_mean <- expression(mean(c(10, 20, 30)))
+
+expr_mean <- expresion_mean[[1]]
+
+expr_mean
+is.call(expr_mean)
+as.list(expr_mean)
+```
+
+Resultados observados:
+
+``` text
+mean(c(10, 20, 30))
+[1] TRUE
+
+[[1]]
+mean
+
+[[2]]
+c(10, 20, 30)
+```
+
+La expresión principal es una llamada a `mean()`. El segundo componente contiene otra llamada, `c(10, 20, 30)`.
+
+Podemos comprobarlo directamente:
+
+``` r
+is.call(expr_mean[[2]])
+typeof(expr_mean[[2]])
+```
+
+El resultado esperado es `TRUE` y `"language"`, respectivamente.
+
+## 9. Cierre: el siguiente paso
+
+Hemos aprendido a observar expresiones, distinguir sus componentes y reconocer llamadas anidadas.
+
+Todavía no hemos construido ni ejecutado código dinámicamente. Ese será el siguiente paso de nuestro recorrido.
+
+En el próximo capítulo estudiaremos `quote()` y responderemos una pregunta natural:
+
+**Si podemos observar una expresión sin ejecutarla, ¿cómo podemos capturar directamente una expresión escrita en nuestro código?**
+
+Ese será el paso siguiente desde la comprensión de la estructura hacia la metaprogramación.

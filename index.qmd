@@ -1,0 +1,29 @@
+---
+title: "Programación y metaprogramación en R - De los fundamentos del lenguaje a la construcción de herramientas para Business Analytics."
+format: html
+editor: visual
+---
+
+![](images/portada.png){fig-alt="Portada de la práctica del borrador del análisis de la tabla obesity latin" width="35%"}
+
+# Bienvenidos a *Programación y metaprogramación en R*
+
+Programar no consiste solamente en escribir instrucciones en un lenguaje. También consiste en aprender a **comprender cómo funciona ese lenguaje y cómo utilizarlo para construir nuevas herramientas**.
+
+*Programación y metaprogramación en R* es un recorrido por los mecanismos fundamentales de R, desde las funciones y los entornos hasta la construcción y evaluación de expresiones, la generación de código y el desarrollo de pequeñas abstracciones que nos permitan resolver problemas cada vez más interesantes.
+
+A lo largo del camino utilizaremos ejemplos sencillos, experimentos y problemas inspirados en **Business Analytics**. No se trata únicamente de aprender a analizar datos, sino de descubrir cómo podemos aprovechar las capacidades de R para construir nuestras propias herramientas de análisis, automatizar tareas y expresar soluciones de una manera más flexible.
+
+El libro se inspira en las ideas de programación que encontramos en lenguajes como **Racket**, así como en el estudio profundo de R que propone *Advanced R*, de Hadley Wickham. Sin embargo, buscamos recorrer este territorio con una perspectiva propia: práctica, gradual y experimental, en la que cada concepto se comprenda a través de pequeños programas que podamos ejecutar, modificar y explorar.
+
+No necesitas conocer todos los mecanismos internos de R antes de comenzar. Partiremos de ideas familiares, observaremos cómo funcionan y avanzaremos paso a paso hacia una forma distinta de pensar sobre el código: no solo como instrucciones que ejecutamos, sino también como objetos que podemos examinar, transformar y utilizar para construir otros programas.
+
+A lo largo del recorrido nos acompañará una pregunta:
+
+> **¿Qué ocurre cuando dejamos de utilizar un lenguaje únicamente para escribir programas y comenzamos a utilizarlo para construir programas?**
+
+Esa pregunta nos llevará desde los fundamentos de R hasta la creación de herramientas analíticas propias, conectando la programación, la metaprogramación y la resolución de problemas reales.
+
+**Bienvenido. Comencemos a programar… y a descubrir todo lo que podemos construir con R.**
+
+Este sitio web es y siempre será gratuito, bajo la licencia CC [BY-NC-ND 3.0](https://creativecommons.org/licenses/by-nc-nd/3.0/us/) .

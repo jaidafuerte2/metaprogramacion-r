@@ -1,0 +1,800 @@
+---
+title: "3. Los environments: la estructura detrás del alcance"
+lang: es
+format: html
+editor: visual
+---
+
+
+# El problema: ¿dónde guarda R los valores?
+
+En los capítulos anteriores vimos que las funciones son objetos y que R utiliza el *lexical scoping* para encontrar los nombres que necesita. Ahora vamos a estudiar la estructura que hace posible ese mecanismo: los **environments**.
+
+La pregunta central de este capítulo es:
+
+> ¿Qué es un environment y por qué R lo necesita?
+
+Empecemos con algo sencillo. Creamos algunas variables:
+
+```{r}
+ventas <- 1200
+costos <- 850
+meta_ventas <- 1500
+margen_esperado <- 0.25
+```
+
+Podemos consultar los nombres disponibles en el entorno donde estamos trabajando:
+
+```{r}
+ls()
+```
+
+Y recuperar un valor por su nombre:
+
+```{r}
+get("ventas")
+```
+
+En una sesión interactiva, `ls()` muestra los nombres que existen en el environment actual. La lista concreta depende de los objetos que hayamos creado previamente; por eso no debemos esperar que todas las sesiones produzcan exactamente la misma salida.
+
+Ya conocemos estas operaciones. La pregunta que nos interesa ahora es otra: **¿qué estructura organiza esos nombres y sus valores?**
+
+# Qué es un environment
+
+Un *environment* es una estructura que asocia nombres con valores. Cada asociación entre un nombre y un valor se denomina *binding*.
+
+Podemos imaginarlo como un espacio que contiene asociaciones de este tipo:
+
+| Nombre | Valor |
+|:--|--:|
+| `ventas` | 1200 |
+| `costos` | 850 |
+| `meta_ventas` | 1500 |
+
+Esta tabla es solamente una representación conceptual. Un environment no es un `data.frame` ni una lista. Tiene propiedades y reglas propias, entre ellas una referencia a otro environment: su **parent environment** o entorno padre.
+
+## Experimento 1. Crear un environment
+
+Vamos a crear uno manualmente:
+
+```{r}
+parametros <- new.env()
+
+parametros$ventas <- 1200
+parametros$costos <- 850
+parametros$meta_ventas <- 1500
+```
+
+La función `new.env()` crea un environment. Después utilizamos `$` para añadir bindings.
+
+Podemos listar los nombres que contiene:
+
+```{r}
+ls(parametros)
+```
+
+Y consultar un valor:
+
+```{r}
+parametros$ventas
+```
+
+También podemos utilizar `get()`:
+
+```{r}
+get("ventas", envir = parametros)
+```
+
+Las dos últimas expresiones recuperan el mismo valor. Sin embargo, su sintaxis nos muestra dos maneras distintas de acceder a un binding:
+
+- Con `$`, escribimos directamente el nombre después del environment.
+- Con `get()`, proporcionamos el nombre como una cadena de caracteres y el environment como un objeto.
+
+Por eso escribimos:
+
+```r
+get("ventas", envir = parametros)
+```
+
+`"ventas"` es el nombre que queremos buscar; `parametros` es el environment donde comenzaremos la búsqueda.
+
+Esta diferencia será útil cuando el nombre que queremos consultar esté guardado en otra variable:
+
+```{r}
+nombre <- "ventas"
+
+get(nombre, envir = parametros)
+```
+
+En este caso, `get()` busca el binding cuyo nombre está contenido en `nombre`.
+
+Los bindings también pueden modificarse:
+
+```{r}
+parametros$ventas <- 1350
+
+parametros$ventas
+get("ventas", envir = parametros)
+```
+
+El nombre sigue siendo `ventas`, pero ahora está asociado con otro valor.
+
+## Experimento 2. Dos environments, nombres iguales
+
+Un environment permite organizar bindings sin mezclarlos con los de otro environment.
+
+Creamos dos:
+
+```{r}
+analisis_enero <- new.env()
+analisis_febrero <- new.env()
+
+analisis_enero$ventas <- 1000
+analisis_febrero$ventas <- 1400
+```
+
+Consultamos los valores:
+
+```{r}
+analisis_enero$ventas
+analisis_febrero$ventas
+```
+
+Aunque ambos environments contienen un binding llamado `ventas`, sus valores son independientes.
+
+También podemos observar sus contenidos:
+
+```{r}
+ls(analisis_enero)
+ls(analisis_febrero)
+```
+
+Añadamos ahora `costos` solamente al análisis de enero:
+
+```{r}
+analisis_enero$costos <- 700
+
+ls(analisis_enero)
+ls(analisis_febrero)
+```
+
+El binding `costos` aparece en enero, pero no en febrero. Los dos environments mantienen sus propios conjuntos de bindings.
+
+# Los environments tienen padres
+
+Hasta aquí hemos creado environments independientes. Pero cada environment tiene también una referencia a un environment padre.
+
+Esta relación es importante porque R puede buscar un nombre primero en un environment y, si no lo encuentra, continuar la búsqueda en su padre.
+
+## Experimento 3. Crear un environment hijo
+
+Construyamos una estructura sencilla:
+
+```{r}
+empresa <- new.env()
+
+empresa$moneda <- "USD"
+empresa$pais <- "Ecuador"
+
+sucursal <- new.env(parent = empresa)
+
+sucursal$ventas <- 900
+```
+
+Hemos creado `empresa` y luego `sucursal`, especificando que el padre de `sucursal` sea `empresa`.
+
+Podemos comprobarlo:
+
+```{r}
+identical(parent.env(sucursal), empresa)
+```
+
+La expresión devuelve `TRUE` cuando el padre de `sucursal` es efectivamente `empresa`.
+
+Ahora observemos los nombres de cada environment:
+
+```{r}
+ls(sucursal)
+ls(parent.env(sucursal))
+```
+
+`ls(sucursal)` muestra los bindings propios de `sucursal`: en este caso, `ventas`.
+
+`ls(parent.env(sucursal))` muestra los bindings propios del padre, `empresa`: `moneda` y `pais`.
+
+Es importante recordar que `ls()` no recorre automáticamente la cadena de padres. Muestra los nombres del environment que recibe.
+
+## Experimento 4. Buscar un binding en el environment padre
+
+Probemos:
+
+```{r}
+get("moneda", envir = sucursal)
+```
+
+Aunque `moneda` no existe directamente en `sucursal`, R puede encontrarla en `empresa`.
+
+Esto ocurre porque `get()` utiliza por defecto `inherits = TRUE`. En otras palabras, si no encuentra el binding en el environment indicado, continúa buscando en los environments padres.
+
+Podemos desactivar ese comportamiento:
+
+```r
+get("moneda", envir = sucursal, inherits = FALSE)
+```
+
+Esta expresión produce un error porque `moneda` no existe directamente en `sucursal`. Al utilizar `inherits = FALSE`, le indicamos a R que no continúe la búsqueda en los environments padres.
+
+Para observar el mensaje sin detener la ejecución del resto del documento, podemos capturar el error:
+
+```{r}
+tryCatch(
+  get("moneda", envir = sucursal, inherits = FALSE),
+  error = function(e) conditionMessage(e)
+)
+```
+
+El resultado observado en nuestra ejecución fue:
+
+```text
+[1] "object 'moneda' not found"
+```
+
+### ¿Qué hace `tryCatch()`?
+
+`tryCatch()` permite ejecutar una expresión y definir qué hacer si se produce un error.
+
+En nuestro ejemplo, la primera expresión es:
+
+```r
+get("moneda", envir = sucursal, inherits = FALSE)
+```
+
+El argumento `error` recibe una función que actuará como manejador si se produce un error:
+
+```r
+error = function(e) conditionMessage(e)
+```
+
+Esta función anónima tiene un argumento, `e`, que recibe el objeto de condición correspondiente al error. `conditionMessage(e)` extrae el mensaje descriptivo de esa condición.
+
+Las llaves son opcionales cuando el cuerpo de una función contiene una sola expresión. Por eso estas dos formas son equivalentes:
+
+```r
+function(e) conditionMessage(e)
+```
+
+```r
+function(e) {
+  conditionMessage(e)
+}
+```
+
+Si necesitamos ejecutar varias expresiones, utilizamos llaves:
+
+```r
+function(e) {
+  print("Se produjo un error")
+  print(class(e))
+  conditionMessage(e)
+}
+```
+
+Esta sintaxis no es exclusiva del manejo de errores. Es una función anónima ordinaria, igual que las que podemos pasar a `lapply()`:
+
+```r
+valores <- c(100, 200, 300)
+
+lapply(valores, function(x) x * 2)
+```
+
+La idea importante es que `tryCatch()` recibe una función como argumento y la ejecuta cuando se produce la condición indicada.
+
+## Experimento 5. Dos bindings con el mismo nombre
+
+Ahora añadamos `region` a ambos environments:
+
+```{r}
+empresa$region <- "Pichincha"
+sucursal$region <- "Azuay"
+```
+
+Consultemos el valor desde cada uno:
+
+```{r}
+get("region", envir = sucursal)
+get("region", envir = empresa)
+```
+
+Obtenemos valores diferentes porque cada environment tiene su propio binding llamado `region`.
+
+Cuando buscamos desde `sucursal`, R encuentra primero el binding local y no necesita continuar hacia el padre. Este comportamiento se conoce como *masking*: un binding de un environment más cercano oculta otro binding con el mismo nombre en un environment padre durante la búsqueda.
+
+# El árbol genealógico de los environments
+
+Podemos consultar el environment actual mediante:
+
+```{r}
+environment()
+```
+
+Y el environment global mediante:
+
+```{r}
+globalenv()
+```
+
+El environment global es el espacio donde normalmente creamos objetos durante una sesión interactiva. Sin embargo, no es el padre de todos los environments ni el último de la cadena.
+
+Para conocer el padre de un environment utilizamos:
+
+```{r}
+parent.env(globalenv())
+```
+
+En el entorno de ejecución utilizado para estos experimentos, el resultado fue un environment llamado `jupyter:irkernel`. Al consultar sus nombres, aparecieron `edit`, `getPass`, `print.vignette` y `View`.
+
+Esto es importante: la cadena exacta puede variar según la sesión, los paquetes adjuntos y el entorno desde el que se ejecuta R. En nuestro caso, estamos trabajando mediante un kernel de R en Jupyter.
+
+## Recorrer la cadena de environments
+
+En lugar de consultar los padres uno por uno, podemos recorrer la cadena completa:
+
+```{r}
+actual <- globalenv()
+
+repeat {
+  print(environmentName(actual))
+
+  if (identical(actual, emptyenv())) {
+    break
+  }
+
+  actual <- parent.env(actual)
+}
+```
+
+En nuestra sesión de Jupyter, obtuvimos:
+
+```text
+[1] "R_GlobalEnv"
+[1] "jupyter:irkernel"
+[1] "package:stats"
+[1] "package:graphics"
+[1] "package:grDevices"
+[1] "package:utils"
+[1] "package:datasets"
+[1] "package:methods"
+[1] "Autoloads"
+[1] "base"
+[1] "R_EmptyEnv"
+```
+
+Este resultado permite observar explícitamente la cadena de parentesco de nuestra sesión.
+
+La relación puede representarse de manera simplificada así:
+
+```text
+R_GlobalEnv
+    |
+    v
+jupyter:irkernel
+    |
+    v
+package:stats
+    |
+    v
+package:graphics
+    |
+    v
+package:grDevices
+    |
+    v
+package:utils
+    |
+    v
+package:datasets
+    |
+    v
+package:methods
+    |
+    v
+Autoloads
+    |
+    v
+base
+    |
+    v
+R_EmptyEnv
+```
+
+La flecha apunta desde un environment hacia su padre. No debemos interpretar este esquema como una lista de objetos contenidos unos dentro de otros: representa una cadena de referencias entre environments.
+
+## El environment base y el environment vacío
+
+Podemos consultar el environment base:
+
+```{r}
+baseenv()
+```
+
+Y su padre:
+
+```{r}
+parent.env(baseenv())
+```
+
+En nuestra sesión, el padre de `baseenv()` es `emptyenv()`.
+
+El environment vacío se obtiene mediante:
+
+```{r}
+emptyenv()
+```
+
+No contiene bindings y no tiene un environment padre. Por eso esta expresión produce un error:
+
+```r
+parent.env(emptyenv())
+```
+
+Podemos capturar el mensaje:
+
+```{r}
+tryCatch(
+  parent.env(emptyenv()),
+  error = function(e) conditionMessage(e)
+)
+```
+
+En nuestra ejecución obtuvimos:
+
+```text
+[1] "the empty environment has no parent"
+```
+
+Por tanto, `emptyenv()` es el punto terminal de la cadena de environments.
+
+La cadena observada en Jupyter no tiene que coincidir exactamente con la de una sesión convencional de R. Lo importante es comprender cómo recorrerla y cómo interpretar la relación entre cada environment y su padre.
+
+## Crear environments con distintos padres
+
+`new.env()` permite especificar el padre. Si no lo indicamos, utiliza `parent.frame()` como padre predeterminado.
+
+Podemos escribir:
+
+```{r}
+nuevo <- new.env()
+
+nuevo_global <- new.env(parent = globalenv())
+
+aislado <- new.env(parent = emptyenv())
+```
+
+Estos tres environments no tienen la misma cadena de búsqueda. El argumento `parent` nos permite decidir explícitamente hacia dónde podrá continuar la búsqueda de nombres.
+
+# Los environments y las funciones
+
+Ahora relacionemos los environments con las funciones que estudiamos en los capítulos anteriores.
+
+Creamos una función:
+
+```{r}
+calcular_margen <- function(ventas, costos) {
+  (ventas - costos) / ventas
+}
+```
+
+Podemos consultar el environment asociado a la función:
+
+```{r}
+environment(calcular_margen)
+```
+
+En nuestra ejecución, la función fue definida en el environment global. Por eso:
+
+```{r}
+entorno_definicion <- environment()
+
+identical(
+  environment(calcular_margen),
+  entorno_definicion
+)
+```
+
+devolvió `TRUE`.
+
+Aquí debemos distinguir dos conceptos:
+
+- `environment(calcular_margen)` devuelve el **enclosing environment** de la función: el environment donde fue definida.
+- `environment()` dentro de una llamada a una función devuelve el environment de esa ejecución, es decir, el espacio donde se encuentran sus argumentos y variables locales.
+
+Veamos el segundo caso.
+
+## Inspeccionar el environment de una llamada
+
+```{r}
+inspeccionar_llamada <- function(x) {
+  y <- x * 2
+  environment()
+}
+```
+
+Ejecutemos la función:
+
+```{r}
+mi_entorno <- inspeccionar_llamada(5)
+
+ls(mi_entorno)
+get("x", envir = mi_entorno)
+get("y", envir = mi_entorno)
+```
+
+En nuestra ejecución, `ls(mi_entorno)` mostró `x` e `y`; sus valores fueron `5` y `10`, respectivamente.
+
+Esto nos permite observar el environment de una llamada concreta: contiene los bindings correspondientes al argumento `x` y a la variable local `y`.
+
+Hagamos dos llamadas:
+
+```{r}
+entorno_1 <- inspeccionar_llamada(5)
+entorno_2 <- inspeccionar_llamada(10)
+
+identical(entorno_1, entorno_2)
+```
+
+El resultado fue `FALSE`. Cada llamada genera un environment de ejecución distinto.
+
+Por último, recordemos que el environment donde se definió la función es otro:
+
+```r
+environment(inspeccionar_llamada)
+```
+
+En nuestro experimento, ese environment fue el global.
+
+Esta distinción será importante más adelante, cuando estudiemos las closures. Por ahora basta con reconocer que una función tiene un environment asociado a su definición y que cada llamada crea un environment para su ejecución.
+
+# Una conexión conceptual con Racket
+
+En Racket y otros lenguajes de la familia Lisp también encontramos asociaciones entre nombres y valores, así como reglas para resolver nombres dentro de distintos ámbitos.
+
+La comparación es útil para pensar en bindings y en la búsqueda de nombres, pero no debemos concluir que los environments de R sean listas de Racket ni que ambas implementaciones sean idénticas.
+
+En R, cada environment contiene bindings y mantiene una referencia a un environment padre. Esa relación permite que la búsqueda continúe hacia los padres cuando un nombre no está presente en el environment actual.
+
+También podemos reconocer una analogía limitada entre `emptyenv()` y el final de una estructura de listas en Racket: ambos pueden servir como punto terminal en una estructura, pero no son objetos equivalentes. `emptyenv()` es un environment vacío sin padre; `()` es la lista vacía.
+
+# Aplicación a Business Analytics: parámetros y escenarios
+
+Los environments también pueden servir para organizar parámetros de un análisis.
+
+Imaginemos que queremos comparar dos escenarios empresariales. En lugar de mantener todos los valores como variables independientes, podemos agruparlos en environments.
+
+Creamos el escenario base:
+
+```{r}
+escenario_base <- new.env(parent = emptyenv())
+
+escenario_base$ventas <- 10000
+escenario_base$costos <- 7200
+escenario_base$meta <- 11000
+```
+
+Ahora creamos un escenario optimista cuyo padre sea el escenario base:
+
+```{r}
+escenario_optimista <- new.env(
+  parent = escenario_base
+)
+
+escenario_optimista$ventas <- 12500
+```
+
+Observemos los bindings:
+
+```{r}
+ls(escenario_base)
+ls(escenario_optimista)
+```
+
+El escenario optimista contiene directamente `ventas`. Sin embargo, también puede encontrar `costos` en su environment padre:
+
+```{r}
+get("costos", envir = escenario_optimista)
+```
+
+Esto permite que el escenario optimista reutilice los parámetros que no necesita modificar y sobrescriba únicamente aquellos que cambian.
+
+Podemos crear una función que calcule el margen de un escenario:
+
+```{r}
+calcular_margen_escenario <- function(escenario) {
+  ventas <- get("ventas", envir = escenario)
+  costos <- get("costos", envir = escenario)
+
+  (ventas - costos) / ventas
+}
+```
+
+Comparemos ambos escenarios:
+
+```{r}
+calcular_margen_escenario(escenario_base)
+calcular_margen_escenario(escenario_optimista)
+```
+
+Con los valores utilizados, los resultados fueron:
+
+| Escenario | Ventas | Costos | Margen |
+|:--|--:|--:|--:|
+| Base | 10.000 | 7.200 | 0,28 |
+| Optimista | 12.500 | 7.200 | 0,424 |
+
+El escenario optimista hereda los costos del escenario base y utiliza su propio valor de ventas.
+
+Este ejemplo ilustra una posibilidad de organización de parámetros. No significa que los environments deban reemplazar a los `data.frame` o a las tablas de datos. Son estructuras distintas y sirven para propósitos diferentes.
+
+# Ejercicios
+
+Los siguientes ejercicios permiten practicar la creación, consulta y modificación de environments. Primero se presenta cada consigna y, a continuación, una solución comentada.
+
+## Ejercicio 1. Crear un environment
+
+Crea un environment llamado `tienda`.
+
+Guarda en él:
+
+- `ventas = 2000`
+- `costos = 1300`
+- `ciudad = "Quito"`
+
+Después, utiliza `ls()` para observar sus nombres. Consulta `ventas` mediante `$` y `ciudad` mediante `get()`.
+
+**Solución:**
+
+```{r}
+mi_tienda <- new.env()
+
+mi_tienda$ventas <- 2000
+mi_tienda$costos <- 1300
+mi_tienda$ciudad <- "Quito"
+
+ls(mi_tienda)
+
+mi_tienda$ventas
+
+get("ciudad", envir = mi_tienda)
+```
+
+En la resolución se utilizó el nombre `mi_tienda` en lugar de `tienda`. Esto no cambia el funcionamiento: lo importante es que el objeto creado sea un environment y contenga los tres bindings solicitados.
+
+## Ejercicio 2. Modificar un binding
+
+Utiliza el environment del ejercicio anterior.
+
+Cambia `ventas` a `2500` y consulta nuevamente su valor. ¿Qué ocurrió con el binding?
+
+**Solución:**
+
+```{r}
+mi_tienda$ventas <- 2500
+
+get("ventas", envir = mi_tienda)
+```
+
+El binding `ventas` sigue existiendo en el mismo environment, pero ahora está asociado al valor `2500`. No se creó un segundo binding con el mismo nombre.
+
+## Ejercicio 3. Crear un parent environment
+
+Crea un environment llamado `empresa` que contenga `moneda = "USD"`.
+
+Después crea `tienda_sur` utilizando `empresa` como parent. Guarda en `tienda_sur` un binding llamado `ventas` con valor `800`.
+
+Comprueba:
+
+- Qué nombres aparecen con `ls(tienda_sur)`.
+- Qué devuelve `get("moneda", envir = tienda_sur)`.
+- Qué ocurre si utilizas `inherits = FALSE`.
+
+**Solución:**
+
+```{r}
+empresa <- new.env()
+empresa$moneda <- "USD"
+
+tienda_sur <- new.env(parent = empresa)
+tienda_sur$ventas <- 800
+
+ls(tienda_sur)
+
+get("moneda", envir = tienda_sur)
+
+tryCatch(
+  get("moneda", envir = tienda_sur, inherits = FALSE),
+  error = function(e) conditionMessage(e)
+)
+```
+
+`ls(tienda_sur)` muestra únicamente `ventas`, porque `moneda` pertenece directamente al environment padre, `empresa`.
+
+La búsqueda predeterminada de `get()` encuentra `moneda` en el padre. En cambio, con `inherits = FALSE`, la búsqueda se limita a `tienda_sur` y se produce un error porque allí no existe ese binding.
+
+## Ejercicio 4. Dos valores con el mismo nombre
+
+Añade directamente a `tienda_sur` un binding `moneda = "EUR"`.
+
+Consulta `moneda` desde ambos environments. ¿Por qué obtienes valores diferentes?
+
+**Solución:**
+
+```{r}
+tienda_sur$moneda <- "EUR"
+
+get("moneda", envir = empresa)
+get("moneda", envir = tienda_sur)
+```
+
+Los resultados son `"USD"` y `"EUR"`.
+
+Obtenemos valores diferentes porque existen dos bindings llamados `moneda`, uno en cada environment. Cuando la búsqueda comienza en `tienda_sur`, encuentra primero su binding local y no necesita continuar hacia `empresa`.
+
+## Ejercicio 5. El environment de una función
+
+Define esta función:
+
+```{r}
+mi_funcion <- function(x) {
+  y <- x * 2
+  environment()
+}
+```
+
+Ejecútala:
+
+```{r}
+mi_entorno <- mi_funcion(5)
+```
+
+Después utiliza `ls()`, `get("x", ...)` y `get("y", ...)` para inspeccionar el environment devuelto.
+
+**Solución:**
+
+```{r}
+mi_funcion <- function(x) {
+  y <- x * 2
+  environment()
+}
+
+mi_entorno <- mi_funcion(5)
+
+ls(mi_entorno)
+
+get("x", envir = mi_entorno)
+get("y", envir = mi_entorno)
+```
+
+En nuestra ejecución, `ls(mi_entorno)` mostró `x` e `y`. Sus valores fueron `5` y `10`.
+
+La función devuelve el environment de esa llamada. Por eso podemos inspeccionar los bindings que estaban disponibles durante su ejecución, incluso después de que la llamada haya terminado.
+
+# Cierre: los environments como estructura del lenguaje
+
+En este capítulo descubrimos que un environment no es simplemente un contenedor de variables. Es una estructura que asocia nombres con valores y mantiene una referencia a un environment padre.
+
+Aprendimos a:
+
+- Crear environments con `new.env()`.
+- Consultar sus bindings con `$`, `ls()` y `get()`.
+- Modificar bindings existentes.
+- Establecer relaciones de parentesco mediante `parent`.
+- Comprender cómo `get()` busca nombres en los environments padres y cómo `inherits = FALSE` limita esa búsqueda.
+- Recorrer la cadena de environments hasta llegar a `emptyenv()`.
+- Distinguir el environment donde se define una función del environment creado para una llamada.
+
+La idea central es que **R no busca los nombres de manera arbitraria: utiliza una estructura organizada de environments y una regla de búsqueda que sigue las relaciones entre ellos**.
+
+Esto nos deja una pregunta para el siguiente capítulo:
+
+> Si una función está asociada al environment donde fue definida, ¿puede conservar esa relación y utilizarla después, incluso cuando la función ya terminó de ejecutarse?
+
+Esa pregunta nos conducirá al estudio de las **closures**.

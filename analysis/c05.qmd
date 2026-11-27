@@ -1,0 +1,807 @@
+---
+title: "5. Function factories: programas que fabrican funciones"
+lang: es
+format: html
+editor: visual
+---
+
+# El problema: necesitamos varias funciones parecidas
+
+Imaginemos que estamos trabajando con Superstore Sales y queremos calcular el promedio de distintas variables: ventas (*Sales*), ganancias (*Profit*) y unidades vendidas (*Quantity*).
+
+Podríamos escribir una función para cada variable:
+
+```{r}
+promedio_sales <- function(datos) {
+  mean(datos$Sales)
+}
+
+promedio_profit <- function(datos) {
+  mean(datos$Profit)
+}
+
+promedio_quantity <- function(datos) {
+  mean(datos$Quantity)
+}
+```
+
+Para experimentar sin depender todavía del dataset completo, construyamos una tabla pequeña:
+
+```{r}
+datos <- data.frame(
+  Sales = c(100, 200, 300),
+  Profit = c(10, 20, 30),
+  Quantity = c(1, 2, 3)
+)
+
+promedio_sales(datos)
+promedio_profit(datos)
+promedio_quantity(datos)
+```
+
+Los resultados son, respectivamente, 200, 20 y 2.
+
+Las tres funciones hacen prácticamente lo mismo. Lo único que cambia es la columna que utilizan. ¿Necesitamos escribir una función diferente para cada variable?
+
+Podemos construir una función más general:
+
+```{r}
+promedio_variable <- function(datos, variable) {
+  mean(datos[[variable]])
+}
+
+promedio_variable(datos, "Sales")
+promedio_variable(datos, "Profit")
+promedio_variable(datos, "Quantity")
+```
+
+Ahora tenemos una sola función que trabaja con distintas columnas. Sin embargo, debemos indicar el nombre de la variable cada vez que la llamamos.
+
+¿Y si pudiéramos indicar la variable una sola vez y obtener una función preparada para analizarla?
+
+# Una función que crea otra función
+
+Construyamos una función que reciba el nombre de una columna y devuelva otra función:
+
+```{r}
+crear_resumen <- function(variable) {
+
+  function(datos) {
+
+    summary(datos[[variable]])
+
+  }
+
+}
+```
+
+Probemos:
+
+```{r}
+resumen_sales <- crear_resumen("Sales")
+
+resumen_sales
+```
+
+La llamada `crear_resumen("Sales")` no calcula todavía un resumen. Devuelve una función. Esa función recibe posteriormente los datos:
+
+```{r}
+resumen_sales(datos)
+```
+
+Podemos crear otras funciones con la misma factory:
+
+```{r}
+resumen_profit <- crear_resumen("Profit")
+resumen_quantity <- crear_resumen("Quantity")
+
+resumen_profit(datos)
+resumen_quantity(datos)
+```
+
+Cada función generada trabaja con una columna diferente, aunque todas proceden de la misma definición.
+
+## ¿Qué acabamos de descubrir?
+
+Una *function factory* es una función cuyo resultado es otra función. La primera recibe información que configura el comportamiento de la segunda.
+
+En nuestro ejemplo:
+
+| Elemento                                       | Función o valor   |
+|------------------------------------------------|-------------------|
+| Función generadora                             | `crear_resumen()` |
+| Parámetro de configuración                     | `variable`        |
+| Valor de configuración para la primera función | `"Sales"`         |
+| Función generada                               | `resumen_sales()` |
+| Parámetro de la función generada               | `datos`           |
+
+La diferencia con `promedio_variable()` es que esta última recibe tanto los datos como el nombre de la columna en cada llamada. En cambio, `crear_resumen()` recibe primero la configuración y devuelve una función que ya conserva esa configuración.
+
+# ¿Dónde queda guardada la información?
+
+Aquí reaparece una idea del capítulo anterior: las closures.
+
+Cuando ejecutamos:
+
+```{r}
+resumen_sales <- crear_resumen("Sales")
+```
+
+la función generadora recibe `"Sales"` en su parámetro `variable`. Durante esa ejecución se crea un entorno de ejecución. La función interna se crea dentro de ese entorno y conserva una referencia a él.
+
+Aunque `crear_resumen()` termina, la función devuelta todavía puede acceder al binding `variable` y a su valor `"Sales"`.
+
+Podemos inspeccionar la función:
+
+```{r}
+typeof(resumen_sales)
+formals(resumen_sales)
+body(resumen_sales)
+environment(resumen_sales)
+```
+
+En el experimento ejecutado para este capítulo, `typeof(resumen_sales)` devolvió `"closure"`. `formals()` mostró el parámetro `datos`, y `body()` mostró el cuerpo:
+
+``` r
+{
+  summary(datos[[variable]])
+}
+```
+
+El entorno que devuelve `environment(resumen_sales)` es el entorno de cierre de la función.
+
+Examinemos sus nombres y recuperemos el valor de `variable`:
+
+```{r}
+ls(environment(resumen_sales))
+get("variable", environment(resumen_sales))
+```
+
+En la ejecución documentada, `ls()` mostró `"variable"` y `get()` devolvió `"Sales"`.
+
+Esto permite precisar una distinción importante:
+
+- `formals(resumen_sales)` muestra los parámetros formales que la función recibirá cuando sea llamada.
+- `environment(resumen_sales)` devuelve el entorno de cierre asociado a la función.
+- `ls(environment(resumen_sales))` muestra los nombres vinculados directamente en ese entorno.
+- `get("variable", environment(resumen_sales))` recupera el valor asociado al nombre `variable` en ese entorno.
+
+`datos` y `variable` no son dos parámetros formales de la misma función. `datos` es el parámetro formal de la función interna. `variable` pertenece al entorno de cierre que la función interna conserva.
+
+## Dos entornos relacionados con una llamada
+
+Consideremos:
+
+``` r
+resumen_sales(superstore)
+```
+
+Durante esta llamada, R crea un entorno de ejecución para `resumen_sales()`. Allí se encuentra el binding correspondiente al parámetro `datos`, asociado al objeto `superstore`.
+
+Cuando el cuerpo necesita resolver `variable`, R no lo encuentra como parámetro formal de la llamada. Continúa buscando en el entorno de cierre de la función, donde encuentra `variable = "Sales"`.
+
+Podemos representar el proceso de forma simplificada:
+
+1.  **Entorno de ejecución:** contiene `datos`, recibido al llamar a `resumen_sales()`.
+2.  **Entorno de cierre:** contiene `variable = "Sales"`, conservado desde la ejecución de `crear_resumen()`.
+3.  **Evaluación:** `datos[[variable]]` utiliza ambos nombres para extraer la columna correspondiente.
+
+Esta es una manifestación del *lexical scoping*: la función busca los nombres siguiendo la cadena de entornos asociada a su definición.
+
+## Cada función generada conserva su propia configuración
+
+Creemos dos funciones:
+
+```{r}
+resumen_sales <- crear_resumen("Sales")
+resumen_profit <- crear_resumen("Profit")
+```
+
+Comparemos sus entornos:
+
+```{r}
+environment(resumen_sales)
+environment(resumen_profit)
+
+identical(
+  environment(resumen_sales),
+  environment(resumen_profit)
+)
+```
+
+En el experimento ejecutado, `identical()` devolvió `FALSE`. Es decir, las dos funciones tienen entornos de cierre distintos.
+
+Podemos recuperar la configuración de cada una:
+
+```{r}
+get("variable", environment(resumen_sales))
+get("variable", environment(resumen_profit))
+```
+
+Los resultados fueron `"Sales"` y `"Profit"`.
+
+Cada llamada a `crear_resumen()` produjo una función que conserva su propia configuración. Las funciones comparten la misma estructura general, pero no el mismo entorno de cierre.
+
+# Una conexión con Racket
+
+En Racket podemos construir una función equivalente:
+
+``` racket
+(define (crear-multiplicador factor)
+  (lambda (numero)
+    (* numero factor)))
+```
+
+Y utilizarla:
+
+``` racket
+(define por-tres (crear-multiplicador 3))
+
+(por-tres 7)
+```
+
+El resultado es `21`. La función devuelta conserva el valor de `factor`.
+
+En R podemos escribir:
+
+```{r}
+crear_multiplicador <- function(factor) {
+
+  function(numero) {
+
+    numero * factor
+
+  }
+
+}
+
+por_tres <- crear_multiplicador(3)
+
+por_tres(7)
+```
+
+También obtenemos `21`.
+
+La conexión conceptual es clara: en ambos lenguajes una función puede devolver otra función, y la función devuelta puede conservar información del entorno léxico en el que fue creada.
+
+Esto no significa que R y Racket tengan mecanismos internos idénticos. La comparación nos ayuda a reconocer la idea de una función que conserva información y puede utilizarla más adelante.
+
+# Aplicación a Business Analytics
+
+## Preparar los datos
+
+Para los experimentos con Superstore Sales se utilizó el archivo `superstore_sales.csv`. El archivo se cargó en posit cloud y en el entorno de ejecución de Google Colab con `readr`:
+
+```{r}
+#| message: false
+ 
+library(tidyverse)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+options(scipen = 999)
+```
+
+La ruta anterior corresponde al entorno utilizado en la ejecución documentada. Si trabajamos en Posit Cloud o Kaggle, debemos sustituirla por la ruta disponible allí.
+
+## Crear analizadores reutilizables
+
+Construyamos una función de resumen para cada variable:
+
+```{r}
+resumen_sales <- crear_resumen("Sales")
+resumen_profit <- crear_resumen("Profit")
+resumen_quantity <- crear_resumen("Quantity")
+```
+
+Ahora podemos utilizar esas funciones con el dataset:
+
+```{r}
+resumen_sales(superstore)
+resumen_profit(superstore)
+resumen_quantity(superstore)
+```
+
+En la ejecución documentada se obtuvieron estos resultados:
+
+**Sales**
+
+| Estadístico    | Resultado |
+|----------------|----------:|
+| Mínimo         |     0.444 |
+| Primer cuartil |    17.280 |
+| Mediana        |    54.490 |
+| Media          |   229.858 |
+| Tercer cuartil |   209.940 |
+| Máximo         | 22638.480 |
+
+**Profit**
+
+| Estadístico    | Resultado |
+|----------------|----------:|
+| Mínimo         | -6599.978 |
+| Primer cuartil |     1.729 |
+| Mediana        |     8.666 |
+| Media          |    28.657 |
+| Tercer cuartil |    29.364 |
+| Máximo         |  8399.976 |
+
+**Quantity**
+
+| Estadístico    | Resultado |
+|----------------|----------:|
+| Mínimo         |         1 |
+| Primer cuartil |         2 |
+| Mediana        |         3 |
+| Media          |      3.79 |
+| Tercer cuartil |         5 |
+| Máximo         |        14 |
+
+Los valores corresponden a la ejecución compartida para este capítulo. El resumen permite observar que la media de Sales es superior a la mediana y que Profit presenta valores tanto negativos como positivos. Aquí el objetivo no es desarrollar un análisis estadístico completo, sino utilizar el dataset para comprobar que las funciones generadas pueden reutilizarse con variables diferentes.
+
+También podemos aplicar una función generada a un subconjunto:
+
+```{r}
+ventas_altas <- subset(
+  superstore,
+  Sales > 500
+)
+
+resumen_sales(ventas_altas)
+```
+
+En la ejecución documentada, el resumen de Sales para ese subconjunto fue:
+
+| Estadístico    | Resultado |
+|----------------|----------:|
+| Mínimo         |     500.2 |
+| Primer cuartil |     636.5 |
+| Mediana        |     870.0 |
+| Media          |    1269.3 |
+| Tercer cuartil |    1348.4 |
+| Máximo         |   22638.5 |
+
+No fue necesario crear otra función. `resumen_sales()` ya conoce la variable que debe analizar; solamente recibió un conjunto de datos diferente.
+
+## Una factory para clasificar ganancias
+
+Las function factories no tienen que generar exclusivamente funciones estadísticas. También pueden crear funciones que apliquen diferentes criterios de negocio.
+
+Supongamos que queremos clasificar las ganancias según un umbral:
+
+```{r}
+crear_clasificador <- function(umbral) {
+
+  function(valor) {
+
+    ifelse(
+      valor >= umbral,
+      "Ganancia alta",
+      "Ganancia baja"
+    )
+
+  }
+
+}
+```
+
+Creamos dos clasificadores:
+
+```{r}
+clasificar_profit_0 <- crear_clasificador(0)
+clasificar_profit_100 <- crear_clasificador(100)
+```
+
+Probemos con un vector pequeño:
+
+```{r}
+valores <- c(-50, 0, 50, 150, 300)
+
+clasificar_profit_0(valores)
+clasificar_profit_100(valores)
+```
+
+Los resultados documentados fueron:
+
+| Valor | Umbral 0      | Umbral 100    |
+|------:|---------------|---------------|
+|   -50 | Ganancia baja | Ganancia baja |
+|     0 | Ganancia alta | Ganancia baja |
+|    50 | Ganancia alta | Ganancia baja |
+|   150 | Ganancia alta | Ganancia alta |
+|   300 | Ganancia alta | Ganancia alta |
+
+El valor exactamente igual al umbral se clasifica como `"Ganancia alta"` porque la condición utiliza `>=`.
+
+Podemos aplicar los clasificadores a Superstore:
+
+```{r}
+superstore$Profit_class <- clasificar_profit_0(
+  superstore$Profit
+)
+
+table(superstore$Profit_class)
+```
+
+La ejecución produjo:
+
+| Clasificación | Frecuencia |
+|---------------|-----------:|
+| Ganancia alta |       8123 |
+| Ganancia baja |       1871 |
+
+Ahora utilicemos el umbral de 100:
+
+```{r}
+superstore$Profit_class_100 <- clasificar_profit_100(
+  superstore$Profit
+)
+
+table(superstore$Profit_class_100)
+```
+
+Los resultados fueron:
+
+| Clasificación | Frecuencia |
+|---------------|-----------:|
+| Ganancia alta |        890 |
+| Ganancia baja |       9104 |
+
+Estos conteos muestran cómo una misma estructura de función puede aplicar criterios diferentes dependiendo de la configuración conservada por cada closure.
+
+Las etiquetas son una clasificación didáctica basada en umbrales elegidos para el experimento. No representan por sí mismas una definición universal de rentabilidad o desempeño financiero.
+
+## ¿Qué hace `table()`?
+
+`table()` cuenta las frecuencias de los valores de un vector. Por ejemplo:
+
+```{r}
+clasificacion <- c(
+  "Alta", "Baja", "Alta", "Alta",
+  "Baja", "Baja", "Alta"
+)
+
+table(clasificacion)
+```
+
+La función identifica los valores diferentes y cuenta cuántas veces aparece cada uno. En este ejemplo, `"Alta"` aparece cuatro veces y `"Baja"` tres veces.
+
+Podemos obtener un conteo equivalente con `dplyr`:
+
+```{r}
+datos_clasificados <- data.frame(
+  clasificacion = clasificacion
+)
+
+datos_clasificados |>
+  count(clasificacion)
+```
+
+Ambas operaciones cuentan frecuencias, pero devuelven estructuras diferentes: `table()` devuelve un objeto de clase `table`, mientras que `count()` devuelve un tibble.
+
+También podemos cruzar dos variables:
+
+```{r}
+table(
+  superstore$Segment,
+  superstore$Profit_class
+)
+```
+
+Esto produce una tabla de contingencia: cuenta las combinaciones de categorías de ambas variables. `table()` no calcula promedios ni sumas; para esos resúmenes podemos utilizar `group_by()` y `summarise()`.
+
+# Algunas herramientas de R que aparecieron en el capítulo
+
+## Los dobles corchetes `[[ ]]`
+
+En un data frame podemos acceder a una columna de distintas maneras:
+
+```{r}
+datos$Sales
+datos[["Sales"]]
+datos["Sales"]
+```
+
+Los dos primeros ejemplos devuelven el vector de la columna. El tercero devuelve un data frame que conserva esa columna.
+
+Podemos comprobarlo:
+
+```{r}
+class(datos["Sales"])
+class(datos[["Sales"]])
+```
+
+Los resultados son `"data.frame"` y `"numeric"`, respectivamente.
+
+La expresión `datos[[variable]]` permite utilizar el contenido de un objeto como nombre de columna:
+
+```{r}
+variable <- "Sales"
+
+datos[[variable]]
+```
+
+La idea se parece al acceso a un diccionario de Python mediante una clave almacenada en una variable. Sin embargo, `[[ ]]` en R no se limita a data frames: es un operador de extracción que también se utiliza con listas y otros objetos.
+
+Esta forma de acceso es útil en funciones programáticas porque el nombre de la columna puede recibirse como argumento.
+
+## Asignación con `<-` y `=`
+
+En R existen varios operadores de asignación. En el libro utilizaremos habitualmente `<-` para asignar objetos:
+
+```{r}
+x <- 10
+```
+
+También existe `=`, que puede realizar asignaciones en contextos apropiados:
+
+```{r}
+y = 20
+```
+
+Pero dentro de una llamada como:
+
+```{r}
+mean(x = c(10, 20, 30))
+```
+
+`x =` especifica el argumento formal de la función `mean()`. No está creando una variable global llamada `x`.
+
+Por convención editorial, utilizaremos `<-` para asignaciones y `=` para nombrar argumentos de funciones y elementos en llamadas donde corresponda. En expresiones como `Sales = c(100, 200, 300)` dentro de `data.frame()`, el nombre identifica la columna que se construye.
+
+## Valores ausentes y `na.rm = TRUE`
+
+En una función de promedio podemos encontrar:
+
+```{r}
+promedio_variable <- function(datos, variable) {
+  mean(datos[[variable]], na.rm = TRUE)
+}
+```
+
+El argumento `na.rm = TRUE` indica que los valores ausentes (`NA`) deben excluirse del cálculo.
+
+Comparemos:
+
+```{r}
+ventas <- c(100, 200, NA, 300)
+
+mean(ventas)
+mean(ventas, na.rm = TRUE)
+```
+
+Sin `na.rm = TRUE`, el resultado es `NA`. Con `na.rm = TRUE`, el promedio de los valores disponibles es 200.
+
+Esta opción no modifica el vector original ni reemplaza los valores ausentes por cero. Los excluye únicamente de ese cálculo. Si todos los valores son ausentes, el resultado será `NaN`, porque no quedan observaciones disponibles.
+
+Excluir valores ausentes puede ser práctico, pero no siempre es la decisión analítica adecuada. Conviene examinar cuántos faltan y considerar por qué están ausentes.
+
+# ¿Cuándo tiene sentido utilizar una function factory?
+
+No necesitamos crear una factory cada vez que escribimos una función.
+
+Si queremos calcular una media una sola vez, puede bastar con:
+
+```{r}
+mean(superstore$Sales)
+```
+
+Si queremos una función general que reciba los datos y el nombre de la variable en cada llamada, también puede bastar con:
+
+```{r}
+promedio_variable <- function(datos, variable) {
+  mean(datos[[variable]], na.rm = TRUE)
+}
+```
+
+Una factory empieza a tener sentido cuando varias funciones comparten una estructura, pero deben conservar configuraciones diferentes y se reutilizarán posteriormente.
+
+Algunos ejemplos:
+
+| Configuración          | Funciones que podemos generar              |
+|------------------------|--------------------------------------------|
+| Nombre de variable     | Analizadores de Sales, Profit o Quantity   |
+| Umbral                 | Clasificadores de ganancias                |
+| Factor                 | Multiplicadores o transformadores          |
+| Parámetros de decisión | Funciones que aplican criterios diferentes |
+
+La ventaja no consiste solamente en escribir menos código. Consiste en separar dos momentos:
+
+1.  **Configuración:** decidimos cómo debe comportarse una función.
+2.  **Ejecución:** utilizamos la función generada con los datos correspondientes.
+
+# Todavía no estamos construyendo expresiones
+
+En este capítulo generamos funciones ejecutando otras funciones. No estamos construyendo una expresión que represente código ni modificando el cuerpo de una función.
+
+Por ejemplo:
+
+``` r
+resumen_sales <- crear_resumen("Sales")
+```
+
+Esta instrucción ejecuta `crear_resumen()` y guarda la función que devuelve. La función resultante conserva información mediante su environment.
+
+Esta idea debe distinguirse de la metaprogramación basada en expresiones, que nos permitirá representar, inspeccionar, construir, modificar y evaluar código.
+
+Todavía no necesitamos `quote()`, `eval()` ni `substitute()`. Antes de dar ese paso, era importante comprender cómo una función puede conservar información y utilizarla posteriormente.
+
+# Ejercicios resueltos
+
+## Ejercicio 1. Una factory multiplicadora
+
+**Consigna.** Utilizar una factory para construir una función llamada `por_cinco` que multiplique cualquier número por cinco. Ejecutar `por_cinco(4)` y `por_cinco(10)`, e inspeccionar su environment.
+
+**Solución:**
+
+```{r}
+crear_multiplicador <- function(factor) {
+
+  function(numero) {
+
+    numero * factor
+
+  }
+
+}
+
+por_cinco <- crear_multiplicador(5)
+
+por_cinco(4)
+por_cinco(10)
+
+environment(por_cinco)
+```
+
+Los resultados obtenidos fueron 20 y 50.
+
+La función `por_cinco` conserva el valor `5` en su entorno de cierre. Cuando recibe un número, utiliza ese valor para realizar la multiplicación.
+
+## Ejercicio 2. Una factory para calcular promedios
+
+**Consigna.** Construir `crear_promedio()`, que reciba el nombre de una variable y devuelva una función que calcule su promedio. Crear analizadores para Sales y Profit y utilizarlos con Superstore.
+
+**Solución corregida:**
+
+```{r}
+crear_promedio <- function(variable) {
+
+  function(datos) {
+
+    mean(datos[[variable]], na.rm = TRUE)
+
+  }
+
+}
+
+promedio_sales <- crear_promedio("Sales")
+promedio_profit <- crear_promedio("Profit")
+
+promedio_sales(superstore)
+promedio_profit(superstore)
+```
+
+En la ejecución documentada, los resultados fueron:
+
+- Promedio de Sales: `229.858000830498`.
+- Promedio de Profit: `28.6568963077847`.
+
+## Ejercicio 3. Una factory para clasificar ventas
+
+**Consigna.** Construir una factory que reciba un umbral y devuelva una función que clasifique ventas como `"Venta alta"` o `"Venta baja"`. Crear clasificadores con umbrales de 500 y 1000.
+
+**Solución:**
+
+```{r}
+ventas <- c(200, 600, 900, 1200)
+
+crear_clasificador_ventas <- function(umbral) {
+
+  function(mis_ventas) {
+
+    ifelse(
+      mis_ventas >= umbral,
+      "Venta alta",
+      "Venta baja"
+    )
+
+  }
+
+}
+
+clasificador_ventas_500 <- crear_clasificador_ventas(500)
+clasificador_ventas_1000 <- crear_clasificador_ventas(1000)
+
+clasificador_ventas_500(ventas)
+clasificador_ventas_1000(ventas)
+```
+
+Los resultados fueron:
+
+| Venta | Umbral 500 | Umbral 1000 |
+|------:|------------|-------------|
+|   200 | Venta baja | Venta baja  |
+|   600 | Venta alta | Venta baja  |
+|   900 | Venta alta | Venta baja  |
+|  1200 | Venta alta | Venta alta  |
+
+## Ejercicio 4. Investigar las closures
+
+**Consigna.** Crear funciones para resumir Sales y Profit. Inspeccionar sus entornos y explicar qué información conserva cada una.
+
+**Solución:**
+
+```{r}
+crear_resumen <- function(variable) {
+
+  function(datos) {
+
+    summary(datos[[variable]])
+
+  }
+
+}
+
+resumen_sales <- crear_resumen("Sales")
+resumen_profit <- crear_resumen("Profit")
+
+environment(resumen_sales)
+ls(environment(resumen_sales))
+get("variable", environment(resumen_sales))
+
+identical(
+  environment(resumen_sales),
+  environment(resumen_profit)
+)
+```
+
+En la ejecución documentada se observó:
+
+- El entorno de cierre de `resumen_sales` contiene el binding `variable`.
+- El valor recuperado para ese binding es `"Sales"`.
+- `identical()` devuelve `FALSE`: los entornos de cierre de ambas funciones no son el mismo objeto.
+
+Conviene distinguir tres cosas:
+
+1.  El objeto `resumen_sales` está vinculado al nombre `resumen_sales` en el entorno donde lo asignamos.
+2.  El parámetro formal `datos` pertenece a la función interna y recibe los datos cuando esta se ejecuta.
+3.  El binding `variable = "Sales"` se conserva en el entorno de cierre de esa función.
+
+# Cierre: de las closures a las function factories
+
+En los capítulos anteriores recorrimos un camino progresivo:
+
+- Las funciones son objetos.
+- Los nombres se resuelven siguiendo reglas de alcance léxico.
+- Los environments contienen bindings.
+- Las closures conservan acceso a su entorno de cierre.
+
+En este capítulo utilizamos esas ideas para construir function factories.
+
+Una función puede crear otra función y esa función puede conservar información sobre cómo debe comportarse. Esto permite separar la configuración de una herramienta de su ejecución posterior.
+
+En Business Analytics, esta capacidad sirve para construir analizadores, clasificadores y otras funciones reutilizables.
+
+El siguiente paso será diferente. Hasta ahora hemos creado funciones ejecutando otras funciones. Ahora queremos investigar si podemos capturar una expresión de R sin ejecutarla inmediatamente.
+
+La pregunta que abre la siguiente sección es:
+
+**¿Podemos tratar el propio código de R como un objeto que podemos inspeccionar y manipular?**
+
+Ese será nuestro primer acercamiento a las expresiones, `quote()` y `eval()`.
+
+------------------------------------------------------------------------
+
+## Ideas que debemos conservar
+
+- Una function factory es una función que devuelve otra función.
+- La función generada puede conservar información mediante una closure.
+- Los parámetros formales y los bindings del entorno de cierre pertenecen a estructuras diferentes.
+- Una misma factory puede generar funciones con configuraciones distintas.
+- Las function factories no construyen ni modifican expresiones: generan funciones mediante la ejecución ordinaria de R.

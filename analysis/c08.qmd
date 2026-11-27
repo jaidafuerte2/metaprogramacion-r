@@ -1,0 +1,913 @@
+---
+title: "8. eval(): volver a convertir código en acción"
+lang: es
+format: html
+editor: visual
+---
+
+## El problema: tenemos código guardado, ¿y ahora qué?
+
+En el capítulo anterior aprendimos a utilizar `quote()` para capturar una expresión sin ejecutarla.
+
+Por ejemplo:
+
+```{r}
+expr <- quote(x + 10)
+
+expr
+typeof(expr)
+```
+
+Obtenemos:
+
+```text
+x + 10
+[1] "language"
+```
+
+Tenemos una expresión almacenada en el objeto `expr`. R reconoce que se trata de una estructura de código, pero todavía no ha calculado su resultado.
+
+Esto plantea una pregunta:
+
+**Si podemos almacenar código como un objeto, ¿podemos pedirle a R que lo ejecute posteriormente?**
+
+Sí. Para eso existe `eval()`.
+
+## 1. Primer experimento: de la expresión al resultado
+
+Comencemos con nuestro ejemplo anterior:
+
+```{r}
+expr <- quote(x + 10)
+
+x <- 5
+
+eval(expr)
+```
+
+Resultado:
+
+```text
+[1] 15
+```
+
+¿Qué ocurrió?
+
+1. `quote()` capturó la expresión `x + 10`.
+2. La expresión quedó almacenada en `expr`.
+3. Creamos una variable llamada `x`, cuyo valor es 5.
+4. `eval()` recibió la expresión y la evaluó.
+5. R encontró el valor de `x`, realizó la suma y devolvió 15.
+
+Podemos guardar ese resultado:
+
+```{r}
+resultado <- eval(expr)
+
+resultado
+```
+
+Resultado:
+
+```text
+[1] 15
+```
+
+Observa que ahora tenemos dos objetos diferentes:
+
+```{r}
+expr
+resultado
+```
+
+El primero contiene código; el segundo contiene el resultado de ejecutar ese código.
+
+Esta distinción es fundamental:
+
+- `expr` representa una instrucción.
+- `resultado` contiene el valor producido al ejecutar esa instrucción.
+
+Podemos resumir nuestro descubrimiento:
+
+| Función | ¿Qué hace? |
+|---|---|
+| `quote()` | Captura una expresión sin evaluarla. |
+| `eval()` | Evalúa una expresión y devuelve su resultado. |
+
+Son operaciones complementarias, aunque no son inversas matemáticas.
+
+Probemos un ejemplo todavía más sencillo:
+
+```{r}
+expr <- quote(2 + 2)
+
+eval(expr)
+```
+
+Resultado:
+
+```text
+[1] 4
+```
+
+Ya sabemos capturar código y volver a convertirlo en acción.
+
+Pero hay algo más interesante: ¿qué sucede si evaluamos exactamente la misma expresión en diferentes contextos?
+
+## 2. Una expresión, diferentes entornos
+
+Hasta ahora hemos evaluado expresiones utilizando los objetos disponibles en nuestro entorno de trabajo habitual.
+
+Sin embargo, `eval()` permite indicar explícitamente dónde queremos que se evalúe una expresión mediante el argumento `envir`.
+
+Veamos:
+
+```{r}
+expr <- quote(x + 10)
+
+x <- 5
+
+entorno_a <- new.env()
+entorno_a$x <- 100
+
+entorno_b <- new.env()
+entorno_b$x <- 250
+
+eval(expr, envir = entorno_a)
+eval(expr, envir = entorno_b)
+eval(expr)
+```
+
+Resultados:
+
+```text
+[1] 110
+[1] 260
+[1] 15
+```
+
+¡Este experimento es muy importante!
+
+La expresión no cambió:
+
+```r
+expr
+```
+
+Continúa siendo:
+
+```text
+x + 10
+```
+
+Lo que cambió fue el entorno en el que R buscó el valor de `x`.
+
+- En `entorno_a`, encontró `x = 100`.
+- En `entorno_b`, encontró `x = 250`.
+- En la evaluación habitual, encontró `x = 5` en el entorno global.
+
+Por tanto, la misma expresión produjo tres resultados diferentes.
+
+**Una expresión no determina por sí sola todos los valores que utilizará. También importa el contexto en el que se evalúa.**
+
+Esta es una de las ideas centrales de la metaprogramación en R.
+
+## 3. ¿Dónde busca R los nombres?
+
+Para comprender mejor el experimento anterior, necesitamos recordar cómo funcionan los entornos.
+
+Cada entorno contiene asociaciones entre nombres y objetos. Además, tiene un entorno padre, excepto el entorno vacío.
+
+Cuando R no encuentra un nombre en el entorno donde comienza la búsqueda, puede continuar buscando en su entorno padre.
+
+Veamos:
+
+```{r}
+descuento <- 20
+
+entorno_ventas <- new.env(parent = globalenv())
+
+entorno_ventas$ventas <- 100
+
+expr_total <- quote(ventas - descuento)
+
+eval(expr_total, envir = entorno_ventas)
+```
+
+Resultado:
+
+```text
+[1] 80
+```
+
+¿Por qué obtenemos 80?
+
+R comienza buscando los nombres en `entorno_ventas`.
+
+- Encuentra `ventas = 100`.
+- No encuentra `descuento`.
+- Continúa buscando en el entorno padre.
+- Encuentra `descuento = 20` en el entorno global.
+
+Por tanto:
+
+\[
+100 - 20 = 80
+\]
+
+Ahora agreguemos una variable `descuento` directamente en el entorno de ventas:
+
+```{r}
+entorno_ventas$descuento <- 5
+
+eval(expr_total, envir = entorno_ventas)
+```
+
+Resultado:
+
+```text
+[1] 95
+```
+
+Esta vez R encuentra `descuento = 5` en el propio entorno de ventas. No necesita continuar hacia el entorno global.
+
+Podemos inspeccionar los valores:
+
+```{r}
+entorno_ventas$ventas
+
+entorno_ventas$descuento
+
+get("descuento", envir = globalenv())
+```
+
+Resultados:
+
+```text
+[1] 100
+[1] 5
+[1] 20
+```
+
+Tenemos dos valores diferentes para el mismo nombre, pero están almacenados en entornos distintos.
+
+### 3.1. Una pequeña exploración de la cadena de entornos
+
+Podemos inspeccionar los entornos de nuestra sesión:
+
+```{r}
+globalenv()
+
+parent.env(globalenv())
+
+parent.env(parent.env(globalenv()))
+
+baseenv()
+
+emptyenv()
+```
+
+También podemos recorrer la cadena:
+
+```{r}
+entorno <- globalenv()
+
+while (!identical(entorno, emptyenv())) {
+  print(environmentName(entorno))
+  entorno <- parent.env(entorno)
+}
+
+print(environmentName(emptyenv()))
+```
+
+En nuestra ejecución de Google Colab, obtuvimos esta secuencia:
+
+```text
+[1] "R_GlobalEnv"
+[1] "jupyter:irkernel"
+[1] "package:stats"
+[1] "package:graphics"
+[1] "package:grDevices"
+[1] "package:utils"
+[1] "package:datasets"
+[1] "package:methods"
+[1] "Autoloads"
+[1] "base"
+[1] "R_EmptyEnv"
+```
+
+La cadena concreta puede cambiar dependiendo de los paquetes cargados y del entorno donde se ejecute R.
+
+El entorno global suele tener como padre el entorno de los paquetes adjuntos. Al final de la cadena encontramos el entorno base y, después, el entorno vacío.
+
+Recordemos también que `new.env()` utiliza `parent.frame()` como padre predeterminado.
+
+En una llamada directa desde la consola, normalmente será el entorno global:
+
+```{r}
+entorno_nuevo <- new.env()
+
+identical(parent.env(entorno_nuevo), globalenv())
+```
+
+Resultado:
+
+```text
+[1] TRUE
+```
+
+Pero dentro de una función el resultado puede ser diferente:
+
+```{r}
+crear_entorno <- function() {
+  new.env()
+}
+
+entorno_a <- crear_entorno()
+
+identical(parent.env(entorno_a), globalenv())
+```
+
+Resultado:
+
+```text
+[1] FALSE
+```
+
+¿Por qué?
+
+Porque dentro de la función, `parent.frame()` se refiere normalmente al entorno desde el que se llamó a la función.
+
+Si queremos establecer explícitamente el entorno global como padre, podemos escribir:
+
+```{r}
+crear_entorno <- function() {
+  new.env(parent = globalenv())
+}
+
+entorno_b <- crear_entorno()
+
+identical(parent.env(entorno_b), globalenv())
+```
+
+Resultado:
+
+```text
+[1] TRUE
+```
+
+La diferencia es importante: no debemos asumir que `new.env()` siempre crea un entorno hijo del global. Depende del contexto desde el que se realiza la llamada.
+
+### 3.2. ¿Qué sucede cuando no encontramos una variable?
+
+Podemos crear un entorno aislado cuyo padre sea el entorno vacío:
+
+```r
+entorno_aislado <- new.env(parent = emptyenv())
+
+entorno_aislado$x <- 10
+
+expr_faltante <- quote(x + y)
+
+eval(expr_faltante, envir = entorno_aislado)
+```
+
+Este código produce un error porque R encuentra `x`, pero no encuentra `y`.
+
+El entorno vacío no contiene nombres y no tiene un entorno padre donde continuar la búsqueda.
+
+Este experimento muestra que el entorno de evaluación no es un detalle secundario: determina qué nombres están disponibles para ejecutar una expresión.
+
+## 4. La evaluación también puede crear objetos
+
+Hasta ahora hemos utilizado `eval()` para consultar valores y realizar cálculos.
+
+Pero una expresión también puede contener una asignación.
+
+Veamos:
+
+```{r}
+entorno_resultados <- new.env()
+
+entorno_resultados$ventas <- 80
+
+expr_asignacion <- quote(ventas_dobles <- ventas * 2)
+
+eval(expr_asignacion, envir = entorno_resultados)
+
+entorno_resultados$ventas_dobles
+```
+
+Resultado:
+
+```text
+[1] 160
+```
+
+La expresión no solamente calculó un valor: creó un objeto llamado `ventas_dobles` dentro del entorno de evaluación.
+
+Podemos comprobar dónde quedó almacenado:
+
+```{r}
+exists(
+  "ventas_dobles",
+  envir = entorno_resultados,
+  inherits = FALSE
+)
+```
+
+Resultado:
+
+```text
+[1] TRUE
+```
+
+Ahora busquemos el mismo nombre en el entorno global:
+
+```{r}
+exists(
+  "ventas_dobles",
+  envir = globalenv(),
+  inherits = FALSE
+)
+```
+
+Resultado:
+
+```text
+[1] FALSE
+```
+
+¿Por qué utilizamos `inherits = FALSE`?
+
+Porque queremos comprobar si el objeto existe directamente en el entorno indicado, sin continuar la búsqueda por sus entornos padres.
+
+Si utilizamos `inherits = TRUE`, R también buscará en los entornos padres.
+
+Por defecto, `exists()` utiliza `inherits = TRUE`.
+
+Este experimento nos permite descubrir algo importante:
+
+**`eval()` no solamente puede consultar objetos existentes; también puede modificar el contexto donde se ejecuta.**
+
+Por eso debemos utilizarlo con cuidado: evaluar código puede producir efectos, como crear o modificar variables.
+
+## 5. Business Analytics: evaluar una expresión sobre diferentes datos
+
+Ahora llevemos estas ideas a nuestro laboratorio de Business Analytics.
+
+Imaginemos que tenemos dos conjuntos de datos correspondientes a dos períodos o unidades de negocio.
+
+```{r}
+ventas_a <- data.frame(
+  Region = c("Norte", "Sur", "Norte", "Sur"),
+  Sales = c(100, 150, 200, 250),
+  Profit = c(20, 30, 50, 40)
+)
+
+ventas_b <- data.frame(
+  Region = c("Norte", "Sur", "Norte", "Sur"),
+  Sales = c(300, 350, 400, 450),
+  Profit = c(60, 70, 80, 90)
+)
+```
+
+Capturamos una expresión:
+
+```{r}
+expr_promedio <- quote(mean(Sales))
+```
+
+Y la evaluamos en los dos data frames:
+
+```{r}
+eval(expr_promedio, envir = ventas_a)
+
+eval(expr_promedio, envir = ventas_b)
+```
+
+Resultados:
+
+```text
+[1] 175
+[1] 375
+```
+
+La expresión es la misma, pero el contexto de evaluación cambia.
+
+En `ventas_a`, la columna `Sales` contiene los valores 100, 150, 200 y 250.
+
+En `ventas_b`, contiene 300, 350, 400 y 450.
+
+Por eso obtenemos promedios diferentes.
+
+### 5.1. ¿Un data frame es un entorno?
+
+No. Es importante distinguir ambos objetos:
+
+```{r}
+class(ventas_a)
+
+is.environment(ventas_a)
+```
+
+Resultados:
+
+```text
+[1] "data.frame"
+[1] FALSE
+```
+
+Sin embargo, `eval()` admite como argumento `envir` un entorno, una lista o un data frame.
+
+Cuando recibe un data frame, utiliza sus columnas como contexto para resolver los nombres de la expresión.
+
+Por eso funciona:
+
+```r
+eval(expr_promedio, envir = ventas_a)
+```
+
+R puede encontrar `Sales` entre las columnas de `ventas_a`.
+
+No hemos creado un entorno mediante `new.env()`. Estamos utilizando una característica de `eval()` que permite evaluar expresiones en el contexto de un data frame.
+
+### 5.2. Construir una función reutilizable
+
+Podemos encapsular esta operación en una función:
+
+```{r}
+evaluar_en_datos <- function(expr, datos) {
+  eval(expr, envir = datos)
+}
+```
+
+Ahora podemos reutilizarla:
+
+```{r}
+# Evaluar ventas
+evaluar_en_datos(
+  quote(mean(Sales)),
+  ventas_a
+)
+
+# Evaluar ganancias
+evaluar_en_datos(
+  quote(mean(Profit)),
+  ventas_a
+)
+
+# Evaluar ventas en el segundo conjunto
+evaluar_en_datos(
+  quote(mean(Sales)),
+  ventas_b
+)
+```
+
+Resultados:
+
+```text
+[1] 175
+[1] 35
+[1] 375
+```
+
+Observemos la estructura de nuestra función:
+
+```r
+evaluar_en_datos <- function(expr, datos) {
+  eval(expr, envir = datos)
+}
+```
+
+Recibe dos argumentos:
+
+- `expr`: una expresión de R que queremos evaluar.
+- `datos`: un data frame que proporciona el contexto de evaluación.
+
+La función no necesita conocer de antemano qué columna utilizaremos ni qué operación realizaremos. Recibe la expresión y los datos por separado.
+
+Esta separación es una idea importante para nuestro proyecto.
+
+Estamos empezando a construir funciones que reciben código como argumento y deciden dónde ejecutarlo.
+
+**Una advertencia:** esta función es un experimento didáctico para comprender `eval()`. No constituye una solución general para programar análisis sobre datos. Tampoco debemos evaluar indiscriminadamente código procedente de fuentes no confiables.
+
+## 6. Conexión con Racket y Lisp
+
+Llegamos a una conexión especialmente interesante.
+
+En Racket podemos utilizar `quote` para capturar una expresión:
+
+```racket
+(define expr '(+ 10 20))
+```
+
+Y podemos evaluarla mediante `eval`:
+
+```racket
+(eval expr)
+```
+
+Resultado:
+
+```text
+30
+```
+
+La idea general es familiar:
+
+1. Capturamos código como dato.
+2. Conservamos ese código sin ejecutarlo.
+3. Posteriormente podemos evaluarlo.
+
+En R encontramos una relación conceptual semejante:
+
+```r
+expr <- quote(10 + 20)
+
+eval(expr)
+```
+
+Sin embargo, debemos tener cuidado al comparar ambos lenguajes.
+
+En R, `eval()` permite indicar un entorno mediante `envir`.
+
+En Racket, `eval` trabaja con un sistema de namespaces, que permite determinar el contexto en el que se resuelven los nombres. Un namespace y un environment de R están relacionados conceptualmente, pero no son objetos equivalentes.
+
+### 6.1. ¿`eval()` equivale a las macros de Lisp?
+
+No. Esta distinción merece nuestra atención.
+
+`eval()` permite ejecutar código que tenemos representado como dato.
+
+Las macros de Lisp hacen algo diferente: reciben código, lo examinan y producen nuevas expresiones que serán evaluadas posteriormente.
+
+Podemos resumirlo así:
+
+| Mecanismo | Función |
+|---|---|
+| `eval()` | Ejecutar código representado como dato. |
+| Construcción de expresiones | Crear código nuevo mediante programación. |
+| Transformación de expresiones | Modificar código antes de evaluarlo. |
+| Macros de Lisp | Transformar código durante una fase de expansión anterior a su evaluación normal. |
+
+Por tanto, los lenguajes que poseen `eval()` pueden realizar metaprogramación, pero eso no significa que dispongan de macros equivalentes a las de Lisp.
+
+R también cuenta con herramientas para construir y transformar expresiones, como `call()`, `as.call()`, `substitute()` y `bquote()`.
+
+Más adelante estudiaremos estas herramientas.
+
+Por ahora, lo importante es comprender que `eval()` es una pieza del sistema de metaprogramación, no todo el sistema.
+
+## 7. ¿Qué hemos descubierto?
+
+En este capítulo hemos aprendido que:
+
+1. `quote()` permite capturar una expresión sin ejecutarla.
+2. `eval()` permite evaluar una expresión almacenada como objeto.
+3. El argumento `envir` determina el contexto en el que se resuelven los nombres.
+4. Una misma expresión puede producir resultados diferentes en distintos entornos.
+5. R busca nombres en el entorno de evaluación y, cuando corresponde, continúa por la cadena de entornos padres.
+6. `eval()` puede crear objetos y producir otros efectos, no solamente calcular resultados.
+7. Los data frames pueden utilizarse como contextos de evaluación, aunque no sean entornos.
+8. La evaluación dinámica permite metaprogramación, pero no equivale por sí sola a las macros de Lisp.
+
+Hemos avanzado un paso importante: ya sabemos capturar código y ejecutarlo posteriormente en un contexto determinado.
+
+## 8. Ejercicios
+
+### Ejercicio 1. Una expresión en dos contextos
+
+Crea una expresión que contenga `precio + 5` utilizando `quote()`.
+
+Después crea dos entornos:
+
+- En el primero, asigna a `precio` el valor 10.
+- En el segundo, asigna a `precio` el valor 30.
+
+Evalúa la misma expresión en ambos entornos.
+
+**Pregunta:** ¿Por qué obtienes resultados diferentes si la expresión no cambió?
+
+#### Respuesta 
+
+```{r}
+expresion_precio <- quote(precio + 5)
+
+entorno1 <- new.env()
+entorno2 <- new.env()
+
+entorno1$precio <- 10
+entorno2$precio <- 30
+
+eval(expresion_precio, envir = entorno1)
+eval(expresion_precio, envir = entorno2)
+```
+
+Resultados:
+
+```text
+[1] 15
+[1] 35
+```
+
+**Explicación:**
+
+La expresión es la misma, pero el nombre `precio` se resuelve en entornos diferentes.
+
+En el primero, R encuentra `precio = 10`; en el segundo, encuentra `precio = 30`.
+
+Por eso obtenemos resultados distintos.
+
+### Ejercicio 2. Buscar en el entorno padre
+
+Crea un objeto llamado `impuesto` en el entorno global.
+
+Después crea un entorno cuyo padre sea `globalenv()` y coloca dentro de él un objeto llamado `subtotal`.
+
+Guarda la expresión `subtotal + impuesto` y evalúala en ese entorno.
+
+**Pregunta:** ¿Cómo pudo R encontrar `impuesto` si no estaba definido directamente en el entorno nuevo?
+
+#### Respuesta 
+
+```{r}
+impuesto <- 10
+
+entorno <- new.env(parent = globalenv())
+
+entorno$subtotal <- 150
+
+total <- quote(subtotal + impuesto)
+
+eval(total, envir = entorno)
+```
+
+Resultado:
+
+```text
+[1] 160
+```
+
+**Explicación:**
+
+El entorno nuevo tiene como padre al entorno global.
+
+R encuentra `subtotal` directamente en el entorno nuevo. Como no encuentra `impuesto`, continúa la búsqueda en el entorno padre y lo encuentra en el entorno global.
+
+Por eso puede realizar la suma:
+
+\[
+150 + 10 = 160
+\]
+
+### Ejercicio 3. Crear un objeto mediante evaluación
+
+Crea un entorno nuevo y coloca dentro un objeto llamado `cantidad`.
+
+Captura con `quote()` una expresión que asigne a `total` el valor de `cantidad * 4`.
+
+Evalúa la expresión en el entorno nuevo.
+
+Comprueba si `total` quedó creado allí y si existe en el entorno global.
+
+#### Respuesta 
+
+```{r}
+nuevo_entorno <- new.env()
+
+nuevo_entorno$cantidad <- 5
+
+expresion_total <- quote(total <- cantidad * 4)
+
+eval(expresion_total, envir = nuevo_entorno)
+
+nuevo_entorno$total
+```
+
+Resultado:
+
+```text
+[1] 20
+```
+
+Comprobamos dónde quedó creado `total`:
+
+```{r}
+exists(
+  "total",
+  envir = nuevo_entorno,
+  inherits = FALSE
+)
+```
+
+Resultado:
+
+```text
+[1] TRUE
+```
+
+Ahora comprobamos el entorno global:
+
+```{r}
+exists(
+  "total",
+  envir = globalenv(),
+  inherits = FALSE
+)
+```
+
+Resultado:
+
+```text
+[1] FALSE
+```
+
+**Explicación:**
+
+La expresión capturada contiene una asignación:
+
+```r
+total <- cantidad * 4
+```
+
+Al evaluarla, R encuentra `cantidad` en `nuevo_entorno`, calcula 20 y crea allí el objeto `total`.
+
+Una distinción importante: el objeto `expresion_total` sí está en el entorno global, porque allí ejecutamos su asignación. Pero el objeto `total` se crea en el entorno indicado a `eval()`.
+
+### Ejercicio 4. Evaluar expresiones sobre un data frame
+
+Crea un data frame pequeño que contenga las columnas `Sales` y `Profit`.
+
+Captura con `quote()` la expresión `mean(Sales)` y evalúala en el data frame.
+
+Después cambia la expresión para calcular `mean(Profit)`.
+
+**Pregunta:** ¿Qué parte del código cambiaste y qué parte del contexto permaneció igual?
+
+#### Respuesta 
+
+```{r}
+mis_datos <- data.frame(
+  Sales = c(10, 20, 30, 40),
+  Profit = c(5, 10, 15, 20)
+)
+
+expr_sales <- quote(mean(Sales))
+
+eval(expr_sales, envir = mis_datos)
+```
+
+Resultado:
+
+```text
+[1] 25
+```
+
+Ahora cambiamos la expresión:
+
+```{r}
+expr_profit <- quote(mean(Profit))
+
+eval(expr_profit, envir = mis_datos)
+```
+
+Resultado:
+
+```text
+[1] 12.5
+```
+
+**Explicación:**
+
+El data frame `mis_datos` permaneció igual.
+
+Lo que cambió fue la expresión:
+
+- Primero evaluamos `mean(Sales)`.
+- Después evaluamos `mean(Profit)`.
+
+Este experimento muestra que podemos utilizar diferentes expresiones sobre el mismo contexto de datos.
+
+## 9. Hacia el capítulo 9: construir código nuevo
+
+En este capítulo aprendimos a capturar expresiones y evaluarlas posteriormente.
+
+Ya podemos separar el código de su ejecución y decidir en qué contexto queremos ejecutarlo.
+
+Pero todavía hemos trabajado principalmente con expresiones que escribimos manualmente.
+
+Ahora surge una nueva pregunta:
+
+**¿Podemos construir expresiones nuevas mediante programación, sin tener que escribirlas directamente?**
+
+Por ejemplo, ¿podríamos construir una llamada a `mean()` indicando mediante variables qué función y qué columna queremos utilizar?
+
+En el próximo capítulo estudiaremos cómo construir llamadas y nombres programáticamente mediante herramientas como `call()` y `as.call()`.
+
+Pasaremos de almacenar y ejecutar código a construir código nuevo.
+
+Ese será nuestro siguiente paso en el camino hacia la metaprogramación en R.
+
+

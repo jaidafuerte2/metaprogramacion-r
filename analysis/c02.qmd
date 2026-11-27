@@ -1,0 +1,520 @@
+---
+title: "2. ¿Dónde encuentra R una variable?"
+lang: es
+format: html
+editor: visual
+---
+
+## El problema: una función utiliza una variable que no recibió
+
+Imaginemos que trabajamos con un pequeño sistema de análisis de ventas. Queremos escribir una función que indique si una venta alcanza un umbral determinado.
+
+```{r}
+umbral <- 1000
+
+evaluar_ventas <- function(ventas) {
+  ventas >= umbral
+}
+
+evaluar_ventas(1200)
+```
+
+El resultado es `TRUE`. La función recibió un argumento, `ventas`, pero también utilizó `umbral`, una variable que no aparece entre sus argumentos.
+
+¿Cómo encontró R esa variable?
+
+Esta pregunta nos lleva a una de las ideas fundamentales del lenguaje: **el alcance léxico** (*lexical scoping*). Comprenderlo nos permitirá anticipar qué variables utiliza una función, por qué ciertos cambios afectan sus resultados y cómo se relacionan las funciones con los entornos.
+
+## 1. R busca los nombres siguiendo una ruta
+
+Comencemos con un experimento sencillo. Primero probamos dos ventas con el mismo umbral:
+
+```{r}
+evaluar_ventas(800)
+evaluar_ventas(1200)
+```
+
+Los resultados son `FALSE` y `TRUE`, respectivamente. Ahora cambiamos el valor de `umbral`:
+
+```{r}
+umbral <- 1500
+
+evaluar_ventas(1200)
+evaluar_ventas(1800)
+```
+
+Los resultados pasan a ser `FALSE` y `TRUE`.
+
+La función no cambió. Lo que cambió fue el valor de la variable que utiliza. Esto nos permite formular una primera observación:
+
+> Cuando R necesita resolver el nombre `umbral` dentro de `evaluar_ventas()`, busca ese nombre en los entornos que corresponden a la función. Si no lo encuentra en el entorno de ejecución de la llamada, continúa por la cadena de entornos asociada a la definición de la función.
+
+En este ejemplo, la función fue definida en el entorno global. Por eso encuentra allí `umbral`.
+
+### Una variable local puede ocultar una variable externa
+
+¿Qué ocurre si definimos otra variable llamada `umbral` dentro de la función?
+
+```{r}
+umbral <- 1000
+
+evaluar_ventas <- function(ventas) {
+  umbral <- 2000
+  ventas >= umbral
+}
+
+evaluar_ventas(1500)
+umbral
+```
+
+El resultado de la función es `FALSE`, mientras que el valor de `umbral` fuera de ella sigue siendo `1000`.
+
+Dentro de la llamada, R encuentra primero el `umbral` local, cuyo valor es `2000`. Como ya encontró el nombre, no necesita continuar buscando ese mismo nombre en el entorno global.
+
+La variable local **oculta** (*masks*) a la variable externa durante la evaluación de esa llamada. No modifica la variable global.
+
+Podemos observar el mismo comportamiento con otro nombre:
+
+```{r}
+nivel <- "global"
+
+mostrar_nivel <- function() {
+  nivel <- "local"
+  nivel
+}
+
+mostrar_nivel()
+nivel
+```
+
+La función devuelve `"local"` y, fuera de ella, `nivel` conserva el valor `"global"`.
+
+## 2. Los valores externos pueden cambiar
+
+Hasta ahora hemos visto que una variable local puede ocultar una externa. Pero ¿qué sucede si la función no tiene una variable local con ese nombre?
+
+```{r}
+precio <- 50
+
+calcular_total <- function(cantidad) {
+  cantidad * precio
+}
+
+calcular_total(3)
+```
+
+El resultado es `150`. Ahora modificamos `precio` en el entorno global:
+
+```{r}
+precio <- 80
+
+calcular_total(3)
+```
+
+El resultado es `240`.
+
+Esto es importante: la función no guarda una copia inmutable del valor `50`. Conserva una relación con el entorno en el que fue definida. Cuando se evalúa la función, R busca el nombre `precio` en esa cadena de entornos y encuentra el valor que está asociado al nombre en ese momento.
+
+Por eso, modificar una variable externa puede cambiar el resultado de una función sin que sea necesario modificar su definición.
+
+## 3. Una función llamada desde otra función
+
+Este es uno de los experimentos más importantes del capítulo. Observa cuidadosamente las dos funciones:
+
+```{r}
+umbral <- 1000
+
+reporte <- function(ventas) {
+  ventas >= umbral
+}
+
+evaluar_empresa <- function(ventas) {
+  umbral <- 2000
+  reporte(ventas)
+}
+
+evaluar_empresa(1500)
+```
+
+El resultado es `TRUE`.
+
+Tal vez esperabas `FALSE`, porque dentro de `evaluar_empresa()` existe un `umbral` local de `2000`. Sin embargo, el resultado es correcto: `reporte()` utiliza el `umbral` del entorno en el que fue definida, que en este caso es el entorno global y vale `1000`.
+
+La variable local de `evaluar_empresa()` no forma parte de la cadena de búsqueda de nombres de `reporte()`.
+
+Podemos comprobarlo cambiando el valor global:
+
+```{r}
+umbral <- 2000
+
+evaluar_empresa(1500)
+```
+
+Ahora el resultado es `FALSE`.
+
+La función `reporte()` sigue siendo exactamente la misma. Lo que cambió fue el valor de `umbral` en el entorno donde `reporte()` busca ese nombre.
+
+### ¿Qué ruta sigue R?
+
+Conviene distinguir dos entornos:
+
+- **Entorno de ejecución:** se crea cuando se llama a una función. Allí se encuentran sus argumentos y las variables locales creadas durante esa llamada.
+- **Entorno de definición o entorno envolvente:** es el entorno en el que se creó la función. Si un nombre no se encuentra en el entorno de ejecución, la búsqueda continúa desde este entorno y por sus entornos padres.
+
+Por tanto, cuando `evaluar_empresa()` llama a `reporte()`, R no busca las variables de `reporte()` en el entorno local de `evaluar_empresa()` simplemente porque esa función la haya llamado.
+
+Una forma útil de recordar la regla es:
+
+> Una función busca los nombres siguiendo el entorno en el que fue definida, no siguiendo el lugar desde el que fue llamada.
+
+Esta es la idea central del alcance léxico.
+
+### ¿Cómo podemos observar el entorno de definición?
+
+R ofrece la función `environment()`:
+
+```{r}
+environment(reporte)
+```
+
+En este ejemplo, el resultado identifica el entorno global (`R_GlobalEnv`). Podemos compararlo con:
+
+```{r}
+globalenv()
+```
+
+Ambas expresiones se refieren al entorno global.
+
+También podemos inspeccionar el entorno padre del entorno global:
+
+```{r}
+parent.env(globalenv())
+```
+
+Y observar la ruta de búsqueda asociada a la sesión:
+
+```{r}
+search()
+```
+
+`search()` muestra los entornos y paquetes adjuntos a la ruta de búsqueda de la sesión. No debe confundirse con la cadena de entornos de definición de una función: son conceptos relacionados con la búsqueda de nombres, pero no son exactamente lo mismo.
+
+## 4. ¿Qué pasa si una variable tiene el mismo nombre que una función?
+
+En R, los nombres pueden utilizarse para distintos tipos de objetos. Hagamos una prueba:
+
+```{r}
+mean <- 100
+
+mean
+```
+
+El resultado es `100`. Ahora escribimos:
+
+```{r}
+mean(c(10, 20, 30))
+```
+
+R ejecuta la función `mean()` y devuelve `20`, aunque hayamos creado una variable llamada `mean`.
+
+¿Por qué?
+
+Cuando R encuentra un nombre en posición de llamada a función, busca un objeto que pueda utilizar como función. Si encuentra un objeto que no es una función, puede continuar la búsqueda en los entornos superiores hasta encontrar una función con ese nombre.
+
+Podemos retirar nuestra variable para dejar limpia la sesión:
+
+```{r}
+rm(mean)
+```
+
+No necesitamos estudiar todos los detalles de esta regla ahora. Lo importante es advertir que la búsqueda de nombres en R tiene algunos comportamientos específicos según el contexto en que se utiliza el nombre.
+
+## 5. Una aplicación: evaluar objetivos de ventas
+
+Volvamos a nuestro ejemplo de Business Analytics. Podemos definir una función que indique si una empresa alcanzó su objetivo:
+
+```{r}
+objetivo_ventas <- 10000
+
+evaluar_objetivo <- function(ventas) {
+  if (ventas >= objetivo_ventas) {
+    "Objetivo alcanzado"
+  } else {
+    "Objetivo no alcanzado"
+  }
+}
+
+evaluar_objetivo(8500)
+evaluar_objetivo(12000)
+```
+
+La función utiliza `objetivo_ventas`, aunque no lo recibe como argumento. Ahora cambiamos el objetivo:
+
+```{r}
+objetivo_ventas <- 15000
+
+evaluar_objetivo(12000)
+```
+
+El resultado refleja el nuevo objetivo.
+
+Esto puede ser útil cuando queremos que varias funciones consulten una configuración común. Sin embargo, también implica una responsabilidad: si una función depende de variables externas, sus resultados pueden cambiar cuando esas variables cambian.
+
+En un análisis reproducible, debemos saber de dónde provienen los valores que utiliza cada función. Cuando un valor es esencial para el cálculo, muchas veces es más claro y seguro pasarlo como argumento:
+
+```{r}
+evaluar_objetivo <- function(ventas, objetivo) {
+  if (ventas >= objetivo) {
+    "Objetivo alcanzado"
+  } else {
+    "Objetivo no alcanzado"
+  }
+}
+
+evaluar_objetivo(12000, 10000)
+evaluar_objetivo(12000, 15000)
+```
+
+Ahora la dependencia queda explícita: quien llama a la función debe proporcionar tanto las ventas como el objetivo.
+
+No significa que las variables externas sean siempre incorrectas. Significa que debemos elegir conscientemente entre utilizar una dependencia externa o convertirla en un argumento.
+
+## 6. El puente con Racket
+
+Si has trabajado con Racket, esta idea te resultará familiar. Consideremos:
+
+``` racket
+(define umbral 1000)
+
+(define (reporte ventas)
+  (>= ventas umbral))
+
+(define (evaluar-empresa ventas)
+  (let ([umbral 2000])
+    (reporte ventas)))
+
+(evaluar-empresa 1500)
+```
+
+El resultado es `#t`.
+
+Aunque `evaluar-empresa` crea un `umbral` local con valor `2000`, `reporte` utiliza el `umbral` del entorno donde fue definida: el entorno global, con valor `1000`.
+
+R y Racket comparten aquí el principio del alcance léxico: la resolución de nombres depende del contexto léxico de definición, no simplemente de la secuencia de llamadas.
+
+También en Racket podemos hacer explícita la dependencia pasando el valor como argumento:
+
+``` racket
+(define (reporte ventas umbral)
+  (>= ventas umbral))
+
+(define (evaluar-empresa ventas)
+  (let ([umbral 2000])
+    (reporte ventas umbral)))
+
+(evaluar-empresa 1500)
+```
+
+Ahora `reporte` recibe el umbral local de manera explícita y devuelve `#f`.
+
+La comparación con Racket es útil porque permite reconocer que no estamos ante una particularidad aislada de R: es una idea fundamental de los lenguajes con alcance léxico.
+
+## 7. Una advertencia: el entorno de definición no siempre es el global
+
+En los ejemplos anteriores, las funciones se definieron en el entorno global. Por eso la búsqueda terminaba encontrando allí las variables.
+
+Pero una función también puede definirse dentro de otra función. En ese caso, su entorno de definición puede ser un entorno local que continúa existiendo después de que la función externa termina. Esta idea será central cuando estudiemos *closures*.
+
+Por ahora basta con observar este ejemplo:
+
+```{r}
+crear_reporte <- function() {
+  umbral <- 1000
+
+  function(ventas) {
+    ventas >= umbral
+  }
+}
+
+reporte_local <- crear_reporte()
+
+reporte_local(1200)
+reporte_local(800)
+```
+
+Los resultados son `TRUE` y `FALSE`.
+
+La función devuelta por `crear_reporte()` puede seguir encontrando `umbral`, aunque la llamada a `crear_reporte()` ya haya terminado. Esto ocurre porque la función conserva su entorno de definición.
+
+No necesitamos resolver todavía todos los detalles. En el capítulo dedicado a las *closures* volveremos sobre este fenómeno.
+
+## 8. Ejercicios
+
+Antes de ejecutar cada bloque, intenta predecir el resultado. Después ejecuta el código y explica por qué obtuviste esa salida.
+
+### Ejercicio 1. Buscar una variable externa
+
+```{r}
+precio <- 20
+
+calcular <- function(cantidad) {
+  cantidad * precio
+}
+
+calcular(5)
+```
+
+**Pregunta:** ¿Dónde encuentra R el valor de `precio`?
+
+### Ejercicio 2. Una variable local oculta a otra externa
+
+```{r}
+descuento <- 10
+
+calcular_precio <- function(precio) {
+  descuento <- 20
+  precio - descuento
+}
+
+calcular_precio(100)
+descuento
+```
+
+**Preguntas:**
+
+- ¿Qué valor de `descuento` utiliza la función?
+- ¿Por qué el valor de `descuento` fuera de la función no cambia?
+
+### Ejercicio 3. Modificar una variable global
+
+```{r}
+objetivo <- 5000
+
+supera_objetivo <- function(ventas) {
+  ventas > objetivo
+}
+
+supera_objetivo(6000)
+
+objetivo <- 7000
+
+supera_objetivo(6000)
+```
+
+**Preguntas:**
+
+- ¿Por qué cambia el resultado si no modificamos la función?
+- ¿La variable `objetivo` que cambia es local o global?
+
+### Ejercicio 4. Observar el entorno de definición
+
+```{r}
+umbral <- 100
+
+f <- function(x) {
+  x > umbral
+}
+
+f(120)
+
+environment(f)
+
+umbral <- 150
+
+f(120)
+
+environment(f)
+```
+
+**Preguntas:**
+
+- ¿Qué información proporciona `environment(f)`?
+- ¿Por qué cambia el resultado de `f(120)` aunque `environment(f)` siga mostrando el mismo entorno?
+
+### Ejercicio 5. Una función llama a otra
+
+```{r}
+limite <- 100
+
+g <- function(x) {
+  x > limite
+}
+
+f <- function(x) {
+  limite <- 200
+  g(x)
+}
+
+f(150)
+```
+
+**Preguntas:**
+
+- ¿Por qué el resultado es `TRUE`?
+- ¿`g()` utiliza el `limite` local de `f()`? Explica tu respuesta.
+
+## 9. Respuestas corregidas de los ejercicios
+
+Esta sección contiene las respuestas razonadas. Si estás utilizando el capítulo para estudiar, intenta resolver primero los ejercicios y consulta esta sección después.
+
+## Respuesta 1
+
+El resultado es `100`.
+
+R busca `precio` primero en el entorno de ejecución de `calcular()`. Allí no encuentra una variable llamada `precio`, por lo que continúa la búsqueda en el entorno de definición de la función. Como `calcular()` fue definida en el entorno global, encuentra allí `precio <- 20`.
+
+El entorno de ejecución de una función y su entorno de definición son dos entornos distintos. La búsqueda comienza en el primero y continúa por la cadena que parte del segundo.
+
+## Respuesta 2
+
+Los resultados son `80` y `10`.
+
+Dentro de `calcular_precio()`, R encuentra `descuento <- 20` en el entorno de ejecución de esa llamada. Por eso calcula `100 - 20`, que da `80`.
+
+La expresión `descuento` escrita fuera de la función se evalúa en el entorno global, donde el valor sigue siendo `10`. La asignación local no modifica la variable global.
+
+## Respuesta 3
+
+Los resultados son `TRUE` y `FALSE`.
+
+La función `supera_objetivo()` fue definida en el entorno global. No tiene una variable local llamada `objetivo`, por lo que busca ese nombre en el entorno global.
+
+Primero encuentra `objetivo <- 5000`: como `6000 > 5000`, devuelve `TRUE`. Después cambiamos la variable global a `7000`. La siguiente llamada encuentra ese nuevo valor y devuelve `FALSE`, porque `6000` no es mayor que `7000`.
+
+No cambió una variable local, sino la variable global. La función no se modificó; cambió el valor externo que consulta.
+
+## Respuesta 4
+
+`environment(f)` devuelve el entorno en el que fue definida la función `f`. En este caso, muestra `R_GlobalEnv`, porque `f` fue creada en el entorno global.
+
+La primera llamada devuelve `TRUE`, ya que `120 > 100`. Después cambiamos `umbral` a `150`, y la segunda llamada devuelve `FALSE`, porque `120` no es mayor que `150`.
+
+`environment(f)` sigue mostrando el mismo entorno porque la función no fue redefinida ni trasladada a otro entorno. Lo que cambió fue el valor asociado al nombre `umbral` dentro de ese entorno.
+
+Conviene añadir esta distinción: `environment(f)` informa dónde busca la función sus nombres externos; no muestra los valores de todas las variables ni el entorno de ejecución de una llamada particular.
+
+## Respuesta 5
+
+El resultado es `TRUE`.
+
+La función `g()` fue definida en el entorno global. Cuando `f()` la llama, se crea un entorno de ejecución para `f()` en el que existe `limite <- 200`. Sin embargo, ese entorno local no forma parte de la cadena de búsqueda léxica de `g()`.
+
+`g()` busca `limite` en su propio entorno de ejecución y después en el entorno donde fue definida. Como fue definida en el entorno global, encuentra `limite <- 100`. Por eso evalúa `150 > 100` y devuelve `TRUE`.
+
+La precisión importante es que `g()` no busca primero en el entorno local de `f()`. Busca siguiendo su propia cadena de entornos, que en este ejemplo conduce al entorno global.
+
+# 10. Lo que aprendimos
+
+En este capítulo aprendimos que:
+
+1.  Una función puede utilizar variables que no recibió como argumentos.
+2.  R busca los nombres siguiendo una cadena de entornos.
+3.  Una variable local puede ocultar una variable externa sin modificarla.
+4.  Cambiar una variable externa puede cambiar el resultado de una función.
+5.  Una función llamada desde otra no utiliza automáticamente las variables locales de la función que la llamó.
+6.  `environment()` permite inspeccionar el entorno en el que fue definida una función.
+7.  R y Racket comparten el principio del alcance léxico.
+
+La idea más importante es que **el lugar desde donde se llama una función no determina por sí solo dónde busca sus variables**. Para comprender esa búsqueda necesitamos conocer el entorno en el que fue definida.
+
+En el siguiente capítulo estudiaremos los *environments* de R con mayor detalle. Dejaremos de verlos solamente como lugares donde se buscan nombres y comenzaremos a examinarlos como estructuras que almacenan asociaciones entre nombres y objetos. Ese paso nos permitirá comprender mejor cómo funcionan las *closures* y cómo podemos construir funciones que conservan información.

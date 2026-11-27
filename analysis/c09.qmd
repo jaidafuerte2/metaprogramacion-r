@@ -1,0 +1,1243 @@
+---
+title: "9. Construir llamadas y nombres"
+lang: es
+format: html
+editor: visual
+---
+
+## ¿Podemos fabricar una expresión de R mediante código?
+
+### 1. El problema: construir expresiones sin escribirlas directamente
+
+En los capítulos anteriores aprendimos que el código de R puede tratarse como un objeto.
+
+Con `quote()` podemos capturar una expresión sin ejecutarla:
+
+```r
+expr <- quote(mean(Sales))
+
+expr
+```
+
+Resultado:
+
+```r
+mean(Sales)
+```
+
+Ahora pensemos en un problema diferente.
+
+Supongamos que queremos calcular el promedio de tres variables de nuestro dataset `superstore`:
+
+```r
+mean(Sales)
+mean(Profit)
+mean(Quantity)
+```
+
+Podríamos escribir las tres instrucciones directamente. Sin embargo, ¿qué sucedería si tuviéramos veinte variables? ¿Y si mañana quisiéramos analizar otras?
+
+Sería conveniente disponer de un procedimiento que recibiera los nombres de las variables y construyera automáticamente las expresiones necesarias.
+
+Para lograrlo necesitamos aprender tres herramientas:
+
+- `as.name()`: construir símbolos a partir de cadenas.
+- `call()`: construir llamadas a funciones.
+- `lapply()`: aplicar un procedimiento a cada elemento de una colección.
+
+La pregunta que guía este capítulo es:
+
+**¿Podemos fabricar una expresión de R mediante código?**
+
+### 2. Construir una llamada con `call()`
+
+Comencemos con una expresión que ya conocemos:
+
+```r
+quote(mean(Sales))
+```
+
+Resultado:
+
+```r
+mean(Sales)
+```
+
+Ahora vamos a construir una llamada equivalente utilizando `call()`:
+
+```r
+expr <- call("mean", quote(Sales))
+
+expr
+```
+
+Resultado:
+
+```r
+mean(Sales)
+```
+
+Aparentemente no ha cambiado nada. Sin embargo, el procedimiento es diferente.
+
+En el primer caso escribimos directamente la expresión y `quote()` la captura.
+
+En el segundo caso proporcionamos a `call()` los componentes necesarios para construirla:
+
+```r
+call("mean", quote(Sales))
+```
+
+- `"mean"` indica el nombre de la función.
+- `quote(Sales)` representa el argumento que recibirá esa función.
+
+Podemos comprobar que ambas expresiones son iguales:
+
+```r
+identical(
+  expr,
+  quote(mean(Sales))
+)
+```
+
+Resultado:
+
+```r
+TRUE
+```
+
+También podemos inspeccionar sus características:
+
+```r
+typeof(expr)
+class(expr)
+as.list(expr)
+```
+
+Resultados:
+
+```r
+[1] "language"
+
+[1] "call"
+
+[[1]]
+mean
+
+[[2]]
+Sales
+```
+
+La expresión construida mediante `call()` es un objeto de tipo `language` y de clase `call`.
+
+La función `as.list()` nos permite observar sus componentes:
+
+1. El primer elemento es `mean`.
+2. El segundo elemento es `Sales`.
+
+Podemos realizar otra comprobación:
+
+```r
+original <- quote(mean(Sales))
+
+construida <- call("mean", quote(Sales))
+
+identical(original, construida)
+```
+
+Resultado:
+
+```r
+TRUE
+```
+
+Esto confirma que podemos construir mediante código una llamada equivalente a otra que hemos escrito directamente.
+
+### 3. Las cadenas y los símbolos: `as.name()`
+
+Para construir expresiones dinámicamente necesitamos comprender la diferencia entre una cadena y un símbolo.
+
+Observemos:
+
+```r
+variable <- "Sales"
+
+variable
+```
+
+Tenemos una cadena de caracteres que contiene el texto `"Sales"`.
+
+Pero queremos utilizar ese texto para construir una expresión que contenga el nombre de una variable, no una cadena.
+
+Para ello utilizamos `as.name()`:
+
+```r
+nombre <- as.name(variable)
+
+nombre
+```
+
+Resultado:
+
+```r
+Sales
+```
+
+Podemos comprobar el tipo y la clase:
+
+```r
+typeof(nombre)
+
+class(nombre)
+```
+
+Resultados:
+
+```r
+[1] "symbol"
+
+[1] "name"
+```
+
+La función `as.name()` transforma una cadena en un símbolo.
+
+Es importante distinguir tres objetos:
+
+```r
+"Sales"
+
+as.name("Sales")
+
+quote(Sales)
+```
+
+- `"Sales"` es una cadena de caracteres.
+- `as.name("Sales")` es un símbolo construido a partir de una cadena.
+- `quote(Sales)` captura el símbolo `Sales` sin evaluarlo.
+
+Podemos comprobar que los dos últimos representan el mismo símbolo:
+
+```r
+identical(
+  as.name("Sales"),
+  quote(Sales)
+)
+```
+
+Resultado:
+
+```r
+TRUE
+```
+
+También podemos comprobar que el símbolo no es igual a una cadena:
+
+```r
+identical(
+  as.name("Sales"),
+  quote("Sales")
+)
+```
+
+Resultado:
+
+```r
+FALSE
+```
+
+Esta diferencia es fundamental.
+
+Una cadena contiene texto. Un símbolo representa un nombre que puede utilizarse dentro de una expresión de R.
+
+#### Una conexión con Racket
+
+En Racket podemos construir un símbolo a partir de una cadena mediante:
+
+```racket
+(string->symbol "Sales")
+```
+
+En R:
+
+```r
+as.name("Sales")
+```
+
+Las dos operaciones son conceptualmente semejantes.
+
+También podemos establecer una comparación entre las formas de comillar:
+
+| R | Racket |
+|---|---|
+| `quote(Sales)` | `'Sales` |
+| `quote(mean(Sales))` | `'(mean Sales)` |
+| `as.name("Sales")` | `(string->symbol "Sales")` |
+
+Esta comparación nos permite reconocer una conexión importante entre ambos lenguajes: podemos representar nombres y expresiones sin ejecutarlos.
+
+Sin embargo, no debemos asumir que sus estructuras internas y reglas de evaluación son idénticas.
+
+La programación simbólica, como plantea David Touretzky en *CommonLisp: A Gentle Introduction to Symbolic Computation*, consiste precisamente en trabajar con representaciones simbólicas de expresiones: construirlas, inspeccionarlas, transformarlas y utilizarlas.
+
+`quote()` y `as.name()` nos proporcionan herramientas para comenzar a trabajar de esa manera en R.
+
+### 4. Construir nombres dinámicamente
+
+Volvamos a nuestro problema.
+
+Tenemos tres variables:
+
+```r
+variables <- c(
+  "Sales",
+  "Profit",
+  "Quantity"
+)
+```
+
+Podemos comprobar que sus nombres corresponden a columnas de `superstore`:
+
+```r
+variables %in% names(superstore)
+```
+
+Resultado:
+
+```r
+TRUE TRUE TRUE
+```
+
+Ahora queremos construir una llamada a `mean()` utilizando el nombre de cada variable.
+
+Primero, hagámoslo individualmente:
+
+```r
+variable <- "Sales"
+
+nombre <- as.name(variable)
+
+expr <- call("mean", nombre)
+
+expr
+```
+
+Resultado:
+
+```r
+mean(Sales)
+```
+
+Podemos cambiar el contenido de `variable`:
+
+```r
+variable <- "Profit"
+
+expr <- call(
+  "mean",
+  as.name(variable)
+)
+
+expr
+```
+
+Resultado:
+
+```r
+mean(Profit)
+```
+
+Y nuevamente:
+
+```r
+variable <- "Quantity"
+
+expr <- call(
+  "mean",
+  as.name(variable)
+)
+
+expr
+```
+
+Resultado:
+
+```r
+mean(Quantity)
+```
+
+Observemos lo que acabamos de conseguir.
+
+No escribimos directamente los símbolos `Sales`, `Profit` y `Quantity` en las llamadas. Los construimos a partir de cadenas.
+
+Esto significa que podemos fabricar expresiones utilizando información que recibimos como datos.
+
+### 5. Construir llamadas con varios argumentos
+
+Una llamada puede contener más de un argumento.
+
+Por ejemplo:
+
+```r
+mean(Sales, na.rm = TRUE)
+```
+
+Recordemos que `na.rm = TRUE` indica a `mean()` que omita los valores ausentes.
+
+Podemos construir esa llamada mediante `call()`:
+
+```r
+expr <- call(
+  "mean",
+  as.name("Sales"),
+  na.rm = TRUE
+)
+
+expr
+```
+
+Resultado:
+
+```r
+mean(Sales, na.rm = TRUE)
+```
+
+Ahora inspeccionemos sus componentes:
+
+```r
+as.list(expr)
+```
+
+Resultado:
+
+```r
+[[1]]
+mean
+
+[[2]]
+Sales
+
+$na.rm
+[1] TRUE
+```
+
+Observamos que la llamada contiene:
+
+- La función `mean`.
+- El símbolo `Sales`.
+- El argumento nombrado `na.rm`, cuyo valor es `TRUE`.
+
+Esto nos permite comprender algo importante: `call()` no exige que todos los componentes sean símbolos.
+
+Puede construir llamadas con argumentos numéricos, lógicos, cadenas, símbolos y otras expresiones.
+
+Por ejemplo:
+
+```r
+call("sum", 10, 20, 30)
+```
+
+Construye:
+
+```r
+sum(10, 20, 30)
+```
+
+La función `call()` no ejecuta la operación. Construye el objeto que representa la llamada.
+
+### 6. Modificar los componentes de una llamada
+
+Ya sabemos construir expresiones. Ahora podemos modificar sus componentes.
+
+Recordemos esta expresión:
+
+```r
+expr <- quote(mean(Sales))
+```
+
+Podemos inspeccionarla:
+
+```r
+as.list(expr)
+```
+
+Resultado:
+
+```r
+[[1]]
+mean
+
+[[2]]
+Sales
+```
+
+Los componentes pueden modificarse mediante índices.
+
+Por ejemplo:
+
+```r
+expr[[2]] <- as.name("Profit")
+
+expr
+```
+
+Resultado:
+
+```r
+mean(Profit)
+```
+
+Hemos sustituido el segundo componente, que era `Sales`, por el símbolo `Profit`.
+
+También podemos modificar la función:
+
+```r
+expr[[1]] <- as.name("sum")
+
+expr
+```
+
+Resultado:
+
+```r
+sum(Profit)
+```
+
+Por tanto, podemos cambiar tanto la función como los argumentos de una llamada.
+
+Hay una observación importante: también podríamos haber escrito:
+
+```r
+expr[[2]] <- quote(Profit)
+```
+
+El resultado sería el mismo porque `quote(Profit)` y `as.name("Profit")` representan el mismo símbolo.
+
+La diferencia está en la forma de obtenerlo:
+
+- `quote(Profit)` captura un símbolo escrito directamente.
+- `as.name("Profit")` construye un símbolo a partir de una cadena.
+
+Esta segunda alternativa resulta especialmente útil cuando trabajamos con nombres dinámicos.
+
+### 7. Aplicar una función a una colección: `lapply()`
+
+Ya podemos construir una llamada a partir de una variable. Ahora necesitamos repetir el procedimiento para todas las variables de nuestro vector.
+
+Recordemos:
+
+```r
+variables <- c(
+  "Sales",
+  "Profit",
+  "Quantity"
+)
+```
+
+Podríamos escribir tres llamadas individualmente, pero queremos automatizar el procedimiento.
+
+Para ello utilizaremos `lapply()`.
+
+Su estructura general es:
+
+```r
+lapply(X, FUN, ...)
+```
+
+Donde:
+
+- `X` es la colección que queremos recorrer.
+- `FUN` es la función que queremos aplicar a cada elemento.
+- `...` permite proporcionar argumentos adicionales a esa función.
+
+Por ejemplo:
+
+```r
+lapply(
+  variables,
+  function(variable) {
+    as.name(variable)
+  }
+)
+```
+
+Esta instrucción aplica `as.name()` a cada elemento de `variables` y devuelve una lista de símbolos.
+
+Podemos hacer algo más interesante: construir una llamada a `mean()` para cada variable.
+
+```r
+llamadas <- lapply(
+  variables,
+  function(variable) {
+    call(
+      "mean",
+      as.name(variable),
+      na.rm = TRUE
+    )
+  }
+)
+```
+
+Al inspeccionar el resultado:
+
+```r
+llamadas
+```
+
+Obtenemos:
+
+```r
+[[1]]
+mean(Sales, na.rm = TRUE)
+
+[[2]]
+mean(Profit, na.rm = TRUE)
+
+[[3]]
+mean(Quantity, na.rm = TRUE)
+```
+
+¡Hemos construido tres llamadas mediante una sola instrucción!
+
+No hemos escrito individualmente las tres expresiones. Hemos proporcionado un procedimiento que las genera.
+
+#### ¿Por qué se llama `lapply()`?
+
+La letra `l` hace referencia a *list*.
+
+`lapply()` devuelve una lista con los resultados de aplicar una función a cada elemento de una colección.
+
+No debemos confundirla con `apply()`, que está diseñada para aplicar funciones a los márgenes de matrices y arrays.
+
+Por ejemplo:
+
+```r
+apply(matriz, 1, sum)
+```
+
+aplica `sum()` a las filas de una matriz.
+
+En cambio:
+
+```r
+lapply(variables, funcion)
+```
+
+aplica `funcion` a cada elemento de `variables` y devuelve una lista.
+
+#### Una conexión con Racket
+
+En Racket podemos utilizar:
+
+```racket
+(map funcion lista)
+```
+
+En R:
+
+```r
+lapply(lista, funcion)
+```
+
+Ambas operaciones permiten recorrer una colección y aplicar una función a cada elemento.
+
+También es importante distinguirlas de `apply()` en Racket:
+
+```racket
+(apply funcion lista)
+```
+
+En Racket, `apply` permite pasar los elementos de una lista como argumentos individuales a una función.
+
+Por tanto, aunque los nombres se parecen, `lapply()` de R y `apply()` de Racket no son equivalentes.
+
+### 8. Asignar nombres a los elementos de una lista
+
+En el apartado anterior construimos una lista de llamadas.
+
+Podemos comprobar su estructura:
+
+```r
+typeof(llamadas)
+
+names(llamadas)
+
+attributes(llamadas)
+```
+
+Resultados:
+
+```r
+[1] "list"
+
+NULL
+
+NULL
+```
+
+La lista todavía no tiene nombres.
+
+Sin embargo, conocemos el nombre de la variable asociada a cada llamada. Podemos utilizar esa información:
+
+```r
+names(llamadas) <- variables
+```
+
+Ahora inspeccionemos la lista:
+
+```r
+llamadas
+```
+
+Resultado:
+
+```r
+$Sales
+mean(Sales, na.rm = TRUE)
+
+$Profit
+mean(Profit, na.rm = TRUE)
+
+$Quantity
+mean(Quantity, na.rm = TRUE)
+```
+
+¿Qué ha sucedido?
+
+Las listas de R pueden tener un atributo llamado `names`, que permite asignar etiquetas a sus elementos.
+
+Podemos comprobarlo:
+
+```r
+names(llamadas)
+
+attributes(llamadas)
+```
+
+Resultado de `names(llamadas)`:
+
+```r
+[1] "Sales" "Profit" "Quantity"
+```
+
+La instrucción:
+
+```r
+names(llamadas) <- variables
+```
+
+asigna esos nombres a los elementos de la lista.
+
+Esto tiene una utilidad práctica importante: ahora podemos acceder a cada llamada mediante su nombre.
+
+```r
+llamadas$Sales
+
+llamadas$Profit
+
+llamadas$Quantity
+```
+
+También podemos utilizar un nombre almacenado en una variable:
+
+```r
+variable <- "Profit"
+
+llamadas[[variable]]
+```
+
+Esto permite recuperar un elemento de la lista sin conocer de antemano su posición.
+
+### 9. Evaluar las llamadas con `eval()`
+
+Hasta ahora hemos construido expresiones, pero todavía no las hemos ejecutado.
+
+Recordemos que construir una expresión y evaluarla son operaciones diferentes.
+
+Para ejecutar las llamadas utilizaremos `eval()`, que estudiamos en el capítulo anterior.
+
+Nuestro código es:
+
+```r
+resultados <- lapply(
+  llamadas,
+  eval,
+  envir = superstore
+)
+```
+
+¿Por qué funciona?
+
+Recordemos la estructura de `lapply()`:
+
+```r
+lapply(X, FUN, ...)
+```
+
+En nuestro ejemplo:
+
+- `X` es `llamadas`.
+- `FUN` es `eval`.
+- `envir = superstore` es un argumento adicional que se transmite a `eval()`.
+
+Por tanto, `lapply()` aplica `eval()` a cada elemento de la lista.
+
+Conceptualmente, sucede algo equivalente a:
+
+```r
+list(
+  eval(llamadas[[1]], envir = superstore),
+  eval(llamadas[[2]], envir = superstore),
+  eval(llamadas[[3]], envir = superstore)
+)
+```
+
+El argumento `envir` no pertenece a `lapply()`. Pertenece a `eval()`.
+
+`lapply()` recibe argumentos adicionales mediante `...` y los transmite a la función que está aplicando.
+
+El entorno `superstore` permite que `eval()` encuentre los nombres `Sales`, `Profit` y `Quantity` dentro de los datos.
+
+Ahora observemos los resultados reales:
+
+```r
+resultados
+```
+
+Resultado:
+
+```r
+$Sales
+[1] 229.858000830498
+
+$Profit
+[1] 28.6568963077847
+
+$Quantity
+[1] 3.78957374424655
+```
+
+¡Las expresiones construidas dinámicamente han sido evaluadas correctamente!
+
+Los resultados corresponden a los promedios de las tres variables del dataset.
+
+Es importante recordar que `eval()` ejecuta una expresión en un entorno determinado. En este ejemplo, `superstore` proporciona los valores necesarios para resolver los nombres de las columnas.
+
+Esta técnica es útil para comprender la evaluación de expresiones, aunque en capítulos posteriores estudiaremos mecanismos específicos para programar con datos, como tidy evaluation.
+
+### 10. Transformar los resultados en una tabla
+
+El objeto `resultados` es una lista.
+
+Podemos recuperar sus nombres:
+
+```r
+names(resultados)
+```
+
+Resultado:
+
+```r
+[1] "Sales" "Profit" "Quantity"
+```
+
+También podemos utilizar:
+
+```r
+unlist(resultados)
+```
+
+`unlist()` simplifica una lista convirtiéndola en un vector cuando sus elementos son compatibles.
+
+En nuestro caso, los tres elementos son valores numéricos. Por eso obtenemos un vector numérico:
+
+```r
+li_vector <- unlist(resultados)
+
+typeof(li_vector)
+
+class(li_vector)
+
+is.vector(li_vector)
+```
+
+Resultados:
+
+```r
+[1] "double"
+
+[1] "numeric"
+
+[1] TRUE
+```
+
+Observemos que el vector conserva los nombres:
+
+```r
+Sales     Profit   Quantity
+229.858   28.657    3.790
+```
+
+Ahora podemos combinar los nombres y los valores para construir una tabla:
+
+```r
+data.frame(
+  variable = names(resultados),
+  promedio = unlist(resultados)
+)
+```
+
+Resultado:
+
+```r
+  variable  promedio
+1 Sales     229.858001
+2 Profit     28.656896
+3 Quantity    3.789574
+```
+
+En algunas salidas de R, los nombres del vector pueden aparecer también como nombres de fila. Si queremos evitarlo, utilizamos `unname()`:
+
+```r
+data.frame(
+  variable = names(resultados),
+  promedio = unname(unlist(resultados))
+)
+```
+
+Ahora obtenemos una tabla con nombres de fila ordinarios.
+
+Esta tabla reúne la información que necesitamos:
+
+- El nombre de cada variable.
+- El promedio correspondiente.
+
+Hemos pasado de una colección de nombres a una lista de expresiones, luego a una lista de resultados y finalmente a una tabla.
+
+### 11. La conexión con Business Analytics
+
+Detengámonos un momento para comprender la utilidad de lo que hemos construido.
+
+En un análisis exploratorio podemos necesitar calcular el promedio de varias variables numéricas.
+
+Una alternativa sería escribir una instrucción para cada variable:
+
+```r
+mean(Sales, na.rm = TRUE)
+
+mean(Profit, na.rm = TRUE)
+
+mean(Quantity, na.rm = TRUE)
+```
+
+Otra alternativa consiste en construir las llamadas automáticamente:
+
+```r
+variables <- c(
+  "Sales",
+  "Profit",
+  "Quantity"
+)
+
+llamadas <- lapply(
+  variables,
+  function(variable) {
+    call(
+      "mean",
+      as.name(variable),
+      na.rm = TRUE
+    )
+  }
+)
+
+names(llamadas) <- variables
+
+resultados <- lapply(
+  llamadas,
+  eval,
+  envir = superstore
+)
+
+tabla <- data.frame(
+  variable = names(resultados),
+  promedio = unname(unlist(resultados))
+)
+
+tabla
+```
+
+La ventaja no consiste simplemente en escribir menos código.
+
+Lo importante es que hemos construido un procedimiento que puede recibir diferentes nombres de variables y generar las expresiones correspondientes.
+
+Si mañana queremos analizar otras columnas, podemos modificar el vector `variables` sin tener que escribir manualmente cada llamada.
+
+Esta idea será importante cuando construyamos funciones capaces de generar fórmulas, gráficos, pipelines y modelos.
+
+### 12. Conclusiones
+
+En este capítulo aprendimos a construir llamadas y nombres mediante código.
+
+Las herramientas principales fueron:
+
+| Función | Utilidad |
+|---|---|
+| `as.name()` | Construir un símbolo a partir de una cadena |
+| `call()` | Construir una llamada a una función |
+| `as.list()` | Inspeccionar los componentes de una llamada |
+| `lapply()` | Aplicar una función a cada elemento de una colección |
+| `names()` | Consultar o asignar nombres a los elementos de una lista |
+| `eval()` | Evaluar una expresión en un entorno |
+| `unlist()` | Simplificar una lista convirtiéndola en un vector cuando es posible |
+
+La secuencia que hemos desarrollado es especialmente importante:
+
+1. Partimos de una cadena.
+2. Construimos un símbolo.
+3. Utilizamos ese símbolo para fabricar una llamada.
+4. Repetimos el procedimiento para varias variables.
+5. Evaluamos las llamadas en un entorno.
+6. Organizamos los resultados en una tabla.
+
+Hemos dado un paso importante desde la simple captura de expresiones hacia su construcción programática.
+
+En el siguiente capítulo avanzaremos un poco más: si podemos construir una expresión, también podemos inspeccionar sus componentes y modificarlos de manera sistemática.
+
+La metaprogramación comienza a tomar forma.
+
+---
+
+## Ejercicios
+
+Los siguientes ejercicios permiten comprobar los conceptos estudiados.
+
+### Ejercicio 1. Comparar una llamada capturada y una construida
+
+Construimos dos expresiones:
+
+```r
+quote_exp <- quote(sum(Sales))
+
+call_exp <- call("sum", quote(Sales))
+```
+
+Comprobamos sus tipos y clases:
+
+```r
+typeof(quote_exp)
+typeof(call_exp)
+
+class(quote_exp)
+class(call_exp)
+```
+
+Resultados:
+
+```r
+[1] "language"
+[1] "language"
+
+[1] "call"
+[1] "call"
+```
+
+Inspeccionamos sus componentes:
+
+```r
+as.list(quote_exp)
+
+as.list(call_exp)
+```
+
+En ambos casos obtenemos:
+
+```r
+[[1]]
+sum
+
+[[2]]
+Sales
+```
+
+**Respuesta:** las dos expresiones son llamadas de R. La primera fue capturada mediante `quote()` y la segunda construida mediante `call()`. Ambas tienen la misma estructura.
+
+### Ejercicio 2. Transformar una cadena en símbolo
+
+```r
+variable <- "Profit"
+
+profit_name <- as.name(variable)
+
+typeof(profit_name)
+
+class(profit_name)
+```
+
+Resultados:
+
+```r
+[1] "symbol"
+[1] "name"
+```
+
+Ahora comparamos con un símbolo capturado directamente:
+
+```r
+typeof(quote(Profit))
+
+class(quote(Profit))
+```
+
+Resultados:
+
+```r
+[1] "symbol"
+[1] "name"
+```
+
+**Respuesta:** `as.name("Profit")` y `quote(Profit)` producen símbolos equivalentes. La primera operación construye el símbolo a partir de una cadena; la segunda captura un símbolo escrito directamente.
+
+### Ejercicio 3. Modificar una llamada
+
+```r
+mean_expr <- quote(mean(Sales))
+
+as.list(mean_expr)
+
+mean_expr[[2]] <- quote(Quantity)
+
+mean_expr
+```
+
+La inspección inicial produce:
+
+```r
+[[1]]
+mean
+
+[[2]]
+Sales
+```
+
+Después de modificar el segundo componente:
+
+```r
+mean(Quantity)
+```
+
+**Respuesta:** el segundo componente de la llamada era el símbolo `Sales`. Lo sustituimos por `Quantity`, utilizando `quote()`. La función permanece intacta.
+
+### Ejercicio 4. Construir varias llamadas con `lapply()`
+
+```r
+variables <- c(
+  "Sales",
+  "Profit",
+  "Quantity"
+)
+
+calls_list <- lapply(
+  variables,
+  function(variable) {
+    call(
+      "sum",
+      as.name(variable),
+      na.rm = TRUE
+    )
+  }
+)
+
+calls_list
+```
+
+Resultado:
+
+```r
+[[1]]
+sum(Sales, na.rm = TRUE)
+
+[[2]]
+sum(Profit, na.rm = TRUE)
+
+[[3]]
+sum(Quantity, na.rm = TRUE)
+```
+
+**Respuesta:** el procedimiento aplica una función anónima a cada elemento de `variables`. En cada iteración, `as.name()` construye el símbolo correspondiente y `call()` fabrica una llamada a `sum()`.
+
+### Ejercicio 5. Nombrar, evaluar y organizar los resultados
+
+Primero asignamos nombres a las llamadas:
+
+```r
+names(calls_list) <- variables
+
+names(calls_list)
+```
+
+Resultado:
+
+```r
+[1] "Sales" "Profit" "Quantity"
+```
+
+Ahora evaluamos las expresiones:
+
+```r
+total_sums <- lapply(
+  calls_list,
+  eval,
+  envir = superstore
+)
+
+total_sums
+```
+
+Resultados:
+
+```r
+$Sales
+[1] 2297200.8603
+
+$Profit
+[1] 286397.0217
+
+$Quantity
+[1] 37873
+```
+
+Finalmente, construimos una tabla:
+
+```r
+data.frame(
+  variable = names(total_sums),
+  total = unname(unlist(total_sums))
+)
+```
+
+Resultado:
+
+```r
+  variable       total
+1 Sales     2297200.8603
+2 Profit     286397.0217
+3 Quantity     37873
+```
+
+**Respuesta:** primero asignamos a cada llamada el nombre de su variable. Después, `lapply()` aplica `eval()` a cada expresión utilizando `superstore` como entorno de evaluación.
+
+`unlist()` convierte la lista de resultados en un vector numérico, y `unname()` elimina sus etiquetas para evitar que se utilicen como nombres de fila. Finalmente, `data.frame()` combina los nombres de las variables y sus totales.
+
+La columna se denomina `total`, no `promedio`, porque utilizamos `sum()` y no `mean()`.
+
+---
+
+## Cierre del capítulo
+
+Hemos aprendido que R permite fabricar llamadas mediante código, en lugar de limitarnos a escribirlas directamente.
+
+La combinación de `as.name()`, `call()`, `lapply()` y `eval()` nos permitió construir un pequeño procedimiento de análisis dinámico.
+
+La pregunta que queda abierta es natural:
+
+**Si podemos construir llamadas y acceder a sus componentes, ¿podemos también modificar expresiones más complejas de manera programática?**
+
+Esa será nuestra pregunta en el capítulo 10.

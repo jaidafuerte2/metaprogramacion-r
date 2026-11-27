@@ -1,0 +1,665 @@
+---
+title: "7. `quote()`: capturar código sin ejecutarlo"
+lang: es
+format: html
+editor: visual
+---
+
+## 1. Una pregunta: ¿podemos guardar una operación sin realizarla?
+
+En R, cuando escribimos una operación normalmente esperamos que se ejecute:
+
+```{r}
+x <- 5
+x + 10
+```
+
+La expresión produce el resultado `15`. R busca el valor de `x`, realiza la suma y devuelve el resultado.
+
+Pero imaginemos que todavía no queremos sumar. Quizá queremos guardar la operación para inspeccionarla, analizar sus componentes o utilizarla más adelante. En ese caso podemos usar `quote()`:
+
+```{r}
+quote(x + 10)
+```
+
+Ahora R no realiza la suma. Devuelve la expresión como un objeto que representa el código `x + 10`.
+
+Esta diferencia es fundamental para la metaprogramación: el código no solo puede ejecutarse; también puede tratarse como un objeto.
+
+## 2. Capturar una expresión con `quote()`
+
+Probemos:
+
+```{r}
+expr <- quote(x + 10)
+
+expr
+typeof(expr)
+class(expr)
+```
+
+En la ejecución de este capítulo obtuvimos:
+
+```text
+x + 10
+'language'
+'call'
+```
+
+La expresión se conserva sin ejecutarse. Observemos los resultados:
+
+- `typeof(expr)` devuelve `"language"`: es el tipo interno que R utiliza para representar expresiones de código.
+- `class(expr)` devuelve `"call"`: la expresión es una llamada, es decir, una operación o invocación representada como código.
+
+No hay contradicción entre ambos resultados. `typeof()` informa sobre el tipo interno del objeto; `class()` informa sobre su clase, que también puede intervenir en el sistema de métodos de R.
+
+Podemos comprobarlo con:
+
+```{r}
+is.call(expr)
+```
+
+Resultado:
+
+```text
+[1] TRUE
+```
+
+La expresión capturada es una llamada.
+
+### `quote()` no necesita que las variables existan
+
+Consideremos:
+
+```{r}
+quote(variable_que_no_existe + 10)
+```
+
+R devuelve:
+
+```text
+variable_que_no_existe + 10
+```
+
+No aparece un error por la variable inexistente. Esto ocurre porque `quote()` no intenta buscar su valor ni ejecutar la suma: se limita a capturar el código.
+
+La diferencia también se observa con números:
+
+```{r}
+5 + 10
+quote(5 + 10)
+```
+
+La primera línea devuelve `15`. La segunda devuelve la expresión `5 + 10`.
+
+## 3. ¿Qué contiene una expresión capturada?
+
+Una llamada no es una cadena de texto. Es una estructura de lenguaje que contiene sus componentes.
+
+```{r}
+expr <- quote(x + 10)
+
+str(expr)
+as.list(expr)
+```
+
+La salida de `str()` comienza así:
+
+```text
+language x + 10
+```
+
+La palabra `language` identifica el tipo interno de objeto que estamos inspeccionando. No forma parte de la expresión ni es una instrucción adicional: es información descriptiva que muestra `str()`.
+
+Al convertir la llamada en lista obtenemos:
+
+```text
+[[1]]
+`+`
+
+[[2]]
+x
+
+[[3]]
+[1] 10
+```
+
+La estructura tiene tres elementos:
+
+1. El operador `+`.
+2. El primer argumento, `x`.
+3. El segundo argumento, `10`.
+
+Podemos pensar que R representa esta llamada con el operador en primer lugar y sus argumentos a continuación. Esta organización recuerda a la notación prefija de Lisp y Racket. Por ejemplo, una suma que en R escribimos `x + 10` se puede representar conceptualmente en forma prefija como `(+ x 10)`.
+
+La semejanza es importante: en ambos casos podemos tratar una operación como una estructura y no solamente como texto. Sin embargo, no debemos concluir que las estructuras internas de R y las listas de Racket sean idénticas. `as.list()` nos permite inspeccionar los componentes de una llamada de R; no convierte por ello toda expresión en una lista ordinaria desde el principio.
+
+También podemos acceder directamente a sus elementos:
+
+```{r}
+expr[[1]]
+expr[[2]]
+expr[[3]]
+```
+
+En este caso obtenemos el operador, el nombre `x` y el valor numérico `10`, respectivamente.
+
+## 4. Una expresión no es una cadena de caracteres
+
+Comparemos dos objetos:
+
+```{r}
+texto <- "x + 10"
+expr <- quote(x + 10)
+
+typeof(texto)
+typeof(expr)
+
+as.character(expr)
+```
+
+Resultados:
+
+```text
+'character'
+'language'
+'+' · 'x' · '10'
+```
+
+`texto` es una cadena de caracteres: contiene símbolos que forman el texto `"x + 10"`.
+
+`expr`, en cambio, es una estructura de lenguaje. No es simplemente una secuencia de caracteres: conserva la organización de la llamada, sus componentes y la distinción entre el operador, el nombre y el número.
+
+`as.character()` puede producir una representación textual de la expresión, pero esa conversión no significa que el texto y la expresión sean el mismo tipo de objeto.
+
+Esta distinción será esencial cuando empecemos a construir y modificar código. Manipular una cadena que parece código no es lo mismo que manipular una expresión de R.
+
+## 5. `quote()` y `expression()`: dos formas de conservar código
+
+Si experimentas con el código de este capítulo y experimentaste con el código del capítulo anterior surge una pregunta importante: ¿`quote()` y `expression()` hacen lo mismo?
+
+Veamos:
+
+```{r}
+a <- quote(x + 10)
+
+b <- expression(x + 10, y * 2)
+
+length(a)
+length(b)
+```
+
+Resultados:
+
+```text
+[1] 3
+[1] 2
+```
+
+La diferencia no se debe a que `quote()` haya capturado tres expresiones. `length(a)` devuelve `3` porque `a` es una llamada cuyos componentes son el operador `+` y los dos argumentos `x` y `10`.
+
+En cambio, `b` es un objeto de tipo `expression` que contiene dos expresiones: `x + 10` y `y * 2`. Por eso `length(b)` devuelve `2`.
+
+Podemos inspeccionar sus tipos:
+
+```{r}
+expr <- expression(x + 10)
+
+typeof(expr)
+class(expr)
+```
+
+Resultados:
+
+```text
+[1] "expression"
+[1] "expression"
+```
+
+En términos prácticos:
+
+- `quote()` es útil cuando queremos capturar una expresión individual.
+- `expression()` crea un contenedor que puede reunir una o varias expresiones.
+
+Para los ejemplos de este libro utilizaremos principalmente `quote()`, porque nos interesa capturar una operación concreta y estudiar su estructura. Más adelante veremos cómo construir y combinar expresiones.
+
+## 6. De una operación matemática a una condición de negocio
+
+La captura de expresiones resulta especialmente interesante cuando dejamos de pensar únicamente en sumas y comenzamos a pensar en operaciones que describen un análisis.
+
+Supongamos que queremos identificar las ventas mayores a 1000 en el conjunto Superstore. Una forma habitual de escribir el filtro sería:
+
+```{r}
+# ventas_altas <- superstore %>%
+#   filter(Sales > 1000)
+```
+
+Aquí la condición `Sales > 1000` se evalúa dentro del contexto de los datos. Pero también podemos capturarla sin evaluarla:
+
+```{r}
+condicion <- quote(Sales > 1000)
+
+condicion
+typeof(condicion)
+as.list(condicion)
+```
+
+Resultados relevantes:
+
+```text
+Sales > 1000
+'language'
+
+[[1]]
+`>`
+
+[[2]]
+Sales
+
+[[3]]
+[1] 1000
+```
+
+La condición queda representada como una llamada con tres componentes:
+
+1. El operador `>`.
+2. El nombre de la variable `Sales`.
+3. El valor `1000`.
+
+Podemos capturar otras condiciones:
+
+```{r}
+condicion_2 <- quote(Profit > 100)
+condicion_3 <- quote(Quantity >= 5)
+
+condiciones <- list(
+  condicion,
+  condicion_2,
+  condicion_3
+)
+
+condiciones
+```
+
+La lista contiene las tres expresiones:
+
+```text
+[[1]]
+Sales > 1000
+
+[[2]]
+Profit > 100
+
+[[3]]
+Quantity >= 5
+```
+
+También podemos escribirlas directamente dentro de una lista:
+
+```{r}
+analisis <- list(
+  quote(Sales > 1000),
+  quote(Profit > 100),
+  quote(Quantity >= 5)
+)
+```
+
+Esto todavía no ejecuta las condiciones sobre Superstore. Hemos reunido tres fragmentos de código en una estructura que podemos inspeccionar y utilizar posteriormente.
+
+## 7. No confundir `quote()` con la evaluación diferida de argumentos
+
+R también tiene una característica que puede parecer relacionada con `quote()`: los argumentos de las funciones se evalúan de manera diferida.
+
+Observemos:
+
+```{r}
+f <- function(x) {
+  100
+}
+
+f(variable_que_no_existe)
+```
+
+El resultado es:
+
+```text
+[1] 100
+```
+
+Aunque el argumento contiene un nombre que no existe, no se produce un error. La función nunca necesita utilizar `x`, por lo que R no llega a evaluar el argumento.
+
+Esto ocurre porque R utiliza promesas (*promises*) para sus argumentos. Una promesa conserva la expresión que se pasó, el entorno desde el que debe evaluarse y, cuando se necesita, su valor calculado. La primera vez que se fuerza, se evalúa; después, el resultado queda guardado y se reutiliza.
+
+Esto no es lo mismo que `quote()`:
+
+- `quote()` captura código y devuelve una expresión como objeto.
+- Una promesa conserva un argumento pendiente de evaluación dentro del mecanismo de llamada a funciones.
+
+La evaluación diferida es una característica general de R, heredada de la tradición del lenguaje S. No fue incorporada exclusivamente para el análisis de datos, aunque resulta útil en funciones que trabajan con datos y expresiones.
+
+### Un experimento: ¿cuándo se evalúa un argumento?
+
+```{r}
+contador <- 0
+
+f <- function(x) {
+  contador <<- contador + 1
+
+  x + x
+}
+
+f({
+  print("Evaluando argumento")
+  10
+})
+
+contador
+```
+
+Resultados:
+
+```text
+[1] "Evaluando argumento"
+[1] 20
+[1] 1
+```
+
+Veamos qué sucede paso a paso:
+
+1. `contador <- 0` crea un contador en el entorno global.
+2. Al llamar a `f()`, R recibe el argumento `x`, pero todavía no ejecuta el bloque que se le pasó.
+3. La instrucción `contador <<- contador + 1` incrementa el contador.
+4. Para calcular `x + x`, R necesita conocer el valor de `x`. En ese momento fuerza la promesa y ejecuta el bloque.
+5. El bloque imprime el mensaje y devuelve `10`.
+6. La promesa conserva ese resultado. Por eso la segunda aparición de `x` reutiliza el valor calculado y no vuelve a ejecutar el bloque.
+
+El resultado de la función es `20`, mientras que `contador` queda en `1`.
+
+Podemos comprobar que el argumento se evalúa una sola vez incluso si lo utilizamos varias veces:
+
+```{r}
+contador <- 0
+
+f <- function(x) {
+  contador <<- contador + 1
+
+  print("Primera utilización de x")
+  print(x)
+
+  print("Segunda utilización de x")
+  print(x)
+
+  x + x
+}
+
+f({
+  print("Evaluando argumento")
+  10
+})
+
+contador
+```
+
+En la salida, `"Evaluando argumento"` aparece una sola vez. La promesa se fuerza en la primera utilización de `x`; las siguientes reutilizan el valor ya calculado.
+
+### ¿Qué significa `<<-`?
+
+En estos ejemplos aparece:
+
+```r
+contador <<- contador + 1
+```
+
+El operador `<<-` se conoce como asignación superpuesta (*superassignment*). A diferencia de `<-`, no crea o modifica necesariamente una variable local en el entorno actual. Busca un binding con ese nombre en los entornos superiores y modifica el primero que encuentra. Si no encuentra ninguno, asigna en el entorno global.
+
+Comparemos:
+
+```{r}
+contador <- 0
+
+f <- function() {
+  contador <- 10
+}
+
+f()
+contador
+```
+
+El resultado final de `contador` sigue siendo `0`. La asignación `<-` creó una variable local dentro de `f()`.
+
+Ahora usemos `<<-`:
+
+```{r}
+contador <- 0
+
+f <- function() {
+  contador <<- 10
+}
+
+f()
+contador
+```
+
+El resultado es `10`, porque `<<-` encontró y modificó el binding global.
+
+Pero `<<-` no significa siempre «modificar la variable global». Veamos una función anidada:
+
+```{r}
+contador <- 0
+
+f <- function() {
+  contador <- 5
+
+  g <- function() {
+    contador <<- 100
+  }
+
+  g()
+  contador
+}
+
+f()
+contador
+```
+
+Los resultados son `100` y `0`.
+
+La función `g()` busca `contador` en los entornos superiores. Encuentra primero el binding local creado por `f()` y modifica ese binding. Por eso el valor que devuelve `f()` es `100`, mientras que el contador global permanece en `0`.
+
+En el experimento anterior, `f()` no creó un `contador` local. Por eso `<<-` encontró y modificó el contador global.
+
+### ¿Qué hacen las llaves `{}`?
+
+En la llamada:
+
+```r
+f({
+  print("Evaluando argumento")
+  10
+})
+```
+
+las llaves agrupan varias expresiones en un bloque. Cuando ese bloque se evalúa, sus instrucciones se ejecutan en orden y el valor del bloque es el de la última expresión.
+
+Por ejemplo:
+
+```{r}
+resultado <- {
+  print("Hola")
+  10
+}
+
+resultado
+```
+
+Se imprime `"Hola"` y `resultado` recibe el valor `10`.
+
+En nuestro experimento, el bloque contiene dos expresiones: primero `print("Evaluando argumento")` y después `10`. Cuando la promesa se fuerza, ambas se ejecutan en ese orden y el valor del bloque es `10`.
+
+Conviene separar las funciones de cada elemento:
+
+- `{}` agrupa expresiones y devuelve el valor de la última.
+- `<<-` modifica un binding encontrado en un entorno superior.
+- La promesa hace que el argumento se evalúe cuando se necesita y conserva el resultado.
+- `x + x` necesita el valor de `x`, por lo que provoca la evaluación de la promesa.
+
+## 8. Racket y la idea de tratar el código como dato
+
+En Racket, la notación prefija hace visible la estructura de las operaciones. Una suma puede escribirse:
+
+```racket
+(+ x 10)
+```
+
+En R podemos escribirla de manera habitual:
+
+```r
+x + 10
+```
+
+y capturarla con:
+
+```r
+quote(x + 10)
+```
+
+La conexión conceptual está en que el programa puede representarse como una estructura que podemos inspeccionar y manipular. En ambos lenguajes, la idea de separar el código de su ejecución abre la puerta a construir programas que trabajan con otros programas.
+
+Hay diferencias entre los lenguajes y sus mecanismos de evaluación. En particular, R evalúa los argumentos de las funciones de manera diferida por defecto, mientras que Racket utiliza evaluación estricta en las llamadas ordinarias (aunque también ofrece mecanismos explícitos como `delay` y `force`). No debemos confundir esa diferencia con el papel de `quote()`: aquí nos interesa capturar una expresión, no explicar todavía cómo evaluarla.
+
+## 9. ¿Qué hemos aprendido?
+
+En este capítulo aprendimos que:
+
+- Una operación escrita en R puede ejecutarse o conservarse como expresión.
+- `quote()` captura una expresión sin evaluarla.
+- Una expresión capturada tiene tipo interno `"language"` y, si es una llamada, clase `"call"`.
+- `as.list()` permite inspeccionar los componentes de una llamada: primero la función u operador y después sus argumentos.
+- Una expresión no es lo mismo que una cadena de caracteres.
+- `expression()` crea un contenedor que puede reunir varias expresiones; `quote()` es práctico para capturar una expresión individual.
+- Podemos reunir expresiones de negocio en listas sin ejecutarlas todavía.
+- La evaluación diferida de argumentos y las promesas son mecanismos distintos de `quote()`.
+
+El paso siguiente será aprender a evaluar expresiones capturadas. Ya sabemos cómo guardar una operación; ahora queremos saber cómo pedirle a R que la ejecute en un entorno determinado.
+
+## 10. Ejercicios
+
+### Ejercicio 1
+
+Captura la siguiente operación:
+
+```{r}
+expr <- quote(precio * cantidad)
+
+expr
+typeof(expr)
+class(expr)
+```
+
+Explica por qué la multiplicación no se ejecuta y qué indican los resultados de `typeof()` y `class()`.
+
+### Ejercicio 2
+
+Ejecuta:
+
+```{r}
+x <- 20
+
+x * 3
+
+quote(x * 3)
+```
+
+Explica la diferencia entre el resultado de la multiplicación y la expresión capturada con `quote()`.
+
+### Ejercicio 3
+
+Captura una condición de negocio:
+
+```{r}
+filtro <- quote(Sales > 2500)
+
+typeof(filtro)
+as.list(filtro)
+
+filtro[[1]]
+filtro[[2]]
+filtro[[3]]
+```
+
+Identifica qué representa cada uno de los tres componentes de la llamada.
+
+### Ejercicio 4
+
+Crea una lista con tres condiciones:
+
+```{r}
+exp_sales <- quote(Sales > 1000)
+exp_profit <- quote(Profit > 200)
+exp_quantity <- quote(Quantity >= 3)
+
+reglas <- list(
+  exp_sales,
+  exp_profit,
+  exp_quantity
+)
+
+reglas
+length(reglas)
+as.list(reglas)
+```
+
+Explica qué contiene `reglas` y por qué puede ser útil reunir varias expresiones en una lista. ¿La lista ejecuta las condiciones o solamente las organiza?
+
+---
+
+## Respuestas a los ejercicios
+
+### Ejercicio 1
+
+**Respuesta:**
+
+La operación `precio * cantidad` no se ejecuta porque `quote()` captura la expresión en lugar de evaluarla. Por tanto, no es necesario que las variables `precio` y `cantidad` tengan valores asignados para poder conservar la expresión.
+
+- `typeof(expr)` devuelve `"language"`, que identifica el tipo interno utilizado por R para representar código.
+- `class(expr)` devuelve `"call"`, porque la expresión es una llamada al operador `*` con dos argumentos.
+
+### Ejercicio 2
+
+**Respuesta:**
+
+Con `x <- 20`, la instrucción `x * 3` se evalúa y produce `60`.
+
+En cambio, `quote(x * 3)` captura la expresión sin ejecutarla. Devuelve el código `x * 3`, no el resultado `60`.
+
+La expresión capturada conserva el nombre `x`; no lo reemplaza por su valor actual. Esta diferencia entre una expresión y el resultado de evaluarla será central en el siguiente capítulo.
+
+### Ejercicio 3
+
+**Respuesta:**
+
+`filtro` contiene una llamada que representa la condición `Sales > 2500`.
+
+Al convertirla en lista, sus componentes son:
+
+- `filtro[[1]]`: el operador `>`.
+- `filtro[[2]]`: el nombre `Sales`.
+- `filtro[[3]]`: el valor numérico `2500`.
+
+La condición todavía no se ha aplicado a los datos: únicamente hemos capturado y examinado su representación.
+
+### Ejercicio 4
+
+**Respuesta:**
+
+`reglas` es una lista de tres elementos. Cada elemento es una expresión capturada con `quote()`:
+
+1. `Sales > 1000`
+2. `Profit > 200`
+3. `Quantity >= 3`
+
+`length(reglas)` devuelve `3` porque la lista contiene tres elementos. `as.list(reglas)` vuelve a mostrar esos elementos como una lista; no evalúa las condiciones.
+
+---
+
+**Idea para recordar:** `quote()` nos permite conservar una expresión como objeto. Todavía no la ejecutamos; simplemente hacemos que el código esté disponible para inspeccionarlo, organizarlo y, más adelante, evaluarlo.

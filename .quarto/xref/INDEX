@@ -1,0 +1,35 @@
+{
+  "index.qmd": {
+    "index.html": "d39a5b25"
+  },
+  "analysis/c01.qmd": {
+    "c01.html": "78528775"
+  },
+  "analysis/c02.qmd": {
+    "c02.html": "71491a21"
+  },
+  "analysis/c03.qmd": {
+    "c03.html": "77c6c69d"
+  },
+  "analysis/c04.qmd": {
+    "c04.html": "b3b2050f"
+  },
+  "analysis/c05.qmd": {
+    "c05.html": "6e265b79"
+  },
+  "analysis/c06.qmd": {
+    "c06.html": "c71f195e"
+  },
+  "analysis/c07.qmd": {
+    "c07.html": "f0fe9c99"
+  },
+  "analysis/c08.qmd": {
+    "c08.html": "8832c687"
+  },
+  "analysis/c09.qmd": {
+    "c09.html": "4409f76e"
+  },
+  "analysis/c10.qmd": {
+    "c10.html": "f50e484d"
+  }
+}

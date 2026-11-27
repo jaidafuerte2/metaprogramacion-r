@@ -1,0 +1,1485 @@
+---
+title: "10. Manipular código"
+lang: es
+format: html
+editor: visual
+---
+
+## De las expresiones a las estructuras que podemos modificar
+
+### 1. El problema: ¿podemos modificar código que ya existe?
+
+En los capítulos anteriores aprendimos que R puede representar el código como un objeto. Utilizamos `quote()` para capturar expresiones sin ejecutarlas, `eval()` para evaluarlas deliberadamente y `call()` y `as.name()` para construir llamadas y nombres.
+
+Ahora queremos dar un paso adicional.
+
+Imaginemos que estamos trabajando con Superstore Sales y queremos calcular el promedio de distintas variables:
+
+```r
+mean(Sales)
+
+mean(Profit)
+
+mean(Quantity)
+
+mean(Discount)
+```
+
+Las cuatro instrucciones tienen prácticamente la misma estructura. Solamente cambia el nombre de la variable.
+
+Podríamos escribir las cuatro llamadas manualmente, pero ¿qué sucedería si tuviéramos veinte variables? ¿Y si quisiéramos construir automáticamente cien expresiones de análisis?
+
+Una alternativa sería construir una función que reciba el nombre de una variable y produzca la expresión correspondiente.
+
+Para conseguirlo necesitamos comprender mejor cómo están organizadas las expresiones de R.
+
+**La pregunta central de este capítulo es: ¿podemos tomar una expresión existente, modificarla y producir otra?**
+
+---
+
+## 2. Las llamadas tienen componentes que podemos inspeccionar
+
+Comencemos con una expresión sencilla:
+
+```r
+expr <- quote(mean(Sales))
+
+expr
+
+typeof(expr)
+
+class(expr)
+
+str(expr)
+```
+
+En nuestros experimentos observamos:
+
+```text
+mean(Sales)
+
+'language'
+
+'call'
+
+language mean(Sales)
+```
+
+Ya conocemos esta estructura de capítulos anteriores.
+
+`quote()` captura la expresión sin ejecutarla. El resultado es una llamada de R, cuyo tipo interno es `language` y cuya clase es `call`.
+
+Pero ahora queremos examinar sus componentes.
+
+### 2.1. Convertir una llamada en lista
+
+Probemos:
+
+```r
+as.list(expr)
+```
+
+Obtenemos:
+
+```text
+[[1]]
+mean
+
+[[2]]
+Sales
+```
+
+¡Interesante!
+
+La llamada que visualmente escribimos así:
+
+```r
+mean(Sales)
+```
+
+tiene dos componentes:
+
+1. El nombre de la función que queremos invocar.
+2. El argumento que recibe esa función.
+
+Podemos guardarlos en una lista:
+
+```r
+expr_lista <- as.list(expr)
+
+expr_lista[[1]]
+
+expr_lista[[2]]
+```
+
+También podemos examinar sus tipos:
+
+```r
+typeof(expr_lista[[1]])
+
+typeof(expr_lista[[2]])
+```
+
+En ambos casos obtenemos:
+
+```text
+'symbol'
+```
+
+Esto merece una pequeña explicación.
+
+Tanto `mean` como `Sales` son símbolos. El primero representa el nombre de una función y el segundo representa el nombre de una variable.
+
+Un símbolo no es lo mismo que el objeto al que ese nombre podría referirse cuando R evalúa la expresión.
+
+Por ejemplo, `Sales` no contiene aquí los datos de ventas. Es simplemente el nombre que aparece en la expresión.
+
+### 2.2. ¿Qué significa convertir una llamada en lista?
+
+`as.list()` nos permite observar los componentes de una llamada utilizando una estructura que ya conocemos: las listas.
+
+Esto facilita acceder a cada componente mediante `[[ ]]`, sustituirlo o reorganizarlo.
+
+La idea es sencilla:
+
+```r
+expr <- quote(mean(Sales))
+
+partes <- as.list(expr)
+
+partes[[1]]
+
+partes[[2]]
+```
+
+Ahora tenemos una representación manipulable de nuestra llamada.
+
+Es importante aclarar que la lista resultante no es la llamada original. Es una lista que contiene sus componentes.
+
+Si queremos volver a obtener una llamada, utilizaremos `as.call()`.
+
+---
+
+## 3. Modificar una llamada existente
+
+Ahora vamos a responder directamente nuestra pregunta inicial.
+
+Tenemos:
+
+```r
+expr <- quote(mean(Sales))
+```
+
+Queremos producir:
+
+```r
+mean(Profit)
+```
+
+Podemos hacerlo mediante tres operaciones:
+
+```r
+# Convertir la llamada en lista
+
+expr_lista <- as.list(expr)
+
+# Sustituir el segundo componente
+
+expr_lista[[2]] <- as.name("Profit")
+
+# Reconstruir la llamada
+
+expr_nueva <- as.call(expr_lista)
+
+expr_nueva
+```
+
+El resultado es:
+
+```r
+mean(Profit)
+```
+
+Hemos realizado tres operaciones:
+
+1. Convertimos la llamada en una lista.
+2. Modificamos el componente que contiene el nombre de la variable.
+3. Reconstruimos una llamada utilizando `as.call()`.
+
+### 3.1. ¿Podemos modificar directamente la llamada?
+
+Sí. De hecho, existe una alternativa más sencilla:
+
+```r
+expr <- quote(mean(Sales))
+
+expr[[2]]
+
+expr[[2]] <- as.name("Profit")
+
+expr
+```
+
+Obtenemos:
+
+```r
+mean(Profit)
+```
+
+No necesitamos utilizar `as.list()` ni `as.call()` para realizar esta modificación.
+
+Entonces, ¿por qué estudiamos ambas alternativas?
+
+Porque resuelven el problema desde perspectivas diferentes.
+
+La modificación directa resulta conveniente cuando queremos cambiar un componente de una llamada existente.
+
+En cambio, convertir la llamada en lista resulta útil cuando necesitamos trabajar con sus componentes como elementos de una estructura ordinaria.
+
+Por ejemplo, podemos construir una lista de componentes mediante otro procedimiento y después convertirla en llamada.
+
+**Conclusión:** `as.list()` no es un requisito para modificar llamadas. Es una herramienta que nos permite inspeccionar y manipular su estructura de manera explícita.
+
+---
+
+## 4. Construir expresiones automáticamente
+
+Hasta ahora hemos modificado expresiones existentes.
+
+Pero podemos ir un poco más lejos: construir expresiones nuevas a partir de información proporcionada por el usuario.
+
+Recordemos nuestro problema inicial.
+
+Queremos construir diferentes llamadas a `mean()` dependiendo de la variable que recibamos.
+
+### 4.1. Primera solución: modificar una expresión existente
+
+```r
+crear_media <- function(variable) {
+
+  expr <- quote(mean(Sales))
+
+  partes <- as.list(expr)
+
+  partes[[2]] <- as.name(variable)
+
+  as.call(partes)
+
+}
+```
+
+Probemos:
+
+```r
+crear_media("Sales")
+
+crear_media("Profit")
+
+crear_media("Quantity")
+
+crear_media("Discount")
+```
+
+Obtenemos:
+
+```r
+mean(Sales)
+
+mean(Profit)
+
+mean(Quantity)
+
+mean(Discount)
+```
+
+Hemos construido una función que recibe una cadena de caracteres y devuelve una llamada de R.
+
+Observemos algo importante:
+
+```r
+crear_media("Profit")
+```
+
+No calcula el promedio de Profit.
+
+Produce una expresión que representa:
+
+```r
+mean(Profit)
+```
+
+Todavía no hemos evaluado esa expresión.
+
+Esta distinción es fundamental: **construir código y ejecutar código son operaciones diferentes.**
+
+### 4.2. Segunda solución: utilizar call()
+
+También podemos construir la llamada directamente:
+
+```r
+crear_resumen <- function(funcion, variable) {
+
+  expr <- call(
+    funcion,
+    as.name(variable)
+  )
+
+  expr
+
+}
+```
+
+Probemos:
+
+```r
+crear_resumen("mean", "Sales")
+
+crear_resumen("sum", "Sales")
+
+crear_resumen("mean", "Profit")
+
+crear_resumen("sum", "Quantity")
+```
+
+Obtenemos:
+
+```r
+mean(Sales)
+
+sum(Sales)
+
+mean(Profit)
+
+sum(Quantity)
+```
+
+Esta solución es más flexible porque podemos indicar tanto el nombre de la función como el nombre de la variable.
+
+La función `call()` construye una llamada utilizando los argumentos que recibe.
+
+En nuestro ejemplo:
+
+- `funcion` indica qué función queremos invocar.
+- `variable` indica el nombre del argumento.
+
+Así comenzamos a construir código mediante parámetros.
+
+---
+
+## 5. Las expresiones pueden contener otras expresiones
+
+Hasta ahora hemos trabajado principalmente con llamadas sencillas.
+
+Pero ¿qué sucede cuando una llamada contiene otra llamada?
+
+Consideremos:
+
+```r
+expr <- quote(mean(log(Sales)))
+```
+
+Inspeccionemos su estructura:
+
+```r
+as.list(expr)
+```
+
+Obtenemos:
+
+```text
+[[1]]
+mean
+
+[[2]]
+log(Sales)
+```
+
+Observa que el segundo componente no es simplemente el nombre `Sales`.
+
+Es otra llamada:
+
+```r
+log(Sales)
+```
+
+Podemos examinarla:
+
+```r
+partes <- as.list(expr)
+
+as.list(partes[[2]])
+```
+
+Obtenemos:
+
+```text
+[[1]]
+log
+
+[[2]]
+Sales
+```
+
+¡Aquí aparece una idea importante!
+
+Una expresión puede contener otras expresiones.
+
+La llamada exterior es:
+
+```r
+mean(...)
+```
+
+La llamada interior es:
+
+```r
+log(Sales)
+```
+
+Podemos representar conceptualmente la estructura así:
+
+```text
+mean
+  |
+  └── log
+        |
+        └── Sales
+```
+
+No estamos trabajando con una lista plana de instrucciones. Estamos trabajando con una estructura jerárquica.
+
+Esta idea será importante cuando lleguemos a la construcción de lenguajes e intérpretes.
+
+### 5.1. Otro ejemplo: sum() y c()
+
+Probemos:
+
+```r
+expr_sum <- quote(sum(1, 2, 3, 4))
+
+as.list(expr_sum)
+```
+
+Obtenemos:
+
+```text
+[[1]]
+sum
+
+[[2]]
+1
+
+[[3]]
+2
+
+[[4]]
+3
+
+[[5]]
+4
+```
+
+La llamada tiene cinco componentes: el nombre de la función y sus cuatro argumentos.
+
+¿Por qué podemos escribir `sum(1, 2, 3, 4)`?
+
+Porque `sum()` acepta una cantidad variable de argumentos mediante `...`.
+
+Podemos comprobarlo:
+
+```r
+formals(sum)
+```
+
+La función presenta:
+
+```text
+$...
+
+$na.rm
+[1] FALSE
+```
+
+Por tanto, puede recibir varios argumentos y sumar sus elementos.
+
+También podemos escribir:
+
+```r
+sum(c(1, 2, 3, 4))
+```
+
+Ahora tenemos una llamada dentro de otra llamada.
+
+Inspeccionemos:
+
+```r
+expr_sum2 <- quote(sum(c(1, 2, 3, 4, 5)))
+
+as.list(expr_sum2)
+```
+
+Obtenemos:
+
+```text
+[[1]]
+sum
+
+[[2]]
+c(1, 2, 3, 4, 5)
+```
+
+El segundo componente es otra llamada.
+
+Podemos extraerla:
+
+```r
+my_second <- expr_sum2[[2]]
+
+my_second
+```
+
+Y examinarla:
+
+```r
+as.list(my_second)
+```
+
+Obtenemos:
+
+```text
+[[1]]
+c
+
+[[2]]
+1
+
+[[3]]
+2
+
+[[4]]
+3
+
+[[5]]
+4
+
+[[6]]
+5
+```
+
+¿Por qué aparece `c`?
+
+Porque `c()` es la función que construye el vector.
+
+La llamada interior tiene seis componentes: el nombre de la función y los cinco valores que recibe.
+
+Por eso:
+
+```r
+my_second[[1]]
+
+my_second[[2]]
+
+my_second[[6]]
+```
+
+devuelve respectivamente:
+
+```text
+c
+
+1
+
+5
+```
+
+No existe un séptimo componente:
+
+```r
+my_second[[7]]
+```
+
+Esto produce un error porque estamos intentando acceder a una posición que no existe.
+
+### 5.2. Una conexión con Racket
+
+Aquí aparece una conexión muy interesante.
+
+En Racket podemos escribir:
+
+```racket
+(sum (c 1 2 3 4 5))
+```
+
+La función aparece primero y después sus argumentos.
+
+En R escribimos:
+
+```r
+sum(c(1, 2, 3, 4, 5))
+```
+
+La sintaxis es diferente, pero al inspeccionar las llamadas encontramos una estructura familiar:
+
+- La función ocupa la primera posición.
+- Los argumentos aparecen después.
+- Un argumento puede ser otra llamada.
+- Esa llamada puede contener sus propios argumentos.
+
+Por eso pensar en términos de Racket resulta tan útil: nos ayuda a dejar de interpretar las expresiones de R como simples líneas de texto y comenzar a reconocer su organización interna.
+
+Naturalmente, esto no significa que las implementaciones de ambos lenguajes sean idénticas. La conexión que nos interesa es la representación estructural de las expresiones.
+
+---
+
+## 6. ¿Cómo maneja R la precedencia de los operadores?
+
+Veamos otro experimento:
+
+```r
+expr <- quote(Sales + Profit * 2)
+
+partes <- as.list(expr)
+
+partes
+```
+
+Obtenemos:
+
+```text
+[[1]]
+`+`
+
+[[2]]
+Sales
+
+[[3]]
+Profit * 2
+```
+
+¿Por qué el operador `+` aparece primero?
+
+Porque es la operación principal de nuestra expresión.
+
+R interpreta que la multiplicación tiene mayor precedencia que la suma.
+
+Por tanto:
+
+```r
+Sales + Profit * 2
+```
+
+equivale a:
+
+```r
+Sales + (Profit * 2)
+```
+
+Podemos examinar la llamada interior:
+
+```r
+as.list(partes[[3]])
+```
+
+Obtenemos:
+
+```text
+[[1]]
+`*`
+
+[[2]]
+Profit
+
+[[3]]
+2
+```
+
+Ahora probemos:
+
+```r
+expr2 <- quote(Sales * 2 + Profit)
+
+partes2 <- as.list(expr2)
+
+partes2
+```
+
+Obtenemos:
+
+```text
+[[1]]
+`+`
+
+[[2]]
+Sales * 2
+
+[[3]]
+Profit
+```
+
+La llamada principal sigue siendo `+`, pero ahora la multiplicación está en el segundo componente.
+
+Podemos inspeccionarla:
+
+```r
+as.list(partes2[[2]])
+```
+
+La estructura será:
+
+```text
+[[1]]
+`*`
+
+[[2]]
+Sales
+
+[[3]]
+2
+```
+
+¿Qué hemos descubierto?
+
+Que R respeta las reglas de precedencia de los operadores cuando interpreta el código que escribimos.
+
+`as.list()` no calcula la precedencia. Simplemente nos permite observar la estructura que ya fue construida.
+
+Esta es otra conexión interesante con Racket.
+
+En Racket escribimos explícitamente:
+
+```racket
+(+ Sales (* Profit 2))
+```
+
+La estructura queda visible desde el principio.
+
+En R, la sintaxis infija oculta inicialmente esa organización, pero podemos descubrirla capturando e inspeccionando la expresión.
+
+---
+
+## 7. Introducción a substitute()
+
+Hasta ahora hemos utilizado `as.name()` para construir nombres.
+
+Existe otra herramienta importante para trabajar con expresiones: `substitute()`.
+
+Comencemos con:
+
+```r
+substitute(mean(x))
+```
+
+Obtenemos:
+
+```r
+mean(x)
+```
+
+La función captura la expresión y permite sustituir nombres dentro de ella.
+
+Probemos:
+
+```r
+substitute(
+  mean(x),
+  list(x = as.name("Sales"))
+)
+```
+
+Obtenemos:
+
+```r
+mean(Sales)
+```
+
+Hemos sustituido el símbolo `x` por el símbolo `Sales`.
+
+No hemos realizado una sustitución de texto.
+
+`substitute()` trabaja con expresiones y nombres del lenguaje.
+
+### 7.1. Construir crear_media() utilizando substitute()
+
+Podemos construir una segunda versión de nuestra función:
+
+```r
+crear_media <- function(variable) {
+
+  substitute(
+    mean(x),
+    list(x = as.name(variable))
+  )
+
+}
+```
+
+Probemos:
+
+```r
+crear_media("Sales")
+
+crear_media("Profit")
+
+crear_media("Quantity")
+```
+
+Obtenemos:
+
+```r
+mean(Sales)
+
+mean(Profit)
+
+mean(Quantity)
+```
+
+Observa que ahora no necesitamos convertir la llamada en lista ni reconstruirla mediante `as.call()`.
+
+`substitute()` realiza la sustitución dentro de la expresión que le proporcionamos.
+
+### 7.2. ¿Podemos utilizar quote() en lugar de as.name()?
+
+Sí.
+
+Por ejemplo:
+
+```r
+nombre1 <- as.name("Sales")
+
+nombre2 <- quote(Sales)
+
+identical(nombre1, nombre2)
+```
+
+Obtenemos:
+
+```r
+TRUE
+```
+
+Ambas expresiones producen el mismo símbolo en este caso.
+
+Sin embargo, existe una diferencia importante en la forma de obtenerlo.
+
+Con:
+
+```r
+as.name("Sales")
+```
+
+construimos un símbolo a partir de una cadena de caracteres.
+
+Con:
+
+```r
+quote(Sales)
+```
+
+capturamos directamente el nombre sin evaluarlo.
+
+Consideremos:
+
+```r
+variable <- "Profit"
+
+as.name(variable)
+```
+
+Obtenemos el símbolo `Profit`.
+
+En cambio:
+
+```r
+quote(variable)
+```
+
+produce el símbolo `variable`, no `Profit`.
+
+¿Por qué?
+
+Porque `quote()` captura literalmente la expresión que escribimos. No evalúa el contenido de la variable.
+
+Esta distinción será importante cuando construyamos herramientas que reciban nombres dinámicamente.
+
+---
+
+## 8. Aplicación a Business Analytics: construir y ejecutar análisis
+
+Ahora vamos a utilizar lo aprendido con nuestro dataset Superstore Sales.
+
+Hasta este momento hemos construido expresiones como:
+
+```r
+mean(Sales)
+
+mean(Profit)
+
+mean(Quantity)
+
+mean(Discount)
+```
+
+Pero todavía no hemos utilizado esas expresiones para calcular nada.
+
+Queremos automatizar el proceso.
+
+### 8.1. Definir las variables que queremos analizar
+
+Primero creamos un vector con los nombres de las variables:
+
+```r
+variables <- c(
+  "Sales",
+  "Profit",
+  "Quantity",
+  "Discount"
+)
+```
+
+### 8.2. Construir las expresiones
+
+Utilizamos `lapply()` junto con nuestra función `crear_media()`:
+
+```r
+expresiones <- lapply(
+  variables,
+  crear_media
+)
+```
+
+Examinemos:
+
+```r
+expresiones
+```
+
+Obtenemos:
+
+```text
+[[1]]
+mean(Sales)
+
+[[2]]
+mean(Profit)
+
+[[3]]
+mean(Quantity)
+
+[[4]]
+mean(Discount)
+```
+
+Hemos construido cuatro expresiones sin escribirlas individualmente.
+
+Podemos asignarles nombres:
+
+```r
+names(expresiones) <- variables
+
+expresiones
+```
+
+Ahora tenemos una lista organizada:
+
+```text
+$Sales
+mean(Sales)
+
+$Profit
+mean(Profit)
+
+$Quantity
+mean(Quantity)
+
+$Discount
+mean(Discount)
+```
+
+### 8.3. Evaluar las expresiones
+
+Ahora sí queremos ejecutar el código que construimos.
+
+Para ello utilizamos `eval()`:
+
+```r
+resultados <- lapply(
+  expresiones,
+  eval,
+  envir = superstore
+)
+```
+
+¿Qué significa esto?
+
+`eval()` recibe una expresión y un entorno donde debe buscar los nombres necesarios para evaluarla.
+
+En nuestro caso, el entorno es el data frame `superstore`.
+
+Cuando evalúa:
+
+```r
+mean(Sales)
+```
+
+encuentra la columna `Sales` en el entorno proporcionado y calcula su promedio.
+
+Lo mismo sucede con las otras expresiones.
+
+### 8.4. Organizar los resultados
+
+Podemos convertir los resultados en una tabla:
+
+```r
+data.frame(
+  variable = names(resultados),
+  promedio = unlist(resultados)
+)
+```
+
+En nuestras ejecuciones obtuvimos:
+
+| Variable | Promedio |
+|---|---:|
+| Sales | 229.8580008 |
+| Profit | 28.6568963 |
+| Quantity | 3.7895737 |
+| Discount | 0.1562027 |
+
+Estos resultados coinciden con los cálculos directos sobre el dataset:
+
+```r
+mean(superstore$Sales)
+
+mean(superstore$Profit)
+```
+
+Los valores obtenidos fueron:
+
+```text
+229.858000830498
+
+28.6568963077847
+```
+
+### 8.5. ¿Qué acabamos de construir?
+
+Hemos creado un pequeño procedimiento que realiza varias operaciones:
+
+1. Recibe una lista de nombres de variables.
+2. Construye expresiones para cada variable.
+3. Organiza las expresiones.
+4. Las evalúa en el entorno de nuestros datos.
+5. Organiza los resultados en una tabla.
+
+Esto ya es una forma sencilla de análisis programático.
+
+Todavía no hemos construido nuestro futuro framework analítico, pero estamos comenzando a desarrollar sus componentes.
+
+La secuencia que acabamos de utilizar es:
+
+**Nombres → expresiones → evaluación → resultados.**
+
+Y es precisamente la clase de proceso que queremos automatizar a lo largo del libro.
+
+---
+
+## 9. Ejercicios resueltos
+
+A continuación presentamos cinco ejercicios, junto con sus respuestas.
+
+El propósito no es introducir nuevos conceptos, sino consolidar lo aprendido.
+
+### Ejercicio 1. Inspeccionar una expresión
+
+Dada la siguiente expresión:
+
+```r
+expr <- quote(sum(Sales))
+```
+
+1. Convertir expr en una lista.
+2. Consultar el primer componente.
+3. Consultar el segundo componente.
+4. Comprobar el tipo de ambos componentes.
+
+Solución:
+
+```r
+expr <- quote(sum(Sales))
+
+expr_list <- as.list(expr)
+
+expr_list
+
+expr_list[[1]]
+
+expr_list[[2]]
+```
+
+Resultado:
+
+```text
+[[1]]
+sum
+
+[[2]]
+Sales
+```
+
+```r
+typeof(expr_list[[1]])
+
+class(expr_list[[1]])
+
+typeof(expr_list[[2]])
+
+class(expr_list[[2]])
+```
+
+Resultado:
+
+```text
+'symbol'
+'name'
+
+'symbol'
+'name'
+```
+
+### Ejercicio 2. Modificar una llamada
+
+Dada la siguiente expresión:
+
+```r
+expr <- quote(mean(Sales))
+```
+
+Obtener mean(Profit) utilizando:
+
+1. as.list() 
+
+2. [[ ]] 
+
+3. as.name() 
+
+4. as.call().
+
+Solución:
+
+```r
+expr <- quote(mean(Sales))
+
+expr_list <- as.list(expr)
+
+expr_list[[2]] <- as.name("Profit")
+
+profit_call <- as.call(expr_list)
+
+profit_call
+```
+
+Resultado:
+
+```r
+mean(Profit)
+```
+
+### Ejercicio 3. Construir expresiones
+
+Objetivo:
+
+1. Crear una función llamada crear_suma()
+
+2. que reciba el nombre de una variable
+
+3. y produzca una expresión sum(variable).
+
+4. Comprobar después:
+
+```r
+crear_suma("Sales")
+crear_suma("Profit")
+crear_suma("Quantity")
+```
+
+Solución:
+
+```r
+crear_suma <- function(variable) {
+
+  call(
+    "sum",
+    as.name(variable)
+  )
+
+}
+```
+
+Probamos:
+
+```r
+crear_suma("Sales")
+
+crear_suma("Profit")
+
+crear_suma("Quantity")
+```
+
+Resultados:
+
+```r
+sum(Sales)
+
+sum(Profit)
+
+sum(Quantity)
+```
+
+
+### Ejercicio 4. Experimentar con substitute()
+
+Dada la siguiente llamada a substitute:
+
+```r
+substitute(
+  mean(x),
+  list(x = as.name("Profit"))
+)
+```
+
+Modificar el código para producir sum(Quantity).
+
+Solución:
+
+```r
+substitute(
+  sum(x),
+  list(x = as.name("Quantity"))
+)
+```
+
+Resultado:
+
+```r
+sum(Quantity)
+```
+
+### Ejercicio 5. Aplicación analítica
+
+1. Construir una expresión para mean(Sales).
+2. Construir una expresión para mean(Profit).
+3. Evaluar ambas utilizando eval() y datos.
+4. Comparar con los cálculos directos.
+
+Solución:
+
+```r
+expr_sales <- quote(mean(Sales))
+
+expr_profit <- quote(mean(Profit))
+
+eval(expr_sales, envir = superstore)
+
+eval(expr_profit, envir = superstore)
+```
+
+Resultados:
+
+```text
+229.858000830498
+
+28.6568963077847
+```
+
+Los cálculos directos:
+
+```r
+mean(superstore$Sales)
+
+mean(superstore$Profit)
+```
+
+Producen exactamente los mismos resultados.
+
+---
+
+## 10. Conexión con Racket: una nueva manera de mirar el código
+
+Llegados a este punto, vale la pena recuperar nuestra comparación con Racket.
+
+En Racket, una expresión como:
+
+```racket
+(+ 10 20)
+```
+
+tiene una estructura que podemos reconocer inmediatamente.
+
+La función aparece primero y los argumentos después.
+
+En R, podemos escribir:
+
+```r
+10 + 20
+```
+
+Y capturarla:
+
+```r
+expr <- quote(10 + 20)
+
+as.list(expr)
+```
+
+Obtenemos:
+
+```text
+[[1]]
+`+`
+
+[[2]]
+10
+
+[[3]]
+20
+```
+
+La sintaxis de R es diferente, pero al inspeccionar la llamada encontramos una organización que recuerda mucho a Lisp.
+
+Esta perspectiva es especialmente útil cuando trabajamos con llamadas anidadas.
+
+Por ejemplo:
+
+```r
+mean(log(Sales))
+```
+
+Podemos descubrir que `mean()` contiene otra llamada a `log()`.
+
+Lo mismo sucede con:
+
+```r
+sum(c(1, 2, 3, 4, 5))
+```
+
+La llamada exterior contiene otra llamada.
+
+La comparación con Racket nos ayuda a comprender que no estamos manipulando cadenas de texto que casualmente parecen código.
+
+Estamos trabajando con estructuras que representan expresiones del lenguaje.
+
+Y esa es una de las ideas centrales de la metaprogramación.
+
+---
+
+## 11. Cierre: el código se convierte en materia prima
+
+En este capítulo hemos dado un paso importante.
+
+Al principio teníamos una expresión:
+
+```r
+quote(mean(Sales))
+```
+
+Después aprendimos a examinar sus componentes:
+
+```r
+as.list(expr)
+```
+
+Accedimos a sus elementos:
+
+```r
+partes[[2]]
+```
+
+Modificamos uno de ellos:
+
+```r
+partes[[2]] <- as.name("Profit")
+```
+
+Reconstruimos la llamada:
+
+```r
+as.call(partes)
+```
+
+También aprendimos a construir expresiones mediante `call()` y a sustituir nombres mediante `substitute()`.
+
+Finalmente, utilizamos estas herramientas para construir y ejecutar análisis sobre Superstore Sales.
+
+Pero lo más importante no son las funciones que aprendimos.
+
+Es la nueva perspectiva que estamos adquiriendo.
+
+Hasta ahora normalmente escribíamos código para que R lo ejecutara.
+
+Ahora podemos escribir código que manipule otras expresiones de código.
+
+### La evolución de nuestra comprensión
+
+```text
+Código
+  |
+  v
+Expresión
+  |
+  v
+Objeto
+  |
+  v
+Inspeccionar
+  |
+  v
+Modificar
+  |
+  v
+Construir
+  |
+  v
+Evaluar
+  |
+  v
+Generar análisis
+```
+
+### ¿Qué hemos ganado?
+
+Hemos aprendido que:
+
+- Una llamada de R tiene componentes que podemos inspeccionar.
+- Podemos acceder a ellos mediante `[[ ]]`.
+- Podemos modificar llamadas directamente.
+- Podemos convertir llamadas en listas y reconstruirlas.
+- Las expresiones pueden contener otras expresiones.
+- Podemos construir código mediante `call()` y `as.name()`.
+- Podemos sustituir nombres mediante `substitute()`.
+- Podemos evaluar las expresiones construidas utilizando `eval()`.
+
+Todo esto constituye el fundamento de la metaprogramación.
+
+Todavía no estamos construyendo un lenguaje de análisis ni un framework. Pero ya tenemos las herramientas conceptuales para comenzar a hacerlo.
+
+Y ahora aparece una pregunta natural:
+
+**Si podemos construir expresiones automáticamente, ¿podemos construir automáticamente análisis completos?**
+
+En la siguiente sección comenzaremos a responderla.
+
+Pasaremos de manipular expresiones a utilizarlas para construir herramientas de Business Analytics.
+
+Nuestro siguiente objetivo será avanzar hacia una función como:
+
+```r
+crear_formula()
+```
+
+Una función que no se limite a ejecutar un análisis particular, sino que pueda ayudarnos a construir componentes de análisis de manera programática.
+
+El recorrido continúa.
+
+**R ejecuta código → R representa código → R inspecciona código → R construye y modifica código → R puede generar análisis.**
+
+Y esa es precisamente la nueva forma de pensar sobre R que estamos desarrollando a lo largo de este libro.

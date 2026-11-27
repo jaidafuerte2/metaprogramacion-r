@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es" xml:lang="es"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.27">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>2. ¿Dónde encuentra R una variable? – Programación y metaprogramación en R</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../favicon.ico" rel="icon">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-9efd1a19f0673d5f394fb4b19d557e1c.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No se han encontrado resultados",
+    "search-matching-documents-text": "documentos encontrados",
+    "search-copy-link-title": "Copiar el enlace en la búsqueda",
+    "search-hide-matches-text": "Ocultar resultados adicionales",
+    "search-more-match-text": "resultado adicional en este documento",
+    "search-more-matches-text": "resultados adicionales en este documento",
+    "search-clear-button-title": "Borrar",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancelar",
+    "search-submit-button-title": "Enviar",
+    "search-label": "Buscar"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Programación y metaprogramación en R</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Buscar"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Navegación de palanca" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Inicio</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/jaimedavidvillafuerte/"> <i class="bi bi-linkedin" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jaidafuerte2"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://x.com/jvillafuertemd"> <i class="bi bi-twitter" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../analysis/c01.html">PARTE I — ENTENDER CÓMO R EJECUTA CÓDIGO</a></li><li class="breadcrumb-item"><a href="../analysis/c02.html">2. ¿Dónde encuentra R una variable?</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Programación y metaprogramación en R - De los fundamentos del lenguaje a la construcción de herramientas para Business Analytics.</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">PARTE I — ENTENDER CÓMO R EJECUTA CÓDIGO</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c01.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1. Las funciones son objetos</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c02.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">2. ¿Dónde encuentra R una variable?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c03.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3. Los environments: la estructura detrás del alcance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c04.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4. Closures: las funciones tienen memoria</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c05.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">5. Function factories: programas que fabrican funciones</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">PARTE II — CONSTRUIR Y MANIPULAR EXPRESIONES</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c06.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">6. El código también es un objeto</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c07.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">7. <code>quote()</code>: capturar código sin ejecutarlo</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c08.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">8. eval(): volver a convertir código en acción</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c09.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">9. Construir llamadas y nombres</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c10.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">10. Manipular código</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">En esta página</h2>
+   
+  <ul>
+  <li><a href="#el-problema-una-función-utiliza-una-variable-que-no-recibió" id="toc-el-problema-una-función-utiliza-una-variable-que-no-recibió" class="nav-link active" data-scroll-target="#el-problema-una-función-utiliza-una-variable-que-no-recibió">El problema: una función utiliza una variable que no recibió</a></li>
+  <li><a href="#r-busca-los-nombres-siguiendo-una-ruta" id="toc-r-busca-los-nombres-siguiendo-una-ruta" class="nav-link" data-scroll-target="#r-busca-los-nombres-siguiendo-una-ruta">1. R busca los nombres siguiendo una ruta</a>
+  <ul class="collapse">
+  <li><a href="#una-variable-local-puede-ocultar-una-variable-externa" id="toc-una-variable-local-puede-ocultar-una-variable-externa" class="nav-link" data-scroll-target="#una-variable-local-puede-ocultar-una-variable-externa">Una variable local puede ocultar una variable externa</a></li>
+  </ul></li>
+  <li><a href="#los-valores-externos-pueden-cambiar" id="toc-los-valores-externos-pueden-cambiar" class="nav-link" data-scroll-target="#los-valores-externos-pueden-cambiar">2. Los valores externos pueden cambiar</a></li>
+  <li><a href="#una-función-llamada-desde-otra-función" id="toc-una-función-llamada-desde-otra-función" class="nav-link" data-scroll-target="#una-función-llamada-desde-otra-función">3. Una función llamada desde otra función</a>
+  <ul class="collapse">
+  <li><a href="#qué-ruta-sigue-r" id="toc-qué-ruta-sigue-r" class="nav-link" data-scroll-target="#qué-ruta-sigue-r">¿Qué ruta sigue R?</a></li>
+  <li><a href="#cómo-podemos-observar-el-entorno-de-definición" id="toc-cómo-podemos-observar-el-entorno-de-definición" class="nav-link" data-scroll-target="#cómo-podemos-observar-el-entorno-de-definición">¿Cómo podemos observar el entorno de definición?</a></li>
+  </ul></li>
+  <li><a href="#qué-pasa-si-una-variable-tiene-el-mismo-nombre-que-una-función" id="toc-qué-pasa-si-una-variable-tiene-el-mismo-nombre-que-una-función" class="nav-link" data-scroll-target="#qué-pasa-si-una-variable-tiene-el-mismo-nombre-que-una-función">4. ¿Qué pasa si una variable tiene el mismo nombre que una función?</a></li>
+  <li><a href="#una-aplicación-evaluar-objetivos-de-ventas" id="toc-una-aplicación-evaluar-objetivos-de-ventas" class="nav-link" data-scroll-target="#una-aplicación-evaluar-objetivos-de-ventas">5. Una aplicación: evaluar objetivos de ventas</a></li>
+  <li><a href="#el-puente-con-racket" id="toc-el-puente-con-racket" class="nav-link" data-scroll-target="#el-puente-con-racket">6. El puente con Racket</a></li>
+  <li><a href="#una-advertencia-el-entorno-de-definición-no-siempre-es-el-global" id="toc-una-advertencia-el-entorno-de-definición-no-siempre-es-el-global" class="nav-link" data-scroll-target="#una-advertencia-el-entorno-de-definición-no-siempre-es-el-global">7. Una advertencia: el entorno de definición no siempre es el global</a></li>
+  <li><a href="#ejercicios" id="toc-ejercicios" class="nav-link" data-scroll-target="#ejercicios">8. Ejercicios</a>
+  <ul class="collapse">
+  <li><a href="#ejercicio-1.-buscar-una-variable-externa" id="toc-ejercicio-1.-buscar-una-variable-externa" class="nav-link" data-scroll-target="#ejercicio-1.-buscar-una-variable-externa">Ejercicio 1. Buscar una variable externa</a></li>
+  <li><a href="#ejercicio-2.-una-variable-local-oculta-a-otra-externa" id="toc-ejercicio-2.-una-variable-local-oculta-a-otra-externa" class="nav-link" data-scroll-target="#ejercicio-2.-una-variable-local-oculta-a-otra-externa">Ejercicio 2. Una variable local oculta a otra externa</a></li>
+  <li><a href="#ejercicio-3.-modificar-una-variable-global" id="toc-ejercicio-3.-modificar-una-variable-global" class="nav-link" data-scroll-target="#ejercicio-3.-modificar-una-variable-global">Ejercicio 3. Modificar una variable global</a></li>
+  <li><a href="#ejercicio-4.-observar-el-entorno-de-definición" id="toc-ejercicio-4.-observar-el-entorno-de-definición" class="nav-link" data-scroll-target="#ejercicio-4.-observar-el-entorno-de-definición">Ejercicio 4. Observar el entorno de definición</a></li>
+  <li><a href="#ejercicio-5.-una-función-llama-a-otra" id="toc-ejercicio-5.-una-función-llama-a-otra" class="nav-link" data-scroll-target="#ejercicio-5.-una-función-llama-a-otra">Ejercicio 5. Una función llama a otra</a></li>
+  </ul></li>
+  <li><a href="#respuestas-corregidas-de-los-ejercicios" id="toc-respuestas-corregidas-de-los-ejercicios" class="nav-link" data-scroll-target="#respuestas-corregidas-de-los-ejercicios">9. Respuestas corregidas de los ejercicios</a></li>
+  <li><a href="#respuesta-1" id="toc-respuesta-1" class="nav-link" data-scroll-target="#respuesta-1">Respuesta 1</a></li>
+  <li><a href="#respuesta-2" id="toc-respuesta-2" class="nav-link" data-scroll-target="#respuesta-2">Respuesta 2</a></li>
+  <li><a href="#respuesta-3" id="toc-respuesta-3" class="nav-link" data-scroll-target="#respuesta-3">Respuesta 3</a></li>
+  <li><a href="#respuesta-4" id="toc-respuesta-4" class="nav-link" data-scroll-target="#respuesta-4">Respuesta 4</a></li>
+  <li><a href="#respuesta-5" id="toc-respuesta-5" class="nav-link" data-scroll-target="#respuesta-5">Respuesta 5</a></li>
+  <li><a href="#lo-que-aprendimos" id="toc-lo-que-aprendimos" class="nav-link" data-scroll-target="#lo-que-aprendimos">10. Lo que aprendimos</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../analysis/c01.html">PARTE I — ENTENDER CÓMO R EJECUTA CÓDIGO</a></li><li class="breadcrumb-item"><a href="../analysis/c02.html">2. ¿Dónde encuentra R una variable?</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">2. ¿Dónde encuentra R una variable?</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="el-problema-una-función-utiliza-una-variable-que-no-recibió" class="level2">
+<h2 class="anchored" data-anchor-id="el-problema-una-función-utiliza-una-variable-que-no-recibió">El problema: una función utiliza una variable que no recibió</h2>
+<p>Imaginemos que trabajamos con un pequeño sistema de análisis de ventas. Queremos escribir una función que indique si una venta alcanza un umbral determinado.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>umbral <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>evaluar_ventas <span class="ot">&lt;-</span> <span class="cf">function</span>(ventas) {</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  ventas <span class="sc">&gt;=</span> umbral</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">evaluar_ventas</span>(<span class="dv">1200</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p>El resultado es <code>TRUE</code>. La función recibió un argumento, <code>ventas</code>, pero también utilizó <code>umbral</code>, una variable que no aparece entre sus argumentos.</p>
+<p>¿Cómo encontró R esa variable?</p>
+<p>Esta pregunta nos lleva a una de las ideas fundamentales del lenguaje: <strong>el alcance léxico</strong> (<em>lexical scoping</em>). Comprenderlo nos permitirá anticipar qué variables utiliza una función, por qué ciertos cambios afectan sus resultados y cómo se relacionan las funciones con los entornos.</p>
+</section>
+<section id="r-busca-los-nombres-siguiendo-una-ruta" class="level2">
+<h2 class="anchored" data-anchor-id="r-busca-los-nombres-siguiendo-una-ruta">1. R busca los nombres siguiendo una ruta</h2>
+<p>Comencemos con un experimento sencillo. Primero probamos dos ventas con el mismo umbral:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">evaluar_ventas</span>(<span class="dv">800</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">evaluar_ventas</span>(<span class="dv">1200</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p>Los resultados son <code>FALSE</code> y <code>TRUE</code>, respectivamente. Ahora cambiamos el valor de <code>umbral</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>umbral <span class="ot">&lt;-</span> <span class="dv">1500</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="fu">evaluar_ventas</span>(<span class="dv">1200</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">evaluar_ventas</span>(<span class="dv">1800</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p>Los resultados pasan a ser <code>FALSE</code> y <code>TRUE</code>.</p>
+<p>La función no cambió. Lo que cambió fue el valor de la variable que utiliza. Esto nos permite formular una primera observación:</p>
+<blockquote class="blockquote">
+<p>Cuando R necesita resolver el nombre <code>umbral</code> dentro de <code>evaluar_ventas()</code>, busca ese nombre en los entornos que corresponden a la función. Si no lo encuentra en el entorno de ejecución de la llamada, continúa por la cadena de entornos asociada a la definición de la función.</p>
+</blockquote>
+<p>En este ejemplo, la función fue definida en el entorno global. Por eso encuentra allí <code>umbral</code>.</p>
+<section id="una-variable-local-puede-ocultar-una-variable-externa" class="level3">
+<h3 class="anchored" data-anchor-id="una-variable-local-puede-ocultar-una-variable-externa">Una variable local puede ocultar una variable externa</h3>
+<p>¿Qué ocurre si definimos otra variable llamada <code>umbral</code> dentro de la función?</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>umbral <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>evaluar_ventas <span class="ot">&lt;-</span> <span class="cf">function</span>(ventas) {</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  umbral <span class="ot">&lt;-</span> <span class="dv">2000</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  ventas <span class="sc">&gt;=</span> umbral</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="fu">evaluar_ventas</span>(<span class="dv">1500</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>umbral</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1000</code></pre>
+</div>
+</div>
+<p>El resultado de la función es <code>FALSE</code>, mientras que el valor de <code>umbral</code> fuera de ella sigue siendo <code>1000</code>.</p>
+<p>Dentro de la llamada, R encuentra primero el <code>umbral</code> local, cuyo valor es <code>2000</code>. Como ya encontró el nombre, no necesita continuar buscando ese mismo nombre en el entorno global.</p>
+<p>La variable local <strong>oculta</strong> (<em>masks</em>) a la variable externa durante la evaluación de esa llamada. No modifica la variable global.</p>
+<p>Podemos observar el mismo comportamiento con otro nombre:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>nivel <span class="ot">&lt;-</span> <span class="st">"global"</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>mostrar_nivel <span class="ot">&lt;-</span> <span class="cf">function</span>() {</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  nivel <span class="ot">&lt;-</span> <span class="st">"local"</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  nivel</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="fu">mostrar_nivel</span>()</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "local"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>nivel</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "global"</code></pre>
+</div>
+</div>
+<p>La función devuelve <code>"local"</code> y, fuera de ella, <code>nivel</code> conserva el valor <code>"global"</code>.</p>
+</section>
+</section>
+<section id="los-valores-externos-pueden-cambiar" class="level2">
+<h2 class="anchored" data-anchor-id="los-valores-externos-pueden-cambiar">2. Los valores externos pueden cambiar</h2>
+<p>Hasta ahora hemos visto que una variable local puede ocultar una externa. Pero ¿qué sucede si la función no tiene una variable local con ese nombre?</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>precio <span class="ot">&lt;-</span> <span class="dv">50</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>calcular_total <span class="ot">&lt;-</span> <span class="cf">function</span>(cantidad) {</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  cantidad <span class="sc">*</span> precio</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a><span class="fu">calcular_total</span>(<span class="dv">3</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 150</code></pre>
+</div>
+</div>
+<p>El resultado es <code>150</code>. Ahora modificamos <code>precio</code> en el entorno global:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>precio <span class="ot">&lt;-</span> <span class="dv">80</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="fu">calcular_total</span>(<span class="dv">3</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 240</code></pre>
+</div>
+</div>
+<p>El resultado es <code>240</code>.</p>
+<p>Esto es importante: la función no guarda una copia inmutable del valor <code>50</code>. Conserva una relación con el entorno en el que fue definida. Cuando se evalúa la función, R busca el nombre <code>precio</code> en esa cadena de entornos y encuentra el valor que está asociado al nombre en ese momento.</p>
+<p>Por eso, modificar una variable externa puede cambiar el resultado de una función sin que sea necesario modificar su definición.</p>
+</section>
+<section id="una-función-llamada-desde-otra-función" class="level2">
+<h2 class="anchored" data-anchor-id="una-función-llamada-desde-otra-función">3. Una función llamada desde otra función</h2>
+<p>Este es uno de los experimentos más importantes del capítulo. Observa cuidadosamente las dos funciones:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>umbral <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>reporte <span class="ot">&lt;-</span> <span class="cf">function</span>(ventas) {</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  ventas <span class="sc">&gt;=</span> umbral</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>evaluar_empresa <span class="ot">&lt;-</span> <span class="cf">function</span>(ventas) {</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>  umbral <span class="ot">&lt;-</span> <span class="dv">2000</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">reporte</span>(ventas)</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a><span class="fu">evaluar_empresa</span>(<span class="dv">1500</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p>El resultado es <code>TRUE</code>.</p>
+<p>Tal vez esperabas <code>FALSE</code>, porque dentro de <code>evaluar_empresa()</code> existe un <code>umbral</code> local de <code>2000</code>. Sin embargo, el resultado es correcto: <code>reporte()</code> utiliza el <code>umbral</code> del entorno en el que fue definida, que en este caso es el entorno global y vale <code>1000</code>.</p>
+<p>La variable local de <code>evaluar_empresa()</code> no forma parte de la cadena de búsqueda de nombres de <code>reporte()</code>.</p>
+<p>Podemos comprobarlo cambiando el valor global:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>umbral <span class="ot">&lt;-</span> <span class="dv">2000</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="fu">evaluar_empresa</span>(<span class="dv">1500</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
+</div>
+<p>Ahora el resultado es <code>FALSE</code>.</p>
+<p>La función <code>reporte()</code> sigue siendo exactamente la misma. Lo que cambió fue el valor de <code>umbral</code> en el entorno donde <code>reporte()</code> busca ese nombre.</p>
+<section id="qué-ruta-sigue-r" class="level3">
+<h3 class="anchored" data-anchor-id="qué-ruta-sigue-r">¿Qué ruta sigue R?</h3>
+<p>Conviene distinguir dos entornos:</p>
+<ul>
+<li><strong>Entorno de ejecución:</strong> se crea cuando se llama a una función. Allí se encuentran sus argumentos y las variables locales creadas durante esa llamada.</li>
+<li><strong>Entorno de definición o entorno envolvente:</strong> es el entorno en el que se creó la función. Si un nombre no se encuentra en el entorno de ejecución, la búsqueda continúa desde este entorno y por sus entornos padres.</li>
+</ul>
+<p>Por tanto, cuando <code>evaluar_empresa()</code> llama a <code>reporte()</code>, R no busca las variables de <code>reporte()</code> en el entorno local de <code>evaluar_empresa()</code> simplemente porque esa función la haya llamado.</p>
+<p>Una forma útil de recordar la regla es:</p>
+<blockquote class="blockquote">
+<p>Una función busca los nombres siguiendo el entorno en el que fue definida, no siguiendo el lugar desde el que fue llamada.</p>
+</blockquote>
+<p>Esta es la idea central del alcance léxico.</p>
+</section>
+<section id="cómo-podemos-observar-el-entorno-de-definición" class="level3">
+<h3 class="anchored" data-anchor-id="cómo-podemos-observar-el-entorno-de-definición">¿Cómo podemos observar el entorno de definición?</h3>
+<p>R ofrece la función <code>environment()</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">environment</span>(reporte)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;environment: R_GlobalEnv&gt;</code></pre>
+</div>
+</div>
+<p>En este ejemplo, el resultado identifica el entorno global (<code>R_GlobalEnv</code>). Podemos compararlo con:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">globalenv</span>()</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;environment: R_GlobalEnv&gt;</code></pre>
+</div>
+</div>
+<p>Ambas expresiones se refieren al entorno global.</p>
+<p>También podemos inspeccionar el entorno padre del entorno global:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">parent.env</span>(<span class="fu">globalenv</span>())</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;environment: package:stats&gt;
+attr(,"name")
+[1] "package:stats"
+attr(,"path")
+[1] "/opt/R/4.6.1/lib/R/library/stats"</code></pre>
+</div>
+</div>
+<p>Y observar la ruta de búsqueda asociada a la sesión:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">search</span>()</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] ".GlobalEnv"        "package:stats"     "package:graphics" 
+[4] "package:grDevices" "package:utils"     "package:datasets" 
+[7] "package:methods"   "Autoloads"         "package:base"     </code></pre>
+</div>
+</div>
+<p><code>search()</code> muestra los entornos y paquetes adjuntos a la ruta de búsqueda de la sesión. No debe confundirse con la cadena de entornos de definición de una función: son conceptos relacionados con la búsqueda de nombres, pero no son exactamente lo mismo.</p>
+</section>
+</section>
+<section id="qué-pasa-si-una-variable-tiene-el-mismo-nombre-que-una-función" class="level2">
+<h2 class="anchored" data-anchor-id="qué-pasa-si-una-variable-tiene-el-mismo-nombre-que-una-función">4. ¿Qué pasa si una variable tiene el mismo nombre que una función?</h2>
+<p>En R, los nombres pueden utilizarse para distintos tipos de objetos. Hagamos una prueba:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>mean <span class="ot">&lt;-</span> <span class="dv">100</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>mean</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 100</code></pre>
+</div>
+</div>
+<p>El resultado es <code>100</code>. Ahora escribimos:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(<span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>))</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 20</code></pre>
+</div>
+</div>
+<p>R ejecuta la función <code>mean()</code> y devuelve <code>20</code>, aunque hayamos creado una variable llamada <code>mean</code>.</p>
+<p>¿Por qué?</p>
+<p>Cuando R encuentra un nombre en posición de llamada a función, busca un objeto que pueda utilizar como función. Si encuentra un objeto que no es una función, puede continuar la búsqueda en los entornos superiores hasta encontrar una función con ese nombre.</p>
+<p>Podemos retirar nuestra variable para dejar limpia la sesión:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rm</span>(mean)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>No necesitamos estudiar todos los detalles de esta regla ahora. Lo importante es advertir que la búsqueda de nombres en R tiene algunos comportamientos específicos según el contexto en que se utiliza el nombre.</p>
+</section>
+<section id="una-aplicación-evaluar-objetivos-de-ventas" class="level2">
+<h2 class="anchored" data-anchor-id="una-aplicación-evaluar-objetivos-de-ventas">5. Una aplicación: evaluar objetivos de ventas</h2>
+<p>Volvamos a nuestro ejemplo de Business Analytics. Podemos definir una función que indique si una empresa alcanzó su objetivo:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>objetivo_ventas <span class="ot">&lt;-</span> <span class="dv">10000</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>evaluar_objetivo <span class="ot">&lt;-</span> <span class="cf">function</span>(ventas) {</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (ventas <span class="sc">&gt;=</span> objetivo_ventas) {</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Objetivo alcanzado"</span></span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Objetivo no alcanzado"</span></span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb40-10"><a href="#cb40-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-11"><a href="#cb40-11" aria-hidden="true" tabindex="-1"></a><span class="fu">evaluar_objetivo</span>(<span class="dv">8500</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Objetivo no alcanzado"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">evaluar_objetivo</span>(<span class="dv">12000</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Objetivo alcanzado"</code></pre>
+</div>
+</div>
+<p>La función utiliza <code>objetivo_ventas</code>, aunque no lo recibe como argumento. Ahora cambiamos el objetivo:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>objetivo_ventas <span class="ot">&lt;-</span> <span class="dv">15000</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a><span class="fu">evaluar_objetivo</span>(<span class="dv">12000</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Objetivo no alcanzado"</code></pre>
+</div>
+</div>
+<p>El resultado refleja el nuevo objetivo.</p>
+<p>Esto puede ser útil cuando queremos que varias funciones consulten una configuración común. Sin embargo, también implica una responsabilidad: si una función depende de variables externas, sus resultados pueden cambiar cuando esas variables cambian.</p>
+<p>En un análisis reproducible, debemos saber de dónde provienen los valores que utiliza cada función. Cuando un valor es esencial para el cálculo, muchas veces es más claro y seguro pasarlo como argumento:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>evaluar_objetivo <span class="ot">&lt;-</span> <span class="cf">function</span>(ventas, objetivo) {</span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (ventas <span class="sc">&gt;=</span> objetivo) {</span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Objetivo alcanzado"</span></span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Objetivo no alcanzado"</span></span>
+<span id="cb46-6"><a href="#cb46-6" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb46-7"><a href="#cb46-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb46-8"><a href="#cb46-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb46-9"><a href="#cb46-9" aria-hidden="true" tabindex="-1"></a><span class="fu">evaluar_objetivo</span>(<span class="dv">12000</span>, <span class="dv">10000</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Objetivo alcanzado"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="fu">evaluar_objetivo</span>(<span class="dv">12000</span>, <span class="dv">15000</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Objetivo no alcanzado"</code></pre>
+</div>
+</div>
+<p>Ahora la dependencia queda explícita: quien llama a la función debe proporcionar tanto las ventas como el objetivo.</p>
+<p>No significa que las variables externas sean siempre incorrectas. Significa que debemos elegir conscientemente entre utilizar una dependencia externa o convertirla en un argumento.</p>
+</section>
+<section id="el-puente-con-racket" class="level2">
+<h2 class="anchored" data-anchor-id="el-puente-con-racket">6. El puente con Racket</h2>
+<p>Si has trabajado con Racket, esta idea te resultará familiar. Consideremos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode racket code-with-copy"><code class="sourceCode racket"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="op">(</span><span class="ex">define</span><span class="fu"> umbral </span><span class="dv">1000</span><span class="op">)</span></span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a><span class="op">(</span><span class="ex">define</span><span class="fu"> </span><span class="op">(</span>reporte ventas<span class="op">)</span></span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>  <span class="op">(&gt;=</span> ventas umbral<span class="op">))</span></span>
+<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb50-6"><a href="#cb50-6" aria-hidden="true" tabindex="-1"></a><span class="op">(</span><span class="ex">define</span><span class="fu"> </span><span class="op">(</span>evaluar-empresa ventas<span class="op">)</span></span>
+<span id="cb50-7"><a href="#cb50-7" aria-hidden="true" tabindex="-1"></a>  <span class="op">(</span><span class="kw">let</span> <span class="op">([</span>umbral <span class="dv">2000</span><span class="op">])</span></span>
+<span id="cb50-8"><a href="#cb50-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">(</span>reporte ventas<span class="op">)))</span></span>
+<span id="cb50-9"><a href="#cb50-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb50-10"><a href="#cb50-10" aria-hidden="true" tabindex="-1"></a><span class="op">(</span>evaluar-empresa <span class="dv">1500</span><span class="op">)</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>El resultado es <code>#t</code>.</p>
+<p>Aunque <code>evaluar-empresa</code> crea un <code>umbral</code> local con valor <code>2000</code>, <code>reporte</code> utiliza el <code>umbral</code> del entorno donde fue definida: el entorno global, con valor <code>1000</code>.</p>
+<p>R y Racket comparten aquí el principio del alcance léxico: la resolución de nombres depende del contexto léxico de definición, no simplemente de la secuencia de llamadas.</p>
+<p>También en Racket podemos hacer explícita la dependencia pasando el valor como argumento:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode racket code-with-copy"><code class="sourceCode racket"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="op">(</span><span class="ex">define</span><span class="fu"> </span><span class="op">(</span>reporte ventas umbral<span class="op">)</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>  <span class="op">(&gt;=</span> ventas umbral<span class="op">))</span></span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a><span class="op">(</span><span class="ex">define</span><span class="fu"> </span><span class="op">(</span>evaluar-empresa ventas<span class="op">)</span></span>
+<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a>  <span class="op">(</span><span class="kw">let</span> <span class="op">([</span>umbral <span class="dv">2000</span><span class="op">])</span></span>
+<span id="cb51-6"><a href="#cb51-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">(</span>reporte ventas umbral<span class="op">)))</span></span>
+<span id="cb51-7"><a href="#cb51-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-8"><a href="#cb51-8" aria-hidden="true" tabindex="-1"></a><span class="op">(</span>evaluar-empresa <span class="dv">1500</span><span class="op">)</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Ahora <code>reporte</code> recibe el umbral local de manera explícita y devuelve <code>#f</code>.</p>
+<p>La comparación con Racket es útil porque permite reconocer que no estamos ante una particularidad aislada de R: es una idea fundamental de los lenguajes con alcance léxico.</p>
+</section>
+<section id="una-advertencia-el-entorno-de-definición-no-siempre-es-el-global" class="level2">
+<h2 class="anchored" data-anchor-id="una-advertencia-el-entorno-de-definición-no-siempre-es-el-global">7. Una advertencia: el entorno de definición no siempre es el global</h2>
+<p>En los ejemplos anteriores, las funciones se definieron en el entorno global. Por eso la búsqueda terminaba encontrando allí las variables.</p>
+<p>Pero una función también puede definirse dentro de otra función. En ese caso, su entorno de definición puede ser un entorno local que continúa existiendo después de que la función externa termina. Esta idea será central cuando estudiemos <em>closures</em>.</p>
+<p>Por ahora basta con observar este ejemplo:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>crear_reporte <span class="ot">&lt;-</span> <span class="cf">function</span>() {</span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>  umbral <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">function</span>(ventas) {</span>
+<span id="cb52-5"><a href="#cb52-5" aria-hidden="true" tabindex="-1"></a>    ventas <span class="sc">&gt;=</span> umbral</span>
+<span id="cb52-6"><a href="#cb52-6" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb52-7"><a href="#cb52-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb52-8"><a href="#cb52-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-9"><a href="#cb52-9" aria-hidden="true" tabindex="-1"></a>reporte_local <span class="ot">&lt;-</span> <span class="fu">crear_reporte</span>()</span>
+<span id="cb52-10"><a href="#cb52-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-11"><a href="#cb52-11" aria-hidden="true" tabindex="-1"></a><span class="fu">reporte_local</span>(<span class="dv">1200</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="fu">reporte_local</span>(<span class="dv">800</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
+</div>
+<p>Los resultados son <code>TRUE</code> y <code>FALSE</code>.</p>
+<p>La función devuelta por <code>crear_reporte()</code> puede seguir encontrando <code>umbral</code>, aunque la llamada a <code>crear_reporte()</code> ya haya terminado. Esto ocurre porque la función conserva su entorno de definición.</p>
+<p>No necesitamos resolver todavía todos los detalles. En el capítulo dedicado a las <em>closures</em> volveremos sobre este fenómeno.</p>
+</section>
+<section id="ejercicios" class="level2">
+<h2 class="anchored" data-anchor-id="ejercicios">8. Ejercicios</h2>
+<p>Antes de ejecutar cada bloque, intenta predecir el resultado. Después ejecuta el código y explica por qué obtuviste esa salida.</p>
+<section id="ejercicio-1.-buscar-una-variable-externa" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-1.-buscar-una-variable-externa">Ejercicio 1. Buscar una variable externa</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>precio <span class="ot">&lt;-</span> <span class="dv">20</span></span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a>calcular <span class="ot">&lt;-</span> <span class="cf">function</span>(cantidad) {</span>
+<span id="cb56-4"><a href="#cb56-4" aria-hidden="true" tabindex="-1"></a>  cantidad <span class="sc">*</span> precio</span>
+<span id="cb56-5"><a href="#cb56-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb56-6"><a href="#cb56-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb56-7"><a href="#cb56-7" aria-hidden="true" tabindex="-1"></a><span class="fu">calcular</span>(<span class="dv">5</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 100</code></pre>
+</div>
+</div>
+<p><strong>Pregunta:</strong> ¿Dónde encuentra R el valor de <code>precio</code>?</p>
+</section>
+<section id="ejercicio-2.-una-variable-local-oculta-a-otra-externa" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-2.-una-variable-local-oculta-a-otra-externa">Ejercicio 2. Una variable local oculta a otra externa</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a>descuento <span class="ot">&lt;-</span> <span class="dv">10</span></span>
+<span id="cb58-2"><a href="#cb58-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb58-3"><a href="#cb58-3" aria-hidden="true" tabindex="-1"></a>calcular_precio <span class="ot">&lt;-</span> <span class="cf">function</span>(precio) {</span>
+<span id="cb58-4"><a href="#cb58-4" aria-hidden="true" tabindex="-1"></a>  descuento <span class="ot">&lt;-</span> <span class="dv">20</span></span>
+<span id="cb58-5"><a href="#cb58-5" aria-hidden="true" tabindex="-1"></a>  precio <span class="sc">-</span> descuento</span>
+<span id="cb58-6"><a href="#cb58-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb58-7"><a href="#cb58-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb58-8"><a href="#cb58-8" aria-hidden="true" tabindex="-1"></a><span class="fu">calcular_precio</span>(<span class="dv">100</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 80</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>descuento</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 10</code></pre>
+</div>
+</div>
+<p><strong>Preguntas:</strong></p>
+<ul>
+<li>¿Qué valor de <code>descuento</code> utiliza la función?</li>
+<li>¿Por qué el valor de <code>descuento</code> fuera de la función no cambia?</li>
+</ul>
+</section>
+<section id="ejercicio-3.-modificar-una-variable-global" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-3.-modificar-una-variable-global">Ejercicio 3. Modificar una variable global</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>objetivo <span class="ot">&lt;-</span> <span class="dv">5000</span></span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a>supera_objetivo <span class="ot">&lt;-</span> <span class="cf">function</span>(ventas) {</span>
+<span id="cb62-4"><a href="#cb62-4" aria-hidden="true" tabindex="-1"></a>  ventas <span class="sc">&gt;</span> objetivo</span>
+<span id="cb62-5"><a href="#cb62-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb62-6"><a href="#cb62-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb62-7"><a href="#cb62-7" aria-hidden="true" tabindex="-1"></a><span class="fu">supera_objetivo</span>(<span class="dv">6000</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>objetivo <span class="ot">&lt;-</span> <span class="dv">7000</span></span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a><span class="fu">supera_objetivo</span>(<span class="dv">6000</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
+</div>
+<p><strong>Preguntas:</strong></p>
+<ul>
+<li>¿Por qué cambia el resultado si no modificamos la función?</li>
+<li>¿La variable <code>objetivo</code> que cambia es local o global?</li>
+</ul>
+</section>
+<section id="ejercicio-4.-observar-el-entorno-de-definición" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-4.-observar-el-entorno-de-definición">Ejercicio 4. Observar el entorno de definición</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a>umbral <span class="ot">&lt;-</span> <span class="dv">100</span></span>
+<span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb66-3"><a href="#cb66-3" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb66-4"><a href="#cb66-4" aria-hidden="true" tabindex="-1"></a>  x <span class="sc">&gt;</span> umbral</span>
+<span id="cb66-5"><a href="#cb66-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb66-6"><a href="#cb66-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb66-7"><a href="#cb66-7" aria-hidden="true" tabindex="-1"></a><span class="fu">f</span>(<span class="dv">120</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="fu">environment</span>(f)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;environment: R_GlobalEnv&gt;</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a>umbral <span class="ot">&lt;-</span> <span class="dv">150</span></span>
+<span id="cb70-2"><a href="#cb70-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb70-3"><a href="#cb70-3" aria-hidden="true" tabindex="-1"></a><span class="fu">f</span>(<span class="dv">120</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="fu">environment</span>(f)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;environment: R_GlobalEnv&gt;</code></pre>
+</div>
+</div>
+<p><strong>Preguntas:</strong></p>
+<ul>
+<li>¿Qué información proporciona <code>environment(f)</code>?</li>
+<li>¿Por qué cambia el resultado de <code>f(120)</code> aunque <code>environment(f)</code> siga mostrando el mismo entorno?</li>
+</ul>
+</section>
+<section id="ejercicio-5.-una-función-llama-a-otra" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-5.-una-función-llama-a-otra">Ejercicio 5. Una función llama a otra</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a>limite <span class="ot">&lt;-</span> <span class="dv">100</span></span>
+<span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb74-3"><a href="#cb74-3" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb74-4"><a href="#cb74-4" aria-hidden="true" tabindex="-1"></a>  x <span class="sc">&gt;</span> limite</span>
+<span id="cb74-5"><a href="#cb74-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb74-6"><a href="#cb74-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb74-7"><a href="#cb74-7" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb74-8"><a href="#cb74-8" aria-hidden="true" tabindex="-1"></a>  limite <span class="ot">&lt;-</span> <span class="dv">200</span></span>
+<span id="cb74-9"><a href="#cb74-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">g</span>(x)</span>
+<span id="cb74-10"><a href="#cb74-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb74-11"><a href="#cb74-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb74-12"><a href="#cb74-12" aria-hidden="true" tabindex="-1"></a><span class="fu">f</span>(<span class="dv">150</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p><strong>Preguntas:</strong></p>
+<ul>
+<li>¿Por qué el resultado es <code>TRUE</code>?</li>
+<li>¿<code>g()</code> utiliza el <code>limite</code> local de <code>f()</code>? Explica tu respuesta.</li>
+</ul>
+</section>
+</section>
+<section id="respuestas-corregidas-de-los-ejercicios" class="level2">
+<h2 class="anchored" data-anchor-id="respuestas-corregidas-de-los-ejercicios">9. Respuestas corregidas de los ejercicios</h2>
+<p>Esta sección contiene las respuestas razonadas. Si estás utilizando el capítulo para estudiar, intenta resolver primero los ejercicios y consulta esta sección después.</p>
+</section>
+<section id="respuesta-1" class="level2">
+<h2 class="anchored" data-anchor-id="respuesta-1">Respuesta 1</h2>
+<p>El resultado es <code>100</code>.</p>
+<p>R busca <code>precio</code> primero en el entorno de ejecución de <code>calcular()</code>. Allí no encuentra una variable llamada <code>precio</code>, por lo que continúa la búsqueda en el entorno de definición de la función. Como <code>calcular()</code> fue definida en el entorno global, encuentra allí <code>precio &lt;- 20</code>.</p>
+<p>El entorno de ejecución de una función y su entorno de definición son dos entornos distintos. La búsqueda comienza en el primero y continúa por la cadena que parte del segundo.</p>
+</section>
+<section id="respuesta-2" class="level2">
+<h2 class="anchored" data-anchor-id="respuesta-2">Respuesta 2</h2>
+<p>Los resultados son <code>80</code> y <code>10</code>.</p>
+<p>Dentro de <code>calcular_precio()</code>, R encuentra <code>descuento &lt;- 20</code> en el entorno de ejecución de esa llamada. Por eso calcula <code>100 - 20</code>, que da <code>80</code>.</p>
+<p>La expresión <code>descuento</code> escrita fuera de la función se evalúa en el entorno global, donde el valor sigue siendo <code>10</code>. La asignación local no modifica la variable global.</p>
+</section>
+<section id="respuesta-3" class="level2">
+<h2 class="anchored" data-anchor-id="respuesta-3">Respuesta 3</h2>
+<p>Los resultados son <code>TRUE</code> y <code>FALSE</code>.</p>
+<p>La función <code>supera_objetivo()</code> fue definida en el entorno global. No tiene una variable local llamada <code>objetivo</code>, por lo que busca ese nombre en el entorno global.</p>
+<p>Primero encuentra <code>objetivo &lt;- 5000</code>: como <code>6000 &gt; 5000</code>, devuelve <code>TRUE</code>. Después cambiamos la variable global a <code>7000</code>. La siguiente llamada encuentra ese nuevo valor y devuelve <code>FALSE</code>, porque <code>6000</code> no es mayor que <code>7000</code>.</p>
+<p>No cambió una variable local, sino la variable global. La función no se modificó; cambió el valor externo que consulta.</p>
+</section>
+<section id="respuesta-4" class="level2">
+<h2 class="anchored" data-anchor-id="respuesta-4">Respuesta 4</h2>
+<p><code>environment(f)</code> devuelve el entorno en el que fue definida la función <code>f</code>. En este caso, muestra <code>R_GlobalEnv</code>, porque <code>f</code> fue creada en el entorno global.</p>
+<p>La primera llamada devuelve <code>TRUE</code>, ya que <code>120 &gt; 100</code>. Después cambiamos <code>umbral</code> a <code>150</code>, y la segunda llamada devuelve <code>FALSE</code>, porque <code>120</code> no es mayor que <code>150</code>.</p>
+<p><code>environment(f)</code> sigue mostrando el mismo entorno porque la función no fue redefinida ni trasladada a otro entorno. Lo que cambió fue el valor asociado al nombre <code>umbral</code> dentro de ese entorno.</p>
+<p>Conviene añadir esta distinción: <code>environment(f)</code> informa dónde busca la función sus nombres externos; no muestra los valores de todas las variables ni el entorno de ejecución de una llamada particular.</p>
+</section>
+<section id="respuesta-5" class="level2">
+<h2 class="anchored" data-anchor-id="respuesta-5">Respuesta 5</h2>
+<p>El resultado es <code>TRUE</code>.</p>
+<p>La función <code>g()</code> fue definida en el entorno global. Cuando <code>f()</code> la llama, se crea un entorno de ejecución para <code>f()</code> en el que existe <code>limite &lt;- 200</code>. Sin embargo, ese entorno local no forma parte de la cadena de búsqueda léxica de <code>g()</code>.</p>
+<p><code>g()</code> busca <code>limite</code> en su propio entorno de ejecución y después en el entorno donde fue definida. Como fue definida en el entorno global, encuentra <code>limite &lt;- 100</code>. Por eso evalúa <code>150 &gt; 100</code> y devuelve <code>TRUE</code>.</p>
+<p>La precisión importante es que <code>g()</code> no busca primero en el entorno local de <code>f()</code>. Busca siguiendo su propia cadena de entornos, que en este ejemplo conduce al entorno global.</p>
+</section>
+<section id="lo-que-aprendimos" class="level1">
+<h1>10. Lo que aprendimos</h1>
+<p>En este capítulo aprendimos que:</p>
+<ol type="1">
+<li>Una función puede utilizar variables que no recibió como argumentos.</li>
+<li>R busca los nombres siguiendo una cadena de entornos.</li>
+<li>Una variable local puede ocultar una variable externa sin modificarla.</li>
+<li>Cambiar una variable externa puede cambiar el resultado de una función.</li>
+<li>Una función llamada desde otra no utiliza automáticamente las variables locales de la función que la llamó.</li>
+<li><code>environment()</code> permite inspeccionar el entorno en el que fue definida una función.</li>
+<li>R y Racket comparten el principio del alcance léxico.</li>
+</ol>
+<p>La idea más importante es que <strong>el lugar desde donde se llama una función no determina por sí solo dónde busca sus variables</strong>. Para comprender esa búsqueda necesitamos conocer el entorno en el que fue definida.</p>
+<p>En el siguiente capítulo estudiaremos los <em>environments</em> de R con mayor detalle. Dejaremos de verlos solamente como lugares donde se buscan nombres y comenzaremos a examinarlos como estructuras que almacenan asociaciones entre nombres y objetos. Ese paso nos permitirá comprender mejor cómo funcionan las <em>closures</em> y cómo podemos construir funciones que conservan información.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiado");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiado");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>De los fundamentos del lenguaje a la construcción de herramientas para Business Analytics., David Villafuerte MD, MBA.</p>
+</div>   
+    <div class="nav-footer-center">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/jaimedavidvillafuerte/">
+      <i class="bi bi-linkedin" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jaidafuerte2">
+      <i class="bi bi-github" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://x.com/jvillafuertemd">
+      <i class="bi bi-twitter" role="img">
+</i> 
+    </a>
+  </li>  
+</ul>
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

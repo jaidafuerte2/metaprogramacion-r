@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es" xml:lang="es"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.27">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>3. Los environments: la estructura detrás del alcance – Programación y metaprogramación en R</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../favicon.ico" rel="icon">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-9efd1a19f0673d5f394fb4b19d557e1c.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No se han encontrado resultados",
+    "search-matching-documents-text": "documentos encontrados",
+    "search-copy-link-title": "Copiar el enlace en la búsqueda",
+    "search-hide-matches-text": "Ocultar resultados adicionales",
+    "search-more-match-text": "resultado adicional en este documento",
+    "search-more-matches-text": "resultados adicionales en este documento",
+    "search-clear-button-title": "Borrar",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancelar",
+    "search-submit-button-title": "Enviar",
+    "search-label": "Buscar"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Programación y metaprogramación en R</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Buscar"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Navegación de palanca" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Inicio</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/jaimedavidvillafuerte/"> <i class="bi bi-linkedin" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jaidafuerte2"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://x.com/jvillafuertemd"> <i class="bi bi-twitter" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../analysis/c01.html">PARTE I — ENTENDER CÓMO R EJECUTA CÓDIGO</a></li><li class="breadcrumb-item"><a href="../analysis/c03.html">3. Los environments: la estructura detrás del alcance</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Programación y metaprogramación en R - De los fundamentos del lenguaje a la construcción de herramientas para Business Analytics.</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">PARTE I — ENTENDER CÓMO R EJECUTA CÓDIGO</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c01.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1. Las funciones son objetos</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c02.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2. ¿Dónde encuentra R una variable?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c03.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">3. Los environments: la estructura detrás del alcance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c04.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4. Closures: las funciones tienen memoria</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c05.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">5. Function factories: programas que fabrican funciones</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">PARTE II — CONSTRUIR Y MANIPULAR EXPRESIONES</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c06.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">6. El código también es un objeto</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c07.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">7. <code>quote()</code>: capturar código sin ejecutarlo</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c08.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">8. eval(): volver a convertir código en acción</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c09.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">9. Construir llamadas y nombres</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c10.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">10. Manipular código</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">En esta página</h2>
+   
+  <ul>
+  <li><a href="#el-problema-dónde-guarda-r-los-valores" id="toc-el-problema-dónde-guarda-r-los-valores" class="nav-link active" data-scroll-target="#el-problema-dónde-guarda-r-los-valores">El problema: ¿dónde guarda R los valores?</a></li>
+  <li><a href="#qué-es-un-environment" id="toc-qué-es-un-environment" class="nav-link" data-scroll-target="#qué-es-un-environment">Qué es un environment</a>
+  <ul class="collapse">
+  <li><a href="#experimento-1.-crear-un-environment" id="toc-experimento-1.-crear-un-environment" class="nav-link" data-scroll-target="#experimento-1.-crear-un-environment">Experimento 1. Crear un environment</a></li>
+  <li><a href="#experimento-2.-dos-environments-nombres-iguales" id="toc-experimento-2.-dos-environments-nombres-iguales" class="nav-link" data-scroll-target="#experimento-2.-dos-environments-nombres-iguales">Experimento 2. Dos environments, nombres iguales</a></li>
+  </ul></li>
+  <li><a href="#los-environments-tienen-padres" id="toc-los-environments-tienen-padres" class="nav-link" data-scroll-target="#los-environments-tienen-padres">Los environments tienen padres</a>
+  <ul class="collapse">
+  <li><a href="#experimento-3.-crear-un-environment-hijo" id="toc-experimento-3.-crear-un-environment-hijo" class="nav-link" data-scroll-target="#experimento-3.-crear-un-environment-hijo">Experimento 3. Crear un environment hijo</a></li>
+  <li><a href="#experimento-4.-buscar-un-binding-en-el-environment-padre" id="toc-experimento-4.-buscar-un-binding-en-el-environment-padre" class="nav-link" data-scroll-target="#experimento-4.-buscar-un-binding-en-el-environment-padre">Experimento 4. Buscar un binding en el environment padre</a>
+  <ul class="collapse">
+  <li><a href="#qué-hace-trycatch" id="toc-qué-hace-trycatch" class="nav-link" data-scroll-target="#qué-hace-trycatch">¿Qué hace <code>tryCatch()</code>?</a></li>
+  </ul></li>
+  <li><a href="#experimento-5.-dos-bindings-con-el-mismo-nombre" id="toc-experimento-5.-dos-bindings-con-el-mismo-nombre" class="nav-link" data-scroll-target="#experimento-5.-dos-bindings-con-el-mismo-nombre">Experimento 5. Dos bindings con el mismo nombre</a></li>
+  </ul></li>
+  <li><a href="#el-árbol-genealógico-de-los-environments" id="toc-el-árbol-genealógico-de-los-environments" class="nav-link" data-scroll-target="#el-árbol-genealógico-de-los-environments">El árbol genealógico de los environments</a>
+  <ul class="collapse">
+  <li><a href="#recorrer-la-cadena-de-environments" id="toc-recorrer-la-cadena-de-environments" class="nav-link" data-scroll-target="#recorrer-la-cadena-de-environments">Recorrer la cadena de environments</a></li>
+  <li><a href="#el-environment-base-y-el-environment-vacío" id="toc-el-environment-base-y-el-environment-vacío" class="nav-link" data-scroll-target="#el-environment-base-y-el-environment-vacío">El environment base y el environment vacío</a></li>
+  <li><a href="#crear-environments-con-distintos-padres" id="toc-crear-environments-con-distintos-padres" class="nav-link" data-scroll-target="#crear-environments-con-distintos-padres">Crear environments con distintos padres</a></li>
+  </ul></li>
+  <li><a href="#los-environments-y-las-funciones" id="toc-los-environments-y-las-funciones" class="nav-link" data-scroll-target="#los-environments-y-las-funciones">Los environments y las funciones</a>
+  <ul class="collapse">
+  <li><a href="#inspeccionar-el-environment-de-una-llamada" id="toc-inspeccionar-el-environment-de-una-llamada" class="nav-link" data-scroll-target="#inspeccionar-el-environment-de-una-llamada">Inspeccionar el environment de una llamada</a></li>
+  </ul></li>
+  <li><a href="#una-conexión-conceptual-con-racket" id="toc-una-conexión-conceptual-con-racket" class="nav-link" data-scroll-target="#una-conexión-conceptual-con-racket">Una conexión conceptual con Racket</a></li>
+  <li><a href="#aplicación-a-business-analytics-parámetros-y-escenarios" id="toc-aplicación-a-business-analytics-parámetros-y-escenarios" class="nav-link" data-scroll-target="#aplicación-a-business-analytics-parámetros-y-escenarios">Aplicación a Business Analytics: parámetros y escenarios</a></li>
+  <li><a href="#ejercicios" id="toc-ejercicios" class="nav-link" data-scroll-target="#ejercicios">Ejercicios</a>
+  <ul class="collapse">
+  <li><a href="#ejercicio-1.-crear-un-environment" id="toc-ejercicio-1.-crear-un-environment" class="nav-link" data-scroll-target="#ejercicio-1.-crear-un-environment">Ejercicio 1. Crear un environment</a></li>
+  <li><a href="#ejercicio-2.-modificar-un-binding" id="toc-ejercicio-2.-modificar-un-binding" class="nav-link" data-scroll-target="#ejercicio-2.-modificar-un-binding">Ejercicio 2. Modificar un binding</a></li>
+  <li><a href="#ejercicio-3.-crear-un-parent-environment" id="toc-ejercicio-3.-crear-un-parent-environment" class="nav-link" data-scroll-target="#ejercicio-3.-crear-un-parent-environment">Ejercicio 3. Crear un parent environment</a></li>
+  <li><a href="#ejercicio-4.-dos-valores-con-el-mismo-nombre" id="toc-ejercicio-4.-dos-valores-con-el-mismo-nombre" class="nav-link" data-scroll-target="#ejercicio-4.-dos-valores-con-el-mismo-nombre">Ejercicio 4. Dos valores con el mismo nombre</a></li>
+  <li><a href="#ejercicio-5.-el-environment-de-una-función" id="toc-ejercicio-5.-el-environment-de-una-función" class="nav-link" data-scroll-target="#ejercicio-5.-el-environment-de-una-función">Ejercicio 5. El environment de una función</a></li>
+  </ul></li>
+  <li><a href="#cierre-los-environments-como-estructura-del-lenguaje" id="toc-cierre-los-environments-como-estructura-del-lenguaje" class="nav-link" data-scroll-target="#cierre-los-environments-como-estructura-del-lenguaje">Cierre: los environments como estructura del lenguaje</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../analysis/c01.html">PARTE I — ENTENDER CÓMO R EJECUTA CÓDIGO</a></li><li class="breadcrumb-item"><a href="../analysis/c03.html">3. Los environments: la estructura detrás del alcance</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">3. Los environments: la estructura detrás del alcance</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="el-problema-dónde-guarda-r-los-valores" class="level1">
+<h1>El problema: ¿dónde guarda R los valores?</h1>
+<p>En los capítulos anteriores vimos que las funciones son objetos y que R utiliza el <em>lexical scoping</em> para encontrar los nombres que necesita. Ahora vamos a estudiar la estructura que hace posible ese mecanismo: los <strong>environments</strong>.</p>
+<p>La pregunta central de este capítulo es:</p>
+<blockquote class="blockquote">
+<p>¿Qué es un environment y por qué R lo necesita?</p>
+</blockquote>
+<p>Empecemos con algo sencillo. Creamos algunas variables:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>ventas <span class="ot">&lt;-</span> <span class="dv">1200</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>costos <span class="ot">&lt;-</span> <span class="dv">850</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>meta_ventas <span class="ot">&lt;-</span> <span class="dv">1500</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>margen_esperado <span class="ot">&lt;-</span> <span class="fl">0.25</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Podemos consultar los nombres disponibles en el entorno donde estamos trabajando:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>()</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "costos"          "margen_esperado" "meta_ventas"     "ventas"         </code></pre>
+</div>
+</div>
+<p>Y recuperar un valor por su nombre:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"ventas"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1200</code></pre>
+</div>
+</div>
+<p>En una sesión interactiva, <code>ls()</code> muestra los nombres que existen en el environment actual. La lista concreta depende de los objetos que hayamos creado previamente; por eso no debemos esperar que todas las sesiones produzcan exactamente la misma salida.</p>
+<p>Ya conocemos estas operaciones. La pregunta que nos interesa ahora es otra: <strong>¿qué estructura organiza esos nombres y sus valores?</strong></p>
+</section>
+<section id="qué-es-un-environment" class="level1">
+<h1>Qué es un environment</h1>
+<p>Un <em>environment</em> es una estructura que asocia nombres con valores. Cada asociación entre un nombre y un valor se denomina <em>binding</em>.</p>
+<p>Podemos imaginarlo como un espacio que contiene asociaciones de este tipo:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Nombre</th>
+<th style="text-align: right;">Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>ventas</code></td>
+<td style="text-align: right;">1200</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>costos</code></td>
+<td style="text-align: right;">850</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>meta_ventas</code></td>
+<td style="text-align: right;">1500</td>
+</tr>
+</tbody>
+</table>
+<p>Esta tabla es solamente una representación conceptual. Un environment no es un <code>data.frame</code> ni una lista. Tiene propiedades y reglas propias, entre ellas una referencia a otro environment: su <strong>parent environment</strong> o entorno padre.</p>
+<section id="experimento-1.-crear-un-environment" class="level2">
+<h2 class="anchored" data-anchor-id="experimento-1.-crear-un-environment">Experimento 1. Crear un environment</h2>
+<p>Vamos a crear uno manualmente:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>parametros <span class="ot">&lt;-</span> <span class="fu">new.env</span>()</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>parametros<span class="sc">$</span>ventas <span class="ot">&lt;-</span> <span class="dv">1200</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>parametros<span class="sc">$</span>costos <span class="ot">&lt;-</span> <span class="dv">850</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>parametros<span class="sc">$</span>meta_ventas <span class="ot">&lt;-</span> <span class="dv">1500</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>La función <code>new.env()</code> crea un environment. Después utilizamos <code>$</code> para añadir bindings.</p>
+<p>Podemos listar los nombres que contiene:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>(parametros)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "costos"      "meta_ventas" "ventas"     </code></pre>
+</div>
+</div>
+<p>Y consultar un valor:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>parametros<span class="sc">$</span>ventas</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1200</code></pre>
+</div>
+</div>
+<p>También podemos utilizar <code>get()</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"ventas"</span>, <span class="at">envir =</span> parametros)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1200</code></pre>
+</div>
+</div>
+<p>Las dos últimas expresiones recuperan el mismo valor. Sin embargo, su sintaxis nos muestra dos maneras distintas de acceder a un binding:</p>
+<ul>
+<li>Con <code>$</code>, escribimos directamente el nombre después del environment.</li>
+<li>Con <code>get()</code>, proporcionamos el nombre como una cadena de caracteres y el environment como un objeto.</li>
+</ul>
+<p>Por eso escribimos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"ventas"</span>, <span class="at">envir =</span> parametros)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>"ventas"</code> es el nombre que queremos buscar; <code>parametros</code> es el environment donde comenzaremos la búsqueda.</p>
+<p>Esta diferencia será útil cuando el nombre que queremos consultar esté guardado en otra variable:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>nombre <span class="ot">&lt;-</span> <span class="st">"ventas"</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(nombre, <span class="at">envir =</span> parametros)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1200</code></pre>
+</div>
+</div>
+<p>En este caso, <code>get()</code> busca el binding cuyo nombre está contenido en <code>nombre</code>.</p>
+<p>Los bindings también pueden modificarse:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>parametros<span class="sc">$</span>ventas <span class="ot">&lt;-</span> <span class="dv">1350</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>parametros<span class="sc">$</span>ventas</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1350</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"ventas"</span>, <span class="at">envir =</span> parametros)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1350</code></pre>
+</div>
+</div>
+<p>El nombre sigue siendo <code>ventas</code>, pero ahora está asociado con otro valor.</p>
+</section>
+<section id="experimento-2.-dos-environments-nombres-iguales" class="level2">
+<h2 class="anchored" data-anchor-id="experimento-2.-dos-environments-nombres-iguales">Experimento 2. Dos environments, nombres iguales</h2>
+<p>Un environment permite organizar bindings sin mezclarlos con los de otro environment.</p>
+<p>Creamos dos:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>analisis_enero <span class="ot">&lt;-</span> <span class="fu">new.env</span>()</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>analisis_febrero <span class="ot">&lt;-</span> <span class="fu">new.env</span>()</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>analisis_enero<span class="sc">$</span>ventas <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>analisis_febrero<span class="sc">$</span>ventas <span class="ot">&lt;-</span> <span class="dv">1400</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Consultamos los valores:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>analisis_enero<span class="sc">$</span>ventas</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1000</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>analisis_febrero<span class="sc">$</span>ventas</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1400</code></pre>
+</div>
+</div>
+<p>Aunque ambos environments contienen un binding llamado <code>ventas</code>, sus valores son independientes.</p>
+<p>También podemos observar sus contenidos:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>(analisis_enero)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "ventas"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>(analisis_febrero)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "ventas"</code></pre>
+</div>
+</div>
+<p>Añadamos ahora <code>costos</code> solamente al análisis de enero:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>analisis_enero<span class="sc">$</span>costos <span class="ot">&lt;-</span> <span class="dv">700</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>(analisis_enero)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "costos" "ventas"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>(analisis_febrero)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "ventas"</code></pre>
+</div>
+</div>
+<p>El binding <code>costos</code> aparece en enero, pero no en febrero. Los dos environments mantienen sus propios conjuntos de bindings.</p>
+</section>
+</section>
+<section id="los-environments-tienen-padres" class="level1">
+<h1>Los environments tienen padres</h1>
+<p>Hasta aquí hemos creado environments independientes. Pero cada environment tiene también una referencia a un environment padre.</p>
+<p>Esta relación es importante porque R puede buscar un nombre primero en un environment y, si no lo encuentra, continuar la búsqueda en su padre.</p>
+<section id="experimento-3.-crear-un-environment-hijo" class="level2">
+<h2 class="anchored" data-anchor-id="experimento-3.-crear-un-environment-hijo">Experimento 3. Crear un environment hijo</h2>
+<p>Construyamos una estructura sencilla:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>empresa <span class="ot">&lt;-</span> <span class="fu">new.env</span>()</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>empresa<span class="sc">$</span>moneda <span class="ot">&lt;-</span> <span class="st">"USD"</span></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>empresa<span class="sc">$</span>pais <span class="ot">&lt;-</span> <span class="st">"Ecuador"</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>sucursal <span class="ot">&lt;-</span> <span class="fu">new.env</span>(<span class="at">parent =</span> empresa)</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>sucursal<span class="sc">$</span>ventas <span class="ot">&lt;-</span> <span class="dv">900</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Hemos creado <code>empresa</code> y luego <code>sucursal</code>, especificando que el padre de <code>sucursal</code> sea <code>empresa</code>.</p>
+<p>Podemos comprobarlo:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(<span class="fu">parent.env</span>(sucursal), empresa)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p>La expresión devuelve <code>TRUE</code> cuando el padre de <code>sucursal</code> es efectivamente <code>empresa</code>.</p>
+<p>Ahora observemos los nombres de cada environment:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>(sucursal)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "ventas"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>(<span class="fu">parent.env</span>(sucursal))</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "moneda" "pais"  </code></pre>
+</div>
+</div>
+<p><code>ls(sucursal)</code> muestra los bindings propios de <code>sucursal</code>: en este caso, <code>ventas</code>.</p>
+<p><code>ls(parent.env(sucursal))</code> muestra los bindings propios del padre, <code>empresa</code>: <code>moneda</code> y <code>pais</code>.</p>
+<p>Es importante recordar que <code>ls()</code> no recorre automáticamente la cadena de padres. Muestra los nombres del environment que recibe.</p>
+</section>
+<section id="experimento-4.-buscar-un-binding-en-el-environment-padre" class="level2">
+<h2 class="anchored" data-anchor-id="experimento-4.-buscar-un-binding-en-el-environment-padre">Experimento 4. Buscar un binding en el environment padre</h2>
+<p>Probemos:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"moneda"</span>, <span class="at">envir =</span> sucursal)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "USD"</code></pre>
+</div>
+</div>
+<p>Aunque <code>moneda</code> no existe directamente en <code>sucursal</code>, R puede encontrarla en <code>empresa</code>.</p>
+<p>Esto ocurre porque <code>get()</code> utiliza por defecto <code>inherits = TRUE</code>. En otras palabras, si no encuentra el binding en el environment indicado, continúa buscando en los environments padres.</p>
+<p>Podemos desactivar ese comportamiento:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"moneda"</span>, <span class="at">envir =</span> sucursal, <span class="at">inherits =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Esta expresión produce un error porque <code>moneda</code> no existe directamente en <code>sucursal</code>. Al utilizar <code>inherits = FALSE</code>, le indicamos a R que no continúe la búsqueda en los environments padres.</p>
+<p>Para observar el mensaje sin detener la ejecución del resto del documento, podemos capturar el error:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tryCatch</span>(</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">get</span>(<span class="st">"moneda"</span>, <span class="at">envir =</span> sucursal, <span class="at">inherits =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">error =</span> <span class="cf">function</span>(e) <span class="fu">conditionMessage</span>(e)</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "object 'moneda' not found"</code></pre>
+</div>
+</div>
+<p>El resultado observado en nuestra ejecución fue:</p>
+<pre class="text"><code>[1] "object 'moneda' not found"</code></pre>
+<section id="qué-hace-trycatch" class="level3">
+<h3 class="anchored" data-anchor-id="qué-hace-trycatch">¿Qué hace <code>tryCatch()</code>?</h3>
+<p><code>tryCatch()</code> permite ejecutar una expresión y definir qué hacer si se produce un error.</p>
+<p>En nuestro ejemplo, la primera expresión es:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"moneda"</span>, <span class="at">envir =</span> sucursal, <span class="at">inherits =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>El argumento <code>error</code> recibe una función que actuará como manejador si se produce un error:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>error <span class="ot">=</span> <span class="cf">function</span>(e) <span class="fu">conditionMessage</span>(e)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Esta función anónima tiene un argumento, <code>e</code>, que recibe el objeto de condición correspondiente al error. <code>conditionMessage(e)</code> extrae el mensaje descriptivo de esa condición.</p>
+<p>Las llaves son opcionales cuando el cuerpo de una función contiene una sola expresión. Por eso estas dos formas son equivalentes:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="cf">function</span>(e) <span class="fu">conditionMessage</span>(e)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="cf">function</span>(e) {</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">conditionMessage</span>(e)</span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Si necesitamos ejecutar varias expresiones, utilizamos llaves:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="cf">function</span>(e) {</span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="st">"Se produjo un error"</span>)</span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">class</span>(e))</span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">conditionMessage</span>(e)</span>
+<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Esta sintaxis no es exclusiva del manejo de errores. Es una función anónima ordinaria, igual que las que podemos pasar a <code>lapply()</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>valores <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">200</span>, <span class="dv">300</span>)</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a><span class="fu">lapply</span>(valores, <span class="cf">function</span>(x) x <span class="sc">*</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La idea importante es que <code>tryCatch()</code> recibe una función como argumento y la ejecuta cuando se produce la condición indicada.</p>
+</section>
+</section>
+<section id="experimento-5.-dos-bindings-con-el-mismo-nombre" class="level2">
+<h2 class="anchored" data-anchor-id="experimento-5.-dos-bindings-con-el-mismo-nombre">Experimento 5. Dos bindings con el mismo nombre</h2>
+<p>Ahora añadamos <code>region</code> a ambos environments:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>empresa<span class="sc">$</span>region <span class="ot">&lt;-</span> <span class="st">"Pichincha"</span></span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>sucursal<span class="sc">$</span>region <span class="ot">&lt;-</span> <span class="st">"Azuay"</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Consultemos el valor desde cada uno:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"region"</span>, <span class="at">envir =</span> sucursal)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Azuay"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"region"</span>, <span class="at">envir =</span> empresa)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Pichincha"</code></pre>
+</div>
+</div>
+<p>Obtenemos valores diferentes porque cada environment tiene su propio binding llamado <code>region</code>.</p>
+<p>Cuando buscamos desde <code>sucursal</code>, R encuentra primero el binding local y no necesita continuar hacia el padre. Este comportamiento se conoce como <em>masking</em>: un binding de un environment más cercano oculta otro binding con el mismo nombre en un environment padre durante la búsqueda.</p>
+</section>
+</section>
+<section id="el-árbol-genealógico-de-los-environments" class="level1">
+<h1>El árbol genealógico de los environments</h1>
+<p>Podemos consultar el environment actual mediante:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="fu">environment</span>()</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;environment: R_GlobalEnv&gt;</code></pre>
+</div>
+</div>
+<p>Y el environment global mediante:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="fu">globalenv</span>()</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;environment: R_GlobalEnv&gt;</code></pre>
+</div>
+</div>
+<p>El environment global es el espacio donde normalmente creamos objetos durante una sesión interactiva. Sin embargo, no es el padre de todos los environments ni el último de la cadena.</p>
+<p>Para conocer el padre de un environment utilizamos:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb61"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="fu">parent.env</span>(<span class="fu">globalenv</span>())</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;environment: package:stats&gt;
+attr(,"name")
+[1] "package:stats"
+attr(,"path")
+[1] "/opt/R/4.6.2/lib/R/library/stats"</code></pre>
+</div>
+</div>
+<p>En el entorno de ejecución utilizado para estos experimentos, el resultado fue un environment llamado <code>jupyter:irkernel</code>. Al consultar sus nombres, aparecieron <code>edit</code>, <code>getPass</code>, <code>print.vignette</code> y <code>View</code>.</p>
+<p>Esto es importante: la cadena exacta puede variar según la sesión, los paquetes adjuntos y el entorno desde el que se ejecuta R. En nuestro caso, estamos trabajando mediante un kernel de R en Jupyter.</p>
+<section id="recorrer-la-cadena-de-environments" class="level2">
+<h2 class="anchored" data-anchor-id="recorrer-la-cadena-de-environments">Recorrer la cadena de environments</h2>
+<p>En lugar de consultar los padres uno por uno, podemos recorrer la cadena completa:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb63"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a>actual <span class="ot">&lt;-</span> <span class="fu">globalenv</span>()</span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a><span class="cf">repeat</span> {</span>
+<span id="cb63-4"><a href="#cb63-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">environmentName</span>(actual))</span>
+<span id="cb63-5"><a href="#cb63-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb63-6"><a href="#cb63-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">identical</span>(actual, <span class="fu">emptyenv</span>())) {</span>
+<span id="cb63-7"><a href="#cb63-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">break</span></span>
+<span id="cb63-8"><a href="#cb63-8" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb63-9"><a href="#cb63-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb63-10"><a href="#cb63-10" aria-hidden="true" tabindex="-1"></a>  actual <span class="ot">&lt;-</span> <span class="fu">parent.env</span>(actual)</span>
+<span id="cb63-11"><a href="#cb63-11" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "R_GlobalEnv"
+[1] "package:stats"
+[1] "package:graphics"
+[1] "package:grDevices"
+[1] "package:utils"
+[1] "package:datasets"
+[1] "package:methods"
+[1] "Autoloads"
+[1] "base"
+[1] "R_EmptyEnv"</code></pre>
+</div>
+</div>
+<p>En nuestra sesión de Jupyter, obtuvimos:</p>
+<pre class="text"><code>[1] "R_GlobalEnv"
+[1] "jupyter:irkernel"
+[1] "package:stats"
+[1] "package:graphics"
+[1] "package:grDevices"
+[1] "package:utils"
+[1] "package:datasets"
+[1] "package:methods"
+[1] "Autoloads"
+[1] "base"
+[1] "R_EmptyEnv"</code></pre>
+<p>Este resultado permite observar explícitamente la cadena de parentesco de nuestra sesión.</p>
+<p>La relación puede representarse de manera simplificada así:</p>
+<pre class="text"><code>R_GlobalEnv
+    |
+    v
+jupyter:irkernel
+    |
+    v
+package:stats
+    |
+    v
+package:graphics
+    |
+    v
+package:grDevices
+    |
+    v
+package:utils
+    |
+    v
+package:datasets
+    |
+    v
+package:methods
+    |
+    v
+Autoloads
+    |
+    v
+base
+    |
+    v
+R_EmptyEnv</code></pre>
+<p>La flecha apunta desde un environment hacia su padre. No debemos interpretar este esquema como una lista de objetos contenidos unos dentro de otros: representa una cadena de referencias entre environments.</p>
+</section>
+<section id="el-environment-base-y-el-environment-vacío" class="level2">
+<h2 class="anchored" data-anchor-id="el-environment-base-y-el-environment-vacío">El environment base y el environment vacío</h2>
+<p>Podemos consultar el environment base:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="fu">baseenv</span>()</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;environment: base&gt;</code></pre>
+</div>
+</div>
+<p>Y su padre:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="fu">parent.env</span>(<span class="fu">baseenv</span>())</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;environment: R_EmptyEnv&gt;</code></pre>
+</div>
+</div>
+<p>En nuestra sesión, el padre de <code>baseenv()</code> es <code>emptyenv()</code>.</p>
+<p>El environment vacío se obtiene mediante:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb71"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a><span class="fu">emptyenv</span>()</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;environment: R_EmptyEnv&gt;</code></pre>
+</div>
+</div>
+<p>No contiene bindings y no tiene un environment padre. Por eso esta expresión produce un error:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb73"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="fu">parent.env</span>(<span class="fu">emptyenv</span>())</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Podemos capturar el mensaje:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tryCatch</span>(</span>
+<span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">parent.env</span>(<span class="fu">emptyenv</span>()),</span>
+<span id="cb74-3"><a href="#cb74-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">error =</span> <span class="cf">function</span>(e) <span class="fu">conditionMessage</span>(e)</span>
+<span id="cb74-4"><a href="#cb74-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "the empty environment has no parent"</code></pre>
+</div>
+</div>
+<p>En nuestra ejecución obtuvimos:</p>
+<pre class="text"><code>[1] "the empty environment has no parent"</code></pre>
+<p>Por tanto, <code>emptyenv()</code> es el punto terminal de la cadena de environments.</p>
+<p>La cadena observada en Jupyter no tiene que coincidir exactamente con la de una sesión convencional de R. Lo importante es comprender cómo recorrerla y cómo interpretar la relación entre cada environment y su padre.</p>
+</section>
+<section id="crear-environments-con-distintos-padres" class="level2">
+<h2 class="anchored" data-anchor-id="crear-environments-con-distintos-padres">Crear environments con distintos padres</h2>
+<p><code>new.env()</code> permite especificar el padre. Si no lo indicamos, utiliza <code>parent.frame()</code> como padre predeterminado.</p>
+<p>Podemos escribir:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb77"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a>nuevo <span class="ot">&lt;-</span> <span class="fu">new.env</span>()</span>
+<span id="cb77-2"><a href="#cb77-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb77-3"><a href="#cb77-3" aria-hidden="true" tabindex="-1"></a>nuevo_global <span class="ot">&lt;-</span> <span class="fu">new.env</span>(<span class="at">parent =</span> <span class="fu">globalenv</span>())</span>
+<span id="cb77-4"><a href="#cb77-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb77-5"><a href="#cb77-5" aria-hidden="true" tabindex="-1"></a>aislado <span class="ot">&lt;-</span> <span class="fu">new.env</span>(<span class="at">parent =</span> <span class="fu">emptyenv</span>())</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Estos tres environments no tienen la misma cadena de búsqueda. El argumento <code>parent</code> nos permite decidir explícitamente hacia dónde podrá continuar la búsqueda de nombres.</p>
+</section>
+</section>
+<section id="los-environments-y-las-funciones" class="level1">
+<h1>Los environments y las funciones</h1>
+<p>Ahora relacionemos los environments con las funciones que estudiamos en los capítulos anteriores.</p>
+<p>Creamos una función:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb78"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a>calcular_margen <span class="ot">&lt;-</span> <span class="cf">function</span>(ventas, costos) {</span>
+<span id="cb78-2"><a href="#cb78-2" aria-hidden="true" tabindex="-1"></a>  (ventas <span class="sc">-</span> costos) <span class="sc">/</span> ventas</span>
+<span id="cb78-3"><a href="#cb78-3" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Podemos consultar el environment asociado a la función:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb79"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="fu">environment</span>(calcular_margen)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;environment: R_GlobalEnv&gt;</code></pre>
+</div>
+</div>
+<p>En nuestra ejecución, la función fue definida en el environment global. Por eso:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb81"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a>entorno_definicion <span class="ot">&lt;-</span> <span class="fu">environment</span>()</span>
+<span id="cb81-2"><a href="#cb81-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb81-3"><a href="#cb81-3" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(</span>
+<span id="cb81-4"><a href="#cb81-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">environment</span>(calcular_margen),</span>
+<span id="cb81-5"><a href="#cb81-5" aria-hidden="true" tabindex="-1"></a>  entorno_definicion</span>
+<span id="cb81-6"><a href="#cb81-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p>devolvió <code>TRUE</code>.</p>
+<p>Aquí debemos distinguir dos conceptos:</p>
+<ul>
+<li><code>environment(calcular_margen)</code> devuelve el <strong>enclosing environment</strong> de la función: el environment donde fue definida.</li>
+<li><code>environment()</code> dentro de una llamada a una función devuelve el environment de esa ejecución, es decir, el espacio donde se encuentran sus argumentos y variables locales.</li>
+</ul>
+<p>Veamos el segundo caso.</p>
+<section id="inspeccionar-el-environment-de-una-llamada" class="level2">
+<h2 class="anchored" data-anchor-id="inspeccionar-el-environment-de-una-llamada">Inspeccionar el environment de una llamada</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb83"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a>inspeccionar_llamada <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb83-2"><a href="#cb83-2" aria-hidden="true" tabindex="-1"></a>  y <span class="ot">&lt;-</span> x <span class="sc">*</span> <span class="dv">2</span></span>
+<span id="cb83-3"><a href="#cb83-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">environment</span>()</span>
+<span id="cb83-4"><a href="#cb83-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Ejecutemos la función:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb84"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb84-1"><a href="#cb84-1" aria-hidden="true" tabindex="-1"></a>mi_entorno <span class="ot">&lt;-</span> <span class="fu">inspeccionar_llamada</span>(<span class="dv">5</span>)</span>
+<span id="cb84-2"><a href="#cb84-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb84-3"><a href="#cb84-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>(mi_entorno)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "x" "y"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb86"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"x"</span>, <span class="at">envir =</span> mi_entorno)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 5</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb88"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb88-1"><a href="#cb88-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"y"</span>, <span class="at">envir =</span> mi_entorno)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 10</code></pre>
+</div>
+</div>
+<p>En nuestra ejecución, <code>ls(mi_entorno)</code> mostró <code>x</code> e <code>y</code>; sus valores fueron <code>5</code> y <code>10</code>, respectivamente.</p>
+<p>Esto nos permite observar el environment de una llamada concreta: contiene los bindings correspondientes al argumento <code>x</code> y a la variable local <code>y</code>.</p>
+<p>Hagamos dos llamadas:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb90"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb90-1"><a href="#cb90-1" aria-hidden="true" tabindex="-1"></a>entorno_1 <span class="ot">&lt;-</span> <span class="fu">inspeccionar_llamada</span>(<span class="dv">5</span>)</span>
+<span id="cb90-2"><a href="#cb90-2" aria-hidden="true" tabindex="-1"></a>entorno_2 <span class="ot">&lt;-</span> <span class="fu">inspeccionar_llamada</span>(<span class="dv">10</span>)</span>
+<span id="cb90-3"><a href="#cb90-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb90-4"><a href="#cb90-4" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(entorno_1, entorno_2)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
+</div>
+<p>El resultado fue <code>FALSE</code>. Cada llamada genera un environment de ejecución distinto.</p>
+<p>Por último, recordemos que el environment donde se definió la función es otro:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb92"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb92-1"><a href="#cb92-1" aria-hidden="true" tabindex="-1"></a><span class="fu">environment</span>(inspeccionar_llamada)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>En nuestro experimento, ese environment fue el global.</p>
+<p>Esta distinción será importante más adelante, cuando estudiemos las closures. Por ahora basta con reconocer que una función tiene un environment asociado a su definición y que cada llamada crea un environment para su ejecución.</p>
+</section>
+</section>
+<section id="una-conexión-conceptual-con-racket" class="level1">
+<h1>Una conexión conceptual con Racket</h1>
+<p>En Racket y otros lenguajes de la familia Lisp también encontramos asociaciones entre nombres y valores, así como reglas para resolver nombres dentro de distintos ámbitos.</p>
+<p>La comparación es útil para pensar en bindings y en la búsqueda de nombres, pero no debemos concluir que los environments de R sean listas de Racket ni que ambas implementaciones sean idénticas.</p>
+<p>En R, cada environment contiene bindings y mantiene una referencia a un environment padre. Esa relación permite que la búsqueda continúe hacia los padres cuando un nombre no está presente en el environment actual.</p>
+<p>También podemos reconocer una analogía limitada entre <code>emptyenv()</code> y el final de una estructura de listas en Racket: ambos pueden servir como punto terminal en una estructura, pero no son objetos equivalentes. <code>emptyenv()</code> es un environment vacío sin padre; <code>()</code> es la lista vacía.</p>
+</section>
+<section id="aplicación-a-business-analytics-parámetros-y-escenarios" class="level1">
+<h1>Aplicación a Business Analytics: parámetros y escenarios</h1>
+<p>Los environments también pueden servir para organizar parámetros de un análisis.</p>
+<p>Imaginemos que queremos comparar dos escenarios empresariales. En lugar de mantener todos los valores como variables independientes, podemos agruparlos en environments.</p>
+<p>Creamos el escenario base:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb93"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb93-1"><a href="#cb93-1" aria-hidden="true" tabindex="-1"></a>escenario_base <span class="ot">&lt;-</span> <span class="fu">new.env</span>(<span class="at">parent =</span> <span class="fu">emptyenv</span>())</span>
+<span id="cb93-2"><a href="#cb93-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb93-3"><a href="#cb93-3" aria-hidden="true" tabindex="-1"></a>escenario_base<span class="sc">$</span>ventas <span class="ot">&lt;-</span> <span class="dv">10000</span></span>
+<span id="cb93-4"><a href="#cb93-4" aria-hidden="true" tabindex="-1"></a>escenario_base<span class="sc">$</span>costos <span class="ot">&lt;-</span> <span class="dv">7200</span></span>
+<span id="cb93-5"><a href="#cb93-5" aria-hidden="true" tabindex="-1"></a>escenario_base<span class="sc">$</span>meta <span class="ot">&lt;-</span> <span class="dv">11000</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Ahora creamos un escenario optimista cuyo padre sea el escenario base:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb94"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb94-1"><a href="#cb94-1" aria-hidden="true" tabindex="-1"></a>escenario_optimista <span class="ot">&lt;-</span> <span class="fu">new.env</span>(</span>
+<span id="cb94-2"><a href="#cb94-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">parent =</span> escenario_base</span>
+<span id="cb94-3"><a href="#cb94-3" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb94-4"><a href="#cb94-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb94-5"><a href="#cb94-5" aria-hidden="true" tabindex="-1"></a>escenario_optimista<span class="sc">$</span>ventas <span class="ot">&lt;-</span> <span class="dv">12500</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Observemos los bindings:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb95"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb95-1"><a href="#cb95-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>(escenario_base)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "costos" "meta"   "ventas"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb97"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb97-1"><a href="#cb97-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>(escenario_optimista)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "ventas"</code></pre>
+</div>
+</div>
+<p>El escenario optimista contiene directamente <code>ventas</code>. Sin embargo, también puede encontrar <code>costos</code> en su environment padre:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb99"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb99-1"><a href="#cb99-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"costos"</span>, <span class="at">envir =</span> escenario_optimista)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 7200</code></pre>
+</div>
+</div>
+<p>Esto permite que el escenario optimista reutilice los parámetros que no necesita modificar y sobrescriba únicamente aquellos que cambian.</p>
+<p>Podemos crear una función que calcule el margen de un escenario:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb101"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb101-1"><a href="#cb101-1" aria-hidden="true" tabindex="-1"></a>calcular_margen_escenario <span class="ot">&lt;-</span> <span class="cf">function</span>(escenario) {</span>
+<span id="cb101-2"><a href="#cb101-2" aria-hidden="true" tabindex="-1"></a>  ventas <span class="ot">&lt;-</span> <span class="fu">get</span>(<span class="st">"ventas"</span>, <span class="at">envir =</span> escenario)</span>
+<span id="cb101-3"><a href="#cb101-3" aria-hidden="true" tabindex="-1"></a>  costos <span class="ot">&lt;-</span> <span class="fu">get</span>(<span class="st">"costos"</span>, <span class="at">envir =</span> escenario)</span>
+<span id="cb101-4"><a href="#cb101-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb101-5"><a href="#cb101-5" aria-hidden="true" tabindex="-1"></a>  (ventas <span class="sc">-</span> costos) <span class="sc">/</span> ventas</span>
+<span id="cb101-6"><a href="#cb101-6" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Comparemos ambos escenarios:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb102"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb102-1"><a href="#cb102-1" aria-hidden="true" tabindex="-1"></a><span class="fu">calcular_margen_escenario</span>(escenario_base)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.28</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb104"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb104-1"><a href="#cb104-1" aria-hidden="true" tabindex="-1"></a><span class="fu">calcular_margen_escenario</span>(escenario_optimista)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.424</code></pre>
+</div>
+</div>
+<p>Con los valores utilizados, los resultados fueron:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Escenario</th>
+<th style="text-align: right;">Ventas</th>
+<th style="text-align: right;">Costos</th>
+<th style="text-align: right;">Margen</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Base</td>
+<td style="text-align: right;">10.000</td>
+<td style="text-align: right;">7.200</td>
+<td style="text-align: right;">0,28</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Optimista</td>
+<td style="text-align: right;">12.500</td>
+<td style="text-align: right;">7.200</td>
+<td style="text-align: right;">0,424</td>
+</tr>
+</tbody>
+</table>
+<p>El escenario optimista hereda los costos del escenario base y utiliza su propio valor de ventas.</p>
+<p>Este ejemplo ilustra una posibilidad de organización de parámetros. No significa que los environments deban reemplazar a los <code>data.frame</code> o a las tablas de datos. Son estructuras distintas y sirven para propósitos diferentes.</p>
+</section>
+<section id="ejercicios" class="level1">
+<h1>Ejercicios</h1>
+<p>Los siguientes ejercicios permiten practicar la creación, consulta y modificación de environments. Primero se presenta cada consigna y, a continuación, una solución comentada.</p>
+<section id="ejercicio-1.-crear-un-environment" class="level2">
+<h2 class="anchored" data-anchor-id="ejercicio-1.-crear-un-environment">Ejercicio 1. Crear un environment</h2>
+<p>Crea un environment llamado <code>tienda</code>.</p>
+<p>Guarda en él:</p>
+<ul>
+<li><code>ventas = 2000</code></li>
+<li><code>costos = 1300</code></li>
+<li><code>ciudad = "Quito"</code></li>
+</ul>
+<p>Después, utiliza <code>ls()</code> para observar sus nombres. Consulta <code>ventas</code> mediante <code>$</code> y <code>ciudad</code> mediante <code>get()</code>.</p>
+<p><strong>Solución:</strong></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb106"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb106-1"><a href="#cb106-1" aria-hidden="true" tabindex="-1"></a>mi_tienda <span class="ot">&lt;-</span> <span class="fu">new.env</span>()</span>
+<span id="cb106-2"><a href="#cb106-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb106-3"><a href="#cb106-3" aria-hidden="true" tabindex="-1"></a>mi_tienda<span class="sc">$</span>ventas <span class="ot">&lt;-</span> <span class="dv">2000</span></span>
+<span id="cb106-4"><a href="#cb106-4" aria-hidden="true" tabindex="-1"></a>mi_tienda<span class="sc">$</span>costos <span class="ot">&lt;-</span> <span class="dv">1300</span></span>
+<span id="cb106-5"><a href="#cb106-5" aria-hidden="true" tabindex="-1"></a>mi_tienda<span class="sc">$</span>ciudad <span class="ot">&lt;-</span> <span class="st">"Quito"</span></span>
+<span id="cb106-6"><a href="#cb106-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb106-7"><a href="#cb106-7" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>(mi_tienda)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "ciudad" "costos" "ventas"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb108"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb108-1"><a href="#cb108-1" aria-hidden="true" tabindex="-1"></a>mi_tienda<span class="sc">$</span>ventas</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 2000</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb110"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb110-1"><a href="#cb110-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"ciudad"</span>, <span class="at">envir =</span> mi_tienda)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Quito"</code></pre>
+</div>
+</div>
+<p>En la resolución se utilizó el nombre <code>mi_tienda</code> en lugar de <code>tienda</code>. Esto no cambia el funcionamiento: lo importante es que el objeto creado sea un environment y contenga los tres bindings solicitados.</p>
+</section>
+<section id="ejercicio-2.-modificar-un-binding" class="level2">
+<h2 class="anchored" data-anchor-id="ejercicio-2.-modificar-un-binding">Ejercicio 2. Modificar un binding</h2>
+<p>Utiliza el environment del ejercicio anterior.</p>
+<p>Cambia <code>ventas</code> a <code>2500</code> y consulta nuevamente su valor. ¿Qué ocurrió con el binding?</p>
+<p><strong>Solución:</strong></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb112"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb112-1"><a href="#cb112-1" aria-hidden="true" tabindex="-1"></a>mi_tienda<span class="sc">$</span>ventas <span class="ot">&lt;-</span> <span class="dv">2500</span></span>
+<span id="cb112-2"><a href="#cb112-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb112-3"><a href="#cb112-3" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"ventas"</span>, <span class="at">envir =</span> mi_tienda)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 2500</code></pre>
+</div>
+</div>
+<p>El binding <code>ventas</code> sigue existiendo en el mismo environment, pero ahora está asociado al valor <code>2500</code>. No se creó un segundo binding con el mismo nombre.</p>
+</section>
+<section id="ejercicio-3.-crear-un-parent-environment" class="level2">
+<h2 class="anchored" data-anchor-id="ejercicio-3.-crear-un-parent-environment">Ejercicio 3. Crear un parent environment</h2>
+<p>Crea un environment llamado <code>empresa</code> que contenga <code>moneda = "USD"</code>.</p>
+<p>Después crea <code>tienda_sur</code> utilizando <code>empresa</code> como parent. Guarda en <code>tienda_sur</code> un binding llamado <code>ventas</code> con valor <code>800</code>.</p>
+<p>Comprueba:</p>
+<ul>
+<li>Qué nombres aparecen con <code>ls(tienda_sur)</code>.</li>
+<li>Qué devuelve <code>get("moneda", envir = tienda_sur)</code>.</li>
+<li>Qué ocurre si utilizas <code>inherits = FALSE</code>.</li>
+</ul>
+<p><strong>Solución:</strong></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb114"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb114-1"><a href="#cb114-1" aria-hidden="true" tabindex="-1"></a>empresa <span class="ot">&lt;-</span> <span class="fu">new.env</span>()</span>
+<span id="cb114-2"><a href="#cb114-2" aria-hidden="true" tabindex="-1"></a>empresa<span class="sc">$</span>moneda <span class="ot">&lt;-</span> <span class="st">"USD"</span></span>
+<span id="cb114-3"><a href="#cb114-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb114-4"><a href="#cb114-4" aria-hidden="true" tabindex="-1"></a>tienda_sur <span class="ot">&lt;-</span> <span class="fu">new.env</span>(<span class="at">parent =</span> empresa)</span>
+<span id="cb114-5"><a href="#cb114-5" aria-hidden="true" tabindex="-1"></a>tienda_sur<span class="sc">$</span>ventas <span class="ot">&lt;-</span> <span class="dv">800</span></span>
+<span id="cb114-6"><a href="#cb114-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb114-7"><a href="#cb114-7" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>(tienda_sur)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "ventas"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb116"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb116-1"><a href="#cb116-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"moneda"</span>, <span class="at">envir =</span> tienda_sur)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "USD"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb118"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb118-1"><a href="#cb118-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tryCatch</span>(</span>
+<span id="cb118-2"><a href="#cb118-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">get</span>(<span class="st">"moneda"</span>, <span class="at">envir =</span> tienda_sur, <span class="at">inherits =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb118-3"><a href="#cb118-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">error =</span> <span class="cf">function</span>(e) <span class="fu">conditionMessage</span>(e)</span>
+<span id="cb118-4"><a href="#cb118-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "object 'moneda' not found"</code></pre>
+</div>
+</div>
+<p><code>ls(tienda_sur)</code> muestra únicamente <code>ventas</code>, porque <code>moneda</code> pertenece directamente al environment padre, <code>empresa</code>.</p>
+<p>La búsqueda predeterminada de <code>get()</code> encuentra <code>moneda</code> en el padre. En cambio, con <code>inherits = FALSE</code>, la búsqueda se limita a <code>tienda_sur</code> y se produce un error porque allí no existe ese binding.</p>
+</section>
+<section id="ejercicio-4.-dos-valores-con-el-mismo-nombre" class="level2">
+<h2 class="anchored" data-anchor-id="ejercicio-4.-dos-valores-con-el-mismo-nombre">Ejercicio 4. Dos valores con el mismo nombre</h2>
+<p>Añade directamente a <code>tienda_sur</code> un binding <code>moneda = "EUR"</code>.</p>
+<p>Consulta <code>moneda</code> desde ambos environments. ¿Por qué obtienes valores diferentes?</p>
+<p><strong>Solución:</strong></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb120"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb120-1"><a href="#cb120-1" aria-hidden="true" tabindex="-1"></a>tienda_sur<span class="sc">$</span>moneda <span class="ot">&lt;-</span> <span class="st">"EUR"</span></span>
+<span id="cb120-2"><a href="#cb120-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb120-3"><a href="#cb120-3" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"moneda"</span>, <span class="at">envir =</span> empresa)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "USD"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb122"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb122-1"><a href="#cb122-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"moneda"</span>, <span class="at">envir =</span> tienda_sur)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "EUR"</code></pre>
+</div>
+</div>
+<p>Los resultados son <code>"USD"</code> y <code>"EUR"</code>.</p>
+<p>Obtenemos valores diferentes porque existen dos bindings llamados <code>moneda</code>, uno en cada environment. Cuando la búsqueda comienza en <code>tienda_sur</code>, encuentra primero su binding local y no necesita continuar hacia <code>empresa</code>.</p>
+</section>
+<section id="ejercicio-5.-el-environment-de-una-función" class="level2">
+<h2 class="anchored" data-anchor-id="ejercicio-5.-el-environment-de-una-función">Ejercicio 5. El environment de una función</h2>
+<p>Define esta función:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb124"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb124-1"><a href="#cb124-1" aria-hidden="true" tabindex="-1"></a>mi_funcion <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb124-2"><a href="#cb124-2" aria-hidden="true" tabindex="-1"></a>  y <span class="ot">&lt;-</span> x <span class="sc">*</span> <span class="dv">2</span></span>
+<span id="cb124-3"><a href="#cb124-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">environment</span>()</span>
+<span id="cb124-4"><a href="#cb124-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Ejecútala:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb125"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb125-1"><a href="#cb125-1" aria-hidden="true" tabindex="-1"></a>mi_entorno <span class="ot">&lt;-</span> <span class="fu">mi_funcion</span>(<span class="dv">5</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Después utiliza <code>ls()</code>, <code>get("x", ...)</code> y <code>get("y", ...)</code> para inspeccionar el environment devuelto.</p>
+<p><strong>Solución:</strong></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb126"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb126-1"><a href="#cb126-1" aria-hidden="true" tabindex="-1"></a>mi_funcion <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb126-2"><a href="#cb126-2" aria-hidden="true" tabindex="-1"></a>  y <span class="ot">&lt;-</span> x <span class="sc">*</span> <span class="dv">2</span></span>
+<span id="cb126-3"><a href="#cb126-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">environment</span>()</span>
+<span id="cb126-4"><a href="#cb126-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb126-5"><a href="#cb126-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb126-6"><a href="#cb126-6" aria-hidden="true" tabindex="-1"></a>mi_entorno <span class="ot">&lt;-</span> <span class="fu">mi_funcion</span>(<span class="dv">5</span>)</span>
+<span id="cb126-7"><a href="#cb126-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb126-8"><a href="#cb126-8" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>(mi_entorno)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "x" "y"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb128"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb128-1"><a href="#cb128-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"x"</span>, <span class="at">envir =</span> mi_entorno)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 5</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb130"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb130-1"><a href="#cb130-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get</span>(<span class="st">"y"</span>, <span class="at">envir =</span> mi_entorno)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 10</code></pre>
+</div>
+</div>
+<p>En nuestra ejecución, <code>ls(mi_entorno)</code> mostró <code>x</code> e <code>y</code>. Sus valores fueron <code>5</code> y <code>10</code>.</p>
+<p>La función devuelve el environment de esa llamada. Por eso podemos inspeccionar los bindings que estaban disponibles durante su ejecución, incluso después de que la llamada haya terminado.</p>
+</section>
+</section>
+<section id="cierre-los-environments-como-estructura-del-lenguaje" class="level1">
+<h1>Cierre: los environments como estructura del lenguaje</h1>
+<p>En este capítulo descubrimos que un environment no es simplemente un contenedor de variables. Es una estructura que asocia nombres con valores y mantiene una referencia a un environment padre.</p>
+<p>Aprendimos a:</p>
+<ul>
+<li>Crear environments con <code>new.env()</code>.</li>
+<li>Consultar sus bindings con <code>$</code>, <code>ls()</code> y <code>get()</code>.</li>
+<li>Modificar bindings existentes.</li>
+<li>Establecer relaciones de parentesco mediante <code>parent</code>.</li>
+<li>Comprender cómo <code>get()</code> busca nombres en los environments padres y cómo <code>inherits = FALSE</code> limita esa búsqueda.</li>
+<li>Recorrer la cadena de environments hasta llegar a <code>emptyenv()</code>.</li>
+<li>Distinguir el environment donde se define una función del environment creado para una llamada.</li>
+</ul>
+<p>La idea central es que <strong>R no busca los nombres de manera arbitraria: utiliza una estructura organizada de environments y una regla de búsqueda que sigue las relaciones entre ellos</strong>.</p>
+<p>Esto nos deja una pregunta para el siguiente capítulo:</p>
+<blockquote class="blockquote">
+<p>Si una función está asociada al environment donde fue definida, ¿puede conservar esa relación y utilizarla después, incluso cuando la función ya terminó de ejecutarse?</p>
+</blockquote>
+<p>Esa pregunta nos conducirá al estudio de las <strong>closures</strong>.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiado");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiado");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>De los fundamentos del lenguaje a la construcción de herramientas para Business Analytics., David Villafuerte MD, MBA.</p>
+</div>   
+    <div class="nav-footer-center">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/jaimedavidvillafuerte/">
+      <i class="bi bi-linkedin" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jaidafuerte2">
+      <i class="bi bi-github" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://x.com/jvillafuertemd">
+      <i class="bi bi-twitter" role="img">
+</i> 
+    </a>
+  </li>  
+</ul>
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

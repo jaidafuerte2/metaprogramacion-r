@@ -1,0 +1,736 @@
+---
+title: "1. Las funciones son objetos"
+lang: es
+format: html
+editor: visual
+---
+
+## El problema: ¿qué podemos hacer con una función?
+
+Cuando comenzamos a programar, es habitual pensar en una función como una operación a la que entregamos datos y de la que recibimos un resultado.
+
+Por ejemplo, podemos calcular un margen de ganancia restando los costos de las ventas:
+
+```{r}
+ventas <- 150
+costos <- 90
+
+ventas - costos
+```
+
+Podemos reunir esa operación en una función:
+
+```{r}
+calcular_margen <- function(ventas, costos) {
+  ventas - costos
+}
+
+calcular_margen(150, 90)
+```
+
+Hasta aquí, la función parece una herramienta que recibe dos valores y devuelve una resta. Pero podemos hacer algo más interesante: podemos mostrar la función sin ejecutarla, asignarla a otro nombre, inspeccionar sus componentes o entregarla como argumento a otra función.
+
+Esto nos lleva a la pregunta central del capítulo:
+
+**¿Qué es realmente una función en R?**
+
+La idea que vamos a explorar es sencilla: en R, una función también es un objeto. Por eso podemos almacenarla en una variable, inspeccionarla, pasarla como argumento y devolverla como resultado.
+
+## Primer experimento: observar una función
+
+Comencemos con una función pequeña:
+
+```{r}
+f <- function(x) {
+  x + 1
+}
+```
+
+Al escribir `f(5)`, le pedimos a R que ejecute la función con el argumento `5`:
+
+```{r}
+f(5)
+```
+
+El resultado es `6`. Pero ¿qué ocurre si escribimos solamente `f`?
+
+```{r}
+f
+```
+
+R muestra la definición de la función. No la ejecuta. Esto es importante: el nombre `f` permite acceder al objeto función, igual que el nombre de una variable permite acceder a un número o a un vector.
+
+Podemos inspeccionar algunos componentes de ese objeto.
+
+```{r}
+typeof(f)
+class(f)
+formals(f)
+body(f)
+environment(f)
+```
+
+En la ejecución del cuaderno, los resultados principales fueron:
+
+- `typeof(f)` devolvió `"closure"`.
+- `class(f)` devolvió `"function"`.
+- `formals(f)` mostró `$x`.
+- `body(f)` mostró el cuerpo `{ x + 1 }`.
+- `environment(f)` mostró `<environment: R_GlobalEnv>`.
+
+No son cinco maneras de obtener exactamente lo mismo. Cada operación responde una pregunta distinta.
+
+## ¿Qué significan `typeof()` y `class()`?
+
+Es fácil confundir estas dos funciones porque ambas describen aspectos del objeto. Sin embargo, no preguntan lo mismo.
+
+- `typeof()` informa sobre el tipo interno del objeto, es decir, cómo lo representa R en su sistema interno.
+- `class()` informa sobre la clase del objeto, que influye, entre otras cosas, en el comportamiento de funciones genéricas.
+
+En nuestro ejemplo:
+
+```{r}
+typeof(f)
+class(f)
+```
+
+La función tiene tipo interno `"closure"` y clase `"function"`.
+
+Podemos observar la diferencia con un número:
+
+```{r}
+x <- 10
+
+typeof(x)
+class(x)
+```
+
+En este caso, `typeof(x)` devuelve `"double"` y `class(x)` devuelve `"numeric"`. Un número como `10` se representa internamente como un valor de tipo double, aunque su clase sea numeric.
+
+Incluso podemos modificar la clase de un objeto sin cambiar su tipo interno:
+
+```{r}
+x <- 10
+class(x) <- "dinero"
+
+typeof(x)
+class(x)
+```
+
+El tipo interno continúa siendo `"double"`, mientras que la clase pasa a ser `"dinero"`.
+
+Por tanto, usar `class()` no estaba mal si queríamos conocer la clase de un objeto. Lo que debemos evitar es interpretar `class()` y `typeof()` como sinónimos.
+
+La comparación con Python puede ayudar, aunque los sistemas no son idénticos: `type(x)` en Python suele parecerse más a la idea de clase que devuelve `class()` en R. R, además, tiene distintos sistemas de clases, como S3, S4 y R6.
+
+## Los argumentos formales: `formals()`
+
+Una función tiene una lista de argumentos formales. Son los nombres que aparecen en su definición y que recibirán valores cuando llamemos a la función.
+
+Observemos:
+
+```{r}
+g <- function(ventas, costos) {
+  ventas - costos
+}
+
+formals(g)
+```
+
+R muestra:
+
+```text
+$ventas
+
+$costos
+```
+
+La salida puede parecer una lista de nombres, pero el objeto que devuelve `formals()` es, técnicamente, un `pairlist`.
+
+Podemos comprobarlo:
+
+```{r}
+argumentos <- formals(g)
+
+typeof(argumentos)
+class(argumentos)
+length(argumentos)
+names(argumentos)
+```
+
+En este caso, el objeto contiene dos argumentos formales: `ventas` y `costos`.
+
+La palabra *formals* se refiere precisamente a los *formal arguments*, o argumentos formales. Es la misma distinción conceptual que encontramos en los materiales de Simply Scheme: los parámetros formales son los nombres que aparecen en la definición de la función; los argumentos suministrados son los valores que entregamos al llamarla.
+
+Por ejemplo:
+
+```{r}
+calcular_margen(150, 90)
+```
+
+En la definición, `ventas` y `costos` son los parámetros formales. En esta llamada, `150` y `90` son los argumentos suministrados.
+
+### ¿Qué ocurre cuando hay un valor predeterminado?
+
+Consideremos una función que aplica un descuento del diez por ciento si no indicamos otro valor:
+
+```{r}
+descontar <- function(precio, descuento = 0.10) {
+  precio * (1 - descuento)
+}
+
+formals(descontar)
+```
+
+La salida muestra:
+
+```text
+$precio
+
+$descuento
+[1] 0.1
+```
+
+`precio` no tiene un valor predeterminado. En cambio, `descuento` tiene la expresión predeterminada `0.10`.
+
+Podemos inspeccionar los elementos por separado:
+
+```{r}
+argumentos <- formals(descontar)
+
+argumentos[[1]]
+argumentos[[2]]
+
+names(argumentos)
+formals(descontar)$descuento
+```
+
+También podemos convertir el `pairlist` en una lista ordinaria:
+
+```{r}
+as.list(formals(descontar))
+```
+
+El valor predeterminado no tiene por qué ser un número constante. Puede ser una expresión que utilice otro argumento:
+
+```{r}
+f <- function(x, y = x + 10) {
+  y
+}
+
+formals(f)$y
+f(5)
+```
+
+El valor predeterminado de `y` es la expresión `x + 10`. Cuando llamamos a `f(5)` sin proporcionar `y`, R evalúa esa expresión en el contexto de la llamada y el resultado es `15`.
+
+Podemos probar la función de descuentos:
+
+```{r}
+descontar(100)
+descontar(100, 0.20)
+```
+
+Los resultados son `90` y `80`, respectivamente.
+
+## El cuerpo de una función: `body()`
+
+El cuerpo contiene las instrucciones que se ejecutan cuando llamamos a la función.
+
+```{r}
+body(f)
+```
+
+En nuestro ejemplo, R muestra:
+
+```r
+{
+  y
+}
+```
+
+El resultado de `body()` no es simplemente una cadena de caracteres. Es una estructura del lenguaje de R que puede inspeccionarse.
+
+Veamos el cuerpo de una función con una operación:
+
+```{r}
+calcular_margen <- function(ventas, costos) {
+  ventas - costos
+}
+
+cuerpo <- body(calcular_margen)
+
+typeof(cuerpo)
+class(cuerpo)
+is.call(cuerpo)
+```
+
+En la ejecución del cuaderno, los resultados fueron `"language"`, `"call"` y `TRUE`.
+
+Podemos explorar esa estructura:
+
+```{r}
+as.list(cuerpo)
+cuerpo[[2]]
+as.list(cuerpo[[2]])
+```
+
+La última inspección permite observar que la expresión `ventas - costos` está formada por el operador `-` y los nombres `ventas` y `costos`.
+
+Esta distinción merece atención. Una cadena de caracteres y una expresión de código no son lo mismo:
+
+```{r}
+texto <- "ventas - costos"
+codigo <- quote(ventas - costos)
+
+typeof(texto)
+typeof(codigo)
+```
+
+La primera es de tipo `"character"`; la segunda es de tipo `"language"`.
+
+Por ahora basta con reconocer que el cuerpo de una función se conserva como una estructura que R puede inspeccionar. Más adelante estudiaremos con detenimiento cómo representar, construir y evaluar expresiones. No necesitamos adelantar todavía esas herramientas.
+
+## El nombre no forma parte de la función
+
+Una función puede asignarse a más de un nombre. Probemos:
+
+```{r}
+f <- function(x) {
+  x + 1
+}
+
+g <- f
+
+g(10)
+identical(f, g)
+```
+
+`g` permite llamar a la misma función. En esta situación, `identical(f, g)` devuelve `TRUE`.
+
+Ahora cambiemos el objeto asociado al nombre `f`:
+
+```{r}
+f <- function(x) {
+  x * 2
+}
+
+g(10)
+f(10)
+```
+
+Los resultados son `11` y `20`.
+
+¿Por qué? Cuando escribimos `g <- f`, asignamos a `g` la función que en ese momento estaba asociada a `f`. Más tarde, al asignar una función diferente a `f`, no modificamos automáticamente la función que ya estaba asociada a `g`.
+
+Esto permite comprender una idea importante: el nombre es una forma de acceder al objeto, pero no es una parte intrínseca de la definición de la función.
+
+## Las funciones pueden ser argumentos
+
+Hasta ahora hemos llamado directamente a nuestras funciones. Pero también podemos entregar una función como argumento a otra función.
+
+Por ejemplo:
+
+```{r}
+aplicar_operacion <- function(x, operacion) {
+  operacion(x)
+}
+```
+
+Esta función recibe dos argumentos:
+
+- `x`: el valor sobre el que queremos trabajar.
+- `operacion`: otra función que se aplicará a ese valor.
+
+Probemos con funciones que ya existen en R:
+
+```{r}
+aplicar_operacion(10, sqrt)
+aplicar_operacion(10, abs)
+```
+
+También podemos utilizar una función que hayamos definido:
+
+```{r}
+duplicar <- function(x) {
+  x * 2
+}
+
+aplicar_operacion(10, duplicar)
+```
+
+La función `aplicar_operacion()` no necesita saber de antemano qué operación realizará. Recibe esa operación como argumento y la ejecuta.
+
+Esta forma de trabajar es útil porque permite separar dos decisiones: qué datos procesar y qué operación aplicarles.
+
+### Una función para resumir datos
+
+Podemos aplicar la misma idea a un conjunto de ventas:
+
+```{r}
+resumir <- function(datos, funcion_resumen) {
+  funcion_resumen(datos)
+}
+
+ventas <- c(100, 150, 200, 250, 300)
+
+resumir(ventas, mean)
+resumir(ventas, median)
+resumir(ventas, max)
+```
+
+La función `resumir()` puede calcular la media, la mediana o el máximo sin que tengamos que escribir una función distinta para cada resumen. Solo cambiamos la función que entregamos como segundo argumento.
+
+## Funciones anónimas
+
+No siempre necesitamos asignar un nombre a una función. Podemos definirla directamente en el lugar donde la utilizamos.
+
+```{r}
+aplicar_operacion(
+  10,
+  function(x) {
+    x * 3
+  }
+)
+```
+
+La función que multiplica por tres no tiene un nombre asignado. Es una función anónima.
+
+Esto es especialmente útil cuando la operación es breve y solo se necesita en un lugar.
+
+## Una función puede devolver otra función
+
+Hasta ahora hemos visto que una función puede recibir otra función como argumento. También puede devolver una función como resultado.
+
+```{r}
+crear_operacion <- function() {
+  function(x) {
+    x + 1
+  }
+}
+
+nueva_funcion <- crear_operacion()
+
+nueva_funcion
+typeof(nueva_funcion)
+nueva_funcion(10)
+```
+
+La llamada `crear_operacion()` ejecuta la función exterior. El resultado de esa ejecución es otra función, que asignamos al nombre `nueva_funcion`.
+
+Después podemos llamar a esa función con un argumento:
+
+```{r}
+nueva_funcion(10)
+```
+
+El resultado es `11`.
+
+### La conexión con los lambdas de Racket
+
+Si has trabajado con Racket, puedes reconocer la estructura como dos funciones anónimas anidadas, es decir, dos expresiones `lambda`.
+
+La versión conceptual en Racket sería:
+
+```racket
+(define crear-operacion
+  (lambda ()
+    (lambda (x)
+      (+ x 1))))
+
+(define nueva-funcion
+  (crear-operacion))
+
+(nueva-funcion 10)
+```
+
+La correspondencia es directa:
+
+- La función exterior no recibe argumentos.
+- El cuerpo de la función exterior devuelve una función interior.
+- La función interior recibe `x` y devuelve `x + 1`.
+
+En R, las funciones definidas con `function()` son objetos de primera clase. Por eso pueden aparecer como resultados de otras funciones, igual que las expresiones `lambda` en Racket pueden producir valores función.
+
+En nuestro experimento, `typeof(nueva_funcion)` devuelve `"closure"`. No vamos a desarrollar todavía qué significa que una función sea una *closure*. Ese concepto será central cuando estudiemos los entornos y el alcance léxico.
+
+## Aplicación a Business Analytics: calcular márgenes
+
+Veamos cómo se combinan estas ideas en un ejemplo sencillo de análisis de ventas.
+
+Tenemos cuatro observaciones de ventas y costos:
+
+```{r}
+mis_ventas <- c(150, 300, 450, 200)
+mis_costos <- c(90, 180, 270, 120)
+```
+
+Podemos definir una función que calcule los márgenes:
+
+```{r}
+calcular_margen <- function(ventas, costos) {
+  ventas - costos
+}
+
+margenes <- calcular_margen(mis_ventas, mis_costos)
+
+margenes
+```
+
+El resultado es:
+
+```text
+60 120 180 80
+```
+
+Ahora podemos utilizar nuestra función `aplicar_operacion()` para obtener distintos resúmenes:
+
+```{r}
+aplicar_operacion(margenes, mean)
+aplicar_operacion(margenes, median)
+aplicar_operacion(margenes, max)
+```
+
+Los resultados son:
+
+- Media: `110`.
+- Mediana: `100`.
+- Máximo: `180`.
+
+Observa que `aplicar_operacion()` no está limitada a una operación concreta. Podemos reutilizarla con distintas funciones de resumen. Esta flexibilidad es una de las razones por las que resulta útil tratar las funciones como objetos.
+
+En un análisis real, estos resultados serían apenas un primer resumen. Antes de tomar decisiones habría que conocer el contexto de los datos, su calidad, el período observado y otros factores relevantes. El propósito aquí es estudiar la estructura de programación que hace posible reutilizar operaciones.
+
+## Ejercicios
+
+Resuelve los siguientes ejercicios antes de consultar las respuestas del apéndice.
+
+### Ejercicio 1. Inspeccionar una función
+
+Define una función llamada `triplicar()` que reciba un número y devuelva su valor multiplicado por tres.
+
+Después:
+
+1. Llámala con el valor `5`.
+2. Consulta su tipo interno con `typeof()`.
+3. Inspecciona sus argumentos formales con `formals()`.
+4. Inspecciona su cuerpo con `body()`.
+
+### Ejercicio 2. Dos nombres, una función
+
+Define `sumar_dos()` para sumar dos unidades a su argumento. Asigna esa función al nombre `h`.
+
+Después redefine `sumar_dos()` para que multiplique por dos.
+
+1. ¿Qué devuelve `identical(sumar_dos, h)` antes de redefinir `sumar_dos()`?
+2. ¿Qué devuelve `h(10)` después de redefinir `sumar_dos()`?
+3. ¿Qué devuelve `sumar_dos(10)` después de redefinirla?
+
+Explica por qué las dos últimas llamadas no producen el mismo resultado.
+
+### Ejercicio 3. Aplicar distintas funciones
+
+Define una función `aplicar()` que reciba un valor `x` y una función `fun`, y que aplique `fun` a `x`.
+
+Prueba estas llamadas:
+
+```r
+aplicar(5, abs)
+aplicar(9, sqrt)
+```
+
+Después define `sumar_cinco()` y utilízala mediante `aplicar()`.
+
+### Ejercicio 4. Resumir márgenes
+
+Crea los vectores:
+
+```r
+mis_ventas <- c(150, 300, 450, 200)
+mis_costos <- c(90, 180, 270, 120)
+```
+
+Define `margenes()` para calcular la diferencia entre ventas y costos.
+
+Luego define `resumenes()` para obtener **tanto la media como el máximo** de los márgenes. Devuelve ambos resultados de manera que puedan distinguirse.
+
+## Cierre: una función es más que una operación
+
+En este capítulo hemos observado que una función en R es un objeto que podemos inspeccionar y utilizar de distintas maneras. Tiene argumentos formales, un cuerpo y un entorno asociado. Podemos asignarla a distintos nombres, pasarla como argumento, definirla anónimamente y devolverla como resultado de otra función.
+
+La conexión con Racket nos ayuda a reconocer que las funciones son valores y que podemos construir funciones mediante expresiones `lambda` anidadas.
+
+Todavía queda una pregunta importante: cuando una función utiliza un nombre, ¿cómo encuentra R el valor asociado a ese nombre? Y cuando una función se crea dentro de otra, ¿qué ocurre con el entorno en el que fue creada?
+
+Esa será la pregunta del siguiente capítulo:
+
+**¿Cómo encuentra R una variable?**
+
+---
+
+## Apéndice. Soluciones de los ejercicios
+
+### Solución del ejercicio 1
+
+
+```{r}
+triplicar <- function(x) {
+  x * 3
+}
+
+triplicar(5)
+typeof(triplicar)
+formals(triplicar)
+body(triplicar)
+```
+
+Resultados:
+
+```text
+[1] 15
+[1] "closure"
+$x
+
+{
+    x * 3
+}
+```
+
+Interpretación:
+
+- `triplicar(5)` devuelve `15`.
+- `typeof(triplicar)` devuelve `"closure"`, el tipo interno de una función de este tipo.
+- `formals(triplicar)` muestra que la función tiene un argumento formal llamado `x`.
+- `body(triplicar)` muestra la expresión que se ejecuta: `x * 3`.
+
+
+## Solución del ejercicio 2
+
+```{r}
+sumar_dos <- function(x) {
+  x + 2
+}
+
+h <- sumar_dos
+
+identical(sumar_dos, h)
+
+sumar_dos <- function(x) {
+  x * 2
+}
+
+h(10)
+sumar_dos(10)
+```
+
+Resultados:
+
+```text
+[1] TRUE
+[1] 12
+[1] 20
+```
+
+Interpretación:
+
+1. `identical(sumar_dos, h)` devuelve `TRUE` porque, antes de la redefinición, ambos nombres hacen referencia a funciones idénticas.
+2. `h(10)` devuelve `12` porque `h` conserva la función que sumaba dos.
+3. `sumar_dos(10)` devuelve `20` porque el nombre `sumar_dos` ahora está asociado a la nueva función que multiplica por dos.
+
+La idea importante es que redefinir el objeto asociado a un nombre no transforma automáticamente los otros nombres que recibieron anteriormente la función.
+
+## Solución del ejercicio 3
+
+
+```{r}
+aplicar <- function(x, fun) {
+  fun(x)
+}
+
+aplicar(5, abs)
+aplicar(9, sqrt)
+
+sumar_cinco <- function(x) {
+  x + 5
+}
+
+aplicar(10, sumar_cinco)
+```
+
+Resultados:
+
+```text
+[1] 5
+[1] 3
+[1] 15
+```
+
+Interpretación:
+
+- `abs(5)` devuelve `5`.
+- `sqrt(9)` devuelve `3`.
+- `sumar_cinco(10)` devuelve `15`.
+
+La función `aplicar()` recibe otra función en el argumento `fun` y la ejecuta sobre el valor recibido en `x`. Por eso podemos cambiar la operación sin modificar la estructura de `aplicar()`.
+
+## Solución del ejercicio 4
+
+
+```{r}
+mis_ventas <- c(150, 300, 450, 200)
+mis_costos <- c(90, 180, 270, 120)
+
+margenes <- function(ventas, costos) {
+  ventas - costos
+}
+
+margenes(mis_ventas, mis_costos)
+```
+
+El resultado es:
+
+```text
+[1] 60 120 180 80
+```
+
+Una solución sencilla es utilizar `c()` para devolver un vector con nombres:
+
+```{r}
+resumenes <- function(ventas, costos) {
+  resultado <- margenes(ventas, costos)
+
+  c(
+    media = mean(resultado),
+    maximo = max(resultado)
+  )
+}
+
+resumenes(mis_ventas, mis_costos)
+```
+
+Resultado:
+
+```text
+ media maximo
+   110    180
+```
+
+También podemos devolver una lista:
+
+```{r}
+resumenes <- function(ventas, costos) {
+  resultado <- margenes(ventas, costos)
+
+  list(
+    media = mean(resultado),
+    maximo = max(resultado)
+  )
+}
+
+resumenes(mis_ventas, mis_costos)
+```
+
+La lista es útil cuando queremos devolver varios resultados que podrían tener distintos tipos o estructuras. En este ejercicio, tanto el vector nombrado como la lista son soluciones correctas.
+
+**Aprendizaje del ejercicio:** una función puede ejecutar varias expresiones, pero normalmente devuelve el resultado de la última. Si necesitamos conservar varios resultados, debemos reunirlos en una estructura, como un vector o una lista, o utilizar una estrategia explícita de retorno.
+

@@ -1,0 +1,522 @@
+---
+title: "4. Closures: las funciones tienen memoria"
+lang: es
+format: html
+editor: visual
+---
+
+# El problema: funciones que recuerdan
+
+Imagina que necesitamos varias funciones que hagan lo mismo, pero con pequeñas diferencias. Por ejemplo, una función que multiplique por 2, otra por 10 y otra por 100.
+
+```{r}
+por_dos <- function(x) { x * 2 }
+por_diez <- function(x) { x * 10 }
+por_cien <- function(x) { x * 100 }
+
+por_dos(5)
+por_diez(5)
+por_cien(5)
+```
+
+Podríamos evitar repetir la estructura con una función general:
+
+```{r}
+multiplicar <- function(x, factor) {
+  x * factor
+}
+
+multiplicar(5, 2)
+multiplicar(5, 10)
+```
+
+Pero debemos proporcionar el factor en cada llamada. ¿Y si pudiéramos crear una función especializada que ya recordara el factor que debe utilizar?
+
+# Una función que crea otra función
+
+```{r}
+crear_multiplicador <- function(factor) {
+  function(x) {
+    x * factor
+  }
+}
+
+por_dos <- crear_multiplicador(2)
+por_diez <- crear_multiplicador(10)
+
+por_dos(5)
+por_diez(5)
+```
+
+Los resultados son 10 y 50. Hemos creado dos funciones diferentes a partir de una misma definición. `por_dos` utiliza el factor 2 y `por_diez` utiliza el factor 10.
+
+¿Cómo puede la función interior seguir utilizando `factor` después de que terminó la ejecución de `crear_multiplicador()`?
+
+# La idea central: una función conserva su entorno
+
+En R, una función no está formada únicamente por sus argumentos y su cuerpo. También tiene asociado un entorno: el entorno en el que fue creada.
+
+```{r}
+formals(crear_multiplicador)
+body(crear_multiplicador)
+environment(crear_multiplicador)
+```
+
+- `formals()` muestra los argumentos formales.
+- `body()` muestra las instrucciones que forman el cuerpo.
+- `environment()` muestra el entorno asociado a la función.
+
+En este caso, `environment(crear_multiplicador)` devuelve el entorno global, porque allí definimos la función.
+
+Inspeccionemos ahora las funciones que construimos:
+
+```{r}
+environment(por_dos)
+environment(por_diez)
+
+identical(
+  parent.env(environment(por_dos)),
+  environment(crear_multiplicador)
+)
+```
+
+R muestra dos entornos diferentes y la última expresión devuelve `TRUE`. Las direcciones que identifican los entornos pueden cambiar entre sesiones; lo importante es que son entornos distintos y que el padre del entorno de `por_dos` es el entorno donde está definida `crear_multiplicador`.
+
+Podemos representar la relación de manera simplificada:
+
+```text
+R_GlobalEnv
+    |
+    +-- entorno de crear_multiplicador(2)
+    |       factor = 2
+    |       |
+    |       +-- función devuelta: por_dos
+    |
+    +-- entorno de crear_multiplicador(10)
+            factor = 10
+            |
+            +-- función devuelta: por_diez
+```
+
+Cada llamada a `crear_multiplicador()` crea un entorno de ejecución propio. La función interior conserva el entorno correspondiente a la llamada que la creó.
+
+Una función acompañada del entorno que conserva se denomina **closure**. En R, las funciones de este tipo son habituales; su tipo interno es `"closure"`:
+
+```{r}
+typeof(por_dos)
+typeof(por_diez)
+```
+
+La idea esencial es esta: **una closure es una función asociada al entorno en el que fue creada**. Ese entorno permite que la función encuentre nombres que no son argumentos propios ni variables definidas directamente en su cuerpo.
+
+# ¿Dónde está guardado `factor`?
+
+```{r}
+entorno_por_dos <- environment(por_dos)
+
+ls(entorno_por_dos)
+get("factor", envir = entorno_por_dos)
+```
+
+Obtenemos el nombre `factor` y el valor 2. `get()` permite recuperar el valor asociado a ese nombre en el entorno indicado.
+
+Hagamos lo mismo con `por_diez`:
+
+```{r}
+entorno_por_diez <- environment(por_diez)
+
+get("factor", envir = entorno_por_diez)
+identical(entorno_por_dos, entorno_por_diez)
+```
+
+Los resultados son 10 y `FALSE`. Los entornos son distintos y cada uno conserva su propio valor de `factor`.
+
+Esta es la razón por la que las dos funciones pueden compartir la misma definición y, aun así, comportarse de manera diferente.
+
+# Dos entornos que no debemos confundir
+
+Hasta aquí hemos inspeccionado el entorno asociado a una función. Pero cuando una función se ejecuta, R también crea un entorno para esa llamada.
+
+Conviene distinguir dos conceptos:
+
+- **Enclosing environment:** entorno asociado a la función cuando fue creada. Se consulta con `environment(mi_funcion)`.
+- **Execution environment:** entorno creado para una llamada concreta. Allí se encuentran los argumentos y las variables locales de esa ejecución.
+
+Veámoslo con un experimento. Redefinimos `crear_multiplicador()` para que la función interior inspeccione su propio entorno mientras se ejecuta:
+
+```{r}
+crear_multiplicador <- function(factor) {
+  function(x) {
+    entorno_actual <- environment()
+
+    print(ls(entorno_actual))
+    print(get("x", envir = entorno_actual))
+    print(
+      get(
+        "factor",
+        envir = parent.env(entorno_actual)
+      )
+    )
+
+    x * factor
+  }
+}
+
+por_dos <- crear_multiplicador(2)
+por_dos(5)
+```
+
+La salida observada fue:
+
+```text
+[1] "entorno_actual" "x"
+[1] 5
+[1] 2
+[1] 10
+```
+
+¿Qué está pasando?
+
+1. `environment()` sin argumentos, cuando se ejecuta dentro del cuerpo de una función, devuelve el entorno de ejecución actual.
+2. En ese entorno encontramos `x`, cuyo valor en esta llamada es 5.
+3. También aparece `entorno_actual`, porque acabamos de crear esa variable local.
+4. `parent.env(entorno_actual)` permite subir al entorno padre. En este ejemplo encontramos allí `factor`, cuyo valor es 2.
+5. Finalmente, la función devuelve `x * factor`, es decir, 10.
+
+```text
+Entorno de ejecución de por_dos(5)
+    x = 5
+    entorno_actual = ...
+          |
+          | parent.env()
+          v
+Enclosing environment de por_dos
+    factor = 2
+          |
+          v
+R_GlobalEnv
+```
+
+**El argumento `x` no está en el enclosing environment porque no existía cuando se creó la función.** Se asocia a un valor cuando la función se ejecuta.
+
+En términos más precisos, R maneja los argumentos mediante *promises*: su evaluación puede ser diferida hasta que se necesite el valor. En este experimento, `get("x", ...)` provoca que se evalúe el argumento para mostrarlo.
+
+## ¿Por qué `ls(environment(por_dos))` no muestra `x`?
+
+Porque esa expresión inspecciona el enclosing environment de `por_dos`, no el entorno de una llamada particular.
+
+```{r}
+ls(environment(por_dos))
+```
+
+El resultado contiene `factor`, no `x`. El argumento `x` solo está disponible en el entorno de ejecución de una llamada como `por_dos(5)`. Cuando la llamada termina, ese entorno deja de ser accesible desde fuera, salvo que conservemos una referencia a él.
+
+## ¿Qué ocurre si guardamos el resultado de la función?
+
+```{r}
+cinco_por_dos <- por_dos(5)
+
+cinco_por_dos
+environment(cinco_por_dos)
+```
+
+El resultado es 10 y después `NULL`. No hay contradicción: `por_dos(5)` devuelve el número 10, no una función. Por eso `cinco_por_dos` es un objeto numérico y `environment()` no encuentra un entorno asociado a una función.
+
+```{r}
+typeof(cinco_por_dos)
+is.function(cinco_por_dos)
+```
+
+Los resultados son `"double"` y `FALSE`.
+
+La distinción es sencilla:
+
+- `environment(por_dos)` inspecciona el entorno asociado a la función.
+- `por_dos(5)` ejecuta la función y devuelve un resultado.
+- `environment(cinco_por_dos)` devuelve `NULL` porque el resultado es un número.
+
+# El entorno léxico y la búsqueda de nombres
+
+Una closure no busca todos sus nombres en el lugar desde el que fue llamada. R utiliza el entorno asociado a la función y su cadena de entornos padres para resolver nombres.
+
+```{r}
+evaluar_con_otro_factor <- function(f) {
+  factor <- 100
+  f(5)
+}
+
+evaluar_con_otro_factor(por_dos)
+```
+
+El resultado es 10. Aunque `evaluar_con_otro_factor()` tiene una variable llamada `factor` cuyo valor es 100, `por_dos` utiliza el valor 2 que conserva en su propio entorno.
+
+Esto ilustra el **lexical scoping** de R: la búsqueda de nombres depende de dónde fue definida la función, no simplemente de dónde fue llamada.
+
+Una precisión útil: `parent.env()` y `parent.frame()` no son equivalentes.
+
+- `parent.env(un_entorno)` devuelve el entorno padre de ese entorno dentro de la cadena léxica.
+- `parent.frame()` devuelve el entorno desde el que se llamó a la función actual, es decir, información relacionada con la cadena de llamadas.
+
+En este capítulo nos interesa principalmente la cadena léxica, por lo que utilizaremos `parent.env()`.
+
+# Aplicación a Business Analytics: clasificadores con memoria
+
+Supongamos que queremos clasificar ventas como `"Alta"` o `"Baja"`. Una primera versión utiliza un umbral fijo:
+
+```{r}
+clasificar_ventas <- function(ventas) {
+  ifelse(ventas >= 1000, "Alta", "Baja")
+}
+
+ventas <- c(450, 900, 1200, 1800)
+
+clasificar_ventas(ventas)
+```
+
+Resultado: `"Baja" "Baja" "Alta" "Alta"`.
+
+Pero ¿qué ocurre si queremos cambiar el umbral? Podemos incorporarlo como segundo argumento:
+
+```{r}
+clasificar_ventas <- function(ventas, umbral) {
+  ifelse(ventas >= umbral, "Alta", "Baja")
+}
+
+clasificar_ventas(ventas, 1000)
+clasificar_ventas(ventas, 1500)
+```
+
+Resultados: `"Baja" "Baja" "Alta" "Alta"` y `"Baja" "Baja" "Baja" "Alta"`.
+
+Ahora construyamos una closure que recuerde el umbral:
+
+```{r}
+crear_clasificador <- function(umbral) {
+  function(ventas) {
+    ifelse(ventas >= umbral, "Alta", "Baja")
+  }
+}
+
+clasificar_1000 <- crear_clasificador(1000)
+clasificar_1500 <- crear_clasificador(1500)
+
+clasificar_1000(ventas)
+clasificar_1500(ventas)
+```
+
+Los resultados coinciden con los de la función anterior.
+
+Podemos inspeccionar el entorno de una de estas funciones:
+
+```{r}
+env_1000 <- environment(clasificar_1000)
+
+ls(env_1000)
+get("umbral", envir = env_1000)
+```
+
+Encontramos el nombre `umbral` y el valor 1000. Comparemos los entornos de ambas funciones:
+
+```{r}
+env_1500 <- environment(clasificar_1500)
+
+get("umbral", envir = env_1000)
+get("umbral", envir = env_1500)
+identical(env_1000, env_1500)
+```
+
+Los resultados son 1000, 1500 y `FALSE`. Cada clasificador conserva su propio umbral. Podemos cambiar el criterio creando otra función, sin modificar el cuerpo de `crear_clasificador()`.
+
+## Inspeccionar los argumentos durante la clasificación
+
+Si queremos observar el argumento `ventas`, debemos inspeccionar el entorno mientras la función se ejecuta:
+
+```{r}
+crear_clasificador <- function(umbral) {
+  function(ventas) {
+    entorno_actual <- environment()
+
+    print(ls(entorno_actual))
+    print(get("ventas", envir = entorno_actual))
+    print(
+      get(
+        "umbral",
+        envir = parent.env(entorno_actual)
+      )
+    )
+
+    ifelse(ventas >= umbral, "Alta", "Baja")
+  }
+}
+
+clasificar_1000 <- crear_clasificador(1000)
+ventas <- c(450, 900, 1200, 1800)
+
+clasificar_1000(ventas)
+```
+
+En el experimento obtenemos los nombres `"entorno_actual"`, el vector de ventas, el umbral 1000 y la clasificación `"Baja" "Baja" "Alta" "Alta"`.
+
+La función encuentra `ventas` en su entorno de ejecución y `umbral` en el entorno padre. Esta inspección es útil para aprender y depurar; no necesitamos imprimir los entornos en una versión de producción del clasificador.
+
+# Conexión con Racket y Scheme
+
+La idea de una función que conserva el entorno donde fue creada también aparece en los lenguajes de la familia Lisp, como Scheme y Racket.
+
+En términos intuitivos, podemos pensar en una función interior que conserva una referencia al contexto léxico donde nació. Por eso puede utilizar `factor` incluso después de que la función exterior terminó.
+
+En Racket, una construcción equivalente sería:
+
+```racket
+(define (crear-multiplicador factor)
+  (lambda (x)
+    (* x factor)))
+
+(define por-dos (crear-multiplicador 2))
+(define por-diez (crear-multiplicador 10))
+
+(por-dos 5)
+(por-diez 5)
+```
+
+Los resultados son 10 y 50. La comparación ayuda a reconocer una idea compartida: una función puede depender de nombres definidos en un contexto léxico exterior. No debemos asumir, sin embargo, que los mecanismos internos de R y Racket son idénticos.
+
+# Ejercicios
+
+## Ejercicio 1
+
+Utiliza `crear_multiplicador()` para construir una función que multiplique por 3.
+
+Después:
+
+1. Asígnala al nombre `por_tres`.
+2. Ejecuta `por_tres(7)`.
+3. Inspecciona su enclosing environment con `environment()`.
+
+## Ejercicio 2
+
+A partir de `por_tres`, utiliza `get()` y `environment()` para consultar el valor asociado al nombre `factor`.
+
+No escribas directamente el número como resultado: deja que R lo encuentre en el entorno.
+
+## Ejercicio 3
+
+Utiliza `crear_clasificador()` para construir un clasificador con un umbral de 500.
+
+Pruébalo con:
+
+```{r}
+ventas_prueba <- c(200, 500, 750, 1200)
+```
+
+Después inspecciona el valor de `umbral` en el entorno de la función creada.
+
+## Ejercicio 4
+
+Crea dos clasificadores, uno con umbral de 800 y otro con umbral de 1200.
+
+Responde mediante experimentos:
+
+- ¿Devuelven la misma clasificación para `c(700, 900, 1300)`?
+- ¿Sus enclosing environments son idénticos?
+- ¿Qué valor de `umbral` encuentras en cada entorno?
+
+# Respuestas a los ejercicios
+
+
+## Respuesta 1
+
+```{r}
+crear_multiplicador <- function(factor) {
+  function(x) {
+    x * factor
+  }
+}
+
+por_tres <- crear_multiplicador(3)
+
+por_tres(7)
+environment(por_tres)
+```
+
+La llamada devuelve 21. `environment(por_tres)` muestra un entorno. La dirección que aparece puede cambiar entre ejecuciones; lo relevante es que la función conserva un entorno asociado.
+
+## Respuesta 2
+
+```{r}
+get("factor", envir = environment(por_tres))
+```
+
+Resultado: `3`. No escribimos el valor como respuesta: `get()` lo recupera del entorno conservado por `por_tres`.
+
+## Respuesta 3
+
+```{r}
+crear_clasificador <- function(umbral) {
+  function(ventas) {
+    ifelse(ventas >= umbral, "Alta", "Baja")
+  }
+}
+
+ventas_prueba <- c(200, 500, 750, 1200)
+clasificador_500 <- crear_clasificador(500)
+
+clasificador_500(ventas_prueba)
+get("umbral", envir = environment(clasificador_500))
+```
+
+La clasificación es `"Baja" "Alta" "Alta" "Alta"` y el valor recuperado para `umbral` es 500. La comparación utiliza `>=`, por lo que una venta exactamente igual a 500 se clasifica como `"Alta"`.
+
+
+## Respuesta 4
+
+```{r}
+clasificador_800 <- crear_clasificador(800)
+clasificador_1200 <- crear_clasificador(1200)
+
+mis_ventas <- c(700, 900, 1300)
+
+clasificador_800(mis_ventas)
+clasificador_1200(mis_ventas)
+
+identical(
+  environment(clasificador_800),
+  environment(clasificador_1200)
+)
+
+get("umbral", envir = environment(clasificador_800))
+get("umbral", envir = environment(clasificador_1200))
+```
+
+Resultados:
+
+```text
+"Baja" "Alta" "Alta"
+"Baja" "Baja" "Alta"
+[1] FALSE
+[1] 800
+[1] 1200
+```
+
+Las conclusiones son:
+
+1. **No devuelven la misma clasificación.** Para una venta de 900, el clasificador con umbral 800 devuelve `"Alta"`, mientras que el de 1200 devuelve `"Baja"`.
+2. **Sus enclosing environments no son idénticos.** Cada llamada a `crear_clasificador()` creó un entorno distinto.
+3. **Los valores conservados son diferentes:** 800 y 1200, respectivamente.
+
+# Cierre: las funciones pueden conservar contexto
+
+En este capítulo descubrimos que una función de R no es solamente un conjunto de instrucciones que recibe argumentos y devuelve resultados. También conserva un entorno asociado a su creación.
+
+Aprendimos a distinguir:
+
+- El **enclosing environment**, que una función conserva.
+- El **execution environment**, que aparece cuando la función se ejecuta.
+- Los argumentos y variables locales, que pertenecen a una llamada concreta.
+- La cadena de entornos padres, que participa en la búsqueda léxica de nombres.
+
+Las closures permiten crear funciones especializadas sin duplicar su código. En nuestro ejemplo, `crear_multiplicador()` produjo multiplicadores que conservan distintos factores; `crear_clasificador()` produjo clasificadores que conservan distintos umbrales.
+
+Esta capacidad es una pieza fundamental de la metaprogramación en R. En el siguiente capítulo avanzaremos hacia las **function factories**: funciones diseñadas expresamente para fabricar otras funciones con comportamientos configurables.
+
+**Una función puede recordar el contexto en el que fue creada y utilizarlo cada vez que se ejecuta.**
