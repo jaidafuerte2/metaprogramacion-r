@@ -1,0 +1,106 @@
+---
+title: "Prefacio"
+lang: es
+format: html
+editor: visual
+---
+
+## Comprender el lenguaje para construir nuestras propias herramientas
+
+Aprender a programar no consiste únicamente en conocer instrucciones, memorizar funciones o descubrir nuevas bibliotecas. También implica comprender cómo funciona un lenguaje, cómo interpreta el código que escribimos y qué posibilidades nos ofrece para construir soluciones propias.
+
+Cuando comenzamos a utilizar R, normalmente aprendemos a importar datos, transformarlos, crear gráficos y realizar análisis estadísticos. Con el tiempo, incorporamos funciones, paquetes y herramientas que nos permiten resolver problemas cada vez más complejos.
+
+Sin embargo, llega un momento en el que aparece una pregunta diferente:
+
+**¿Podemos utilizar R no solamente para ejecutar análisis, sino también para construir programas que generen y ejecuten otros análisis?**
+
+Esta pregunta es el punto de partida de este libro.
+
+## De utilizar R a comprender R
+
+R es conocido principalmente como un lenguaje para el análisis estadístico y la ciencia de datos. Su ecosistema, especialmente el conjunto de herramientas que ofrece el tidyverse, permite trabajar con datos de una manera expresiva y relativamente sencilla.
+
+Pero detrás de esa experiencia existe un lenguaje con características muy interesantes.
+
+Las funciones son objetos. Los nombres se resuelven dentro de entornos. Las funciones pueden conservar información mediante closures. El código puede representarse como una estructura que podemos inspeccionar, construir y modificar.
+
+Estas características abren posibilidades que van mucho más allá de escribir funciones convencionales.
+
+Podemos construir funciones que creen otras funciones, generar expresiones programáticamente, construir fórmulas, automatizar análisis y desarrollar pequeñas herramientas que interpreten especificaciones definidas por nosotros.
+
+Para explorar estas posibilidades necesitamos cambiar ligeramente nuestra manera de observar R: dejar de verlo solamente como un conjunto de instrucciones y comenzar a estudiarlo como un lenguaje cuyas estructuras también podemos manipular.
+
+## Una conexión con Racket
+
+Este libro tiene una particularidad: utiliza Racket como referencia conceptual para comprender algunas de las características de R.
+
+Racket pertenece a la familia de lenguajes Lisp y ofrece una perspectiva especialmente interesante sobre las funciones, los entornos, las expresiones y la relación entre código y datos.
+
+Estudiar estas ideas en Racket permite desarrollar una intuición que resulta muy útil cuando posteriormente encontramos conceptos similares en R.
+
+No obstante, esta comparación requiere cuidado. R y Racket tienen diferencias importantes en su diseño, evaluación y mecanismos de programación. Por eso, no intentaremos explicar R como si fuera una variante de Racket.
+
+Utilizaremos las conexiones cuando realmente ayuden a comprender una idea y señalaremos las diferencias cuando sea necesario.
+
+El objetivo no es aprender dos lenguajes simultáneamente, sino aprovechar una perspectiva de programación para comprender mejor el otro.
+
+## Business Analytics como laboratorio
+
+Aunque el tema central del libro es la programación y la metaprogramación en R, utilizaremos problemas de Business Analytics para poner en práctica los conceptos.
+
+Trabajaremos principalmente con datos de ventas, clientes, productos, categorías y ganancias. También utilizaremos otros conjuntos de datos cuando resulte conveniente.
+
+Por ejemplo, comenzaremos con una pregunta relativamente sencilla: ¿cómo construir una función que calcule el promedio de una variable determinada?
+
+Después podremos preguntarnos cómo hacer que esa función trabaje con diferentes variables, cómo construir automáticamente un gráfico y cómo generar una secuencia completa de operaciones.
+
+Cada nuevo problema nos permitirá descubrir una capacidad adicional del lenguaje.
+
+De esta manera, Business Analytics no será simplemente un conjunto de ejemplos para ilustrar conceptos de programación. Será el contexto que nos permitirá comprender por qué necesitamos construir nuestras propias herramientas.
+
+## Aprender experimentando
+
+La metodología del libro es deliberadamente práctica.
+
+En lugar de comenzar con largas explicaciones teóricas, partiremos de problemas concretos y pequeños experimentos.
+
+Primero ejecutaremos código, observaremos su comportamiento y modificaremos algunos elementos. Después intentaremos comprender qué ocurrió y qué reglas del lenguaje permiten explicarlo.
+
+Cuando sea útil, estableceremos conexiones con Racket. Finalmente, utilizaremos lo aprendido para resolver un pequeño problema de análisis.
+
+Los ejemplos están pensados para que el lector pueda ejecutarlos, modificarlos y experimentar con ellos.
+
+No es necesario tener conocimientos avanzados de estadística, teoría de lenguajes o programación funcional. Es suficiente contar con una base de R y estar dispuesto a explorar cómo funciona el lenguaje más allá de su uso habitual.
+
+También utilizaremos *Advanced R*, de Hadley Wickham, como referencia técnica para contrastar conceptos y profundizar en determinados aspectos. Sin embargo, este libro tiene su propio recorrido, ejemplos y propósito pedagógico.
+
+No pretende reproducir *Advanced R* ni sustituirlo.
+
+## El recorrido que construiremos
+
+A lo largo del libro avanzaremos progresivamente desde los fundamentos de la programación en R hasta la construcción de pequeñas herramientas analíticas.
+
+Comenzaremos estudiando funciones, alcance, entornos y closures. Posteriormente exploraremos cómo R representa el código mediante expresiones, cómo podemos inspeccionarlo y cómo construir y evaluar nuevas expresiones.
+
+Más adelante utilizaremos estos conocimientos para trabajar programáticamente con fórmulas, generar análisis, construir pipelines y desarrollar pequeños lenguajes específicos para nuestras tareas.
+
+Finalmente, integraremos las piezas en un proyecto que permitirá describir y ejecutar análisis de manera programática, incluyendo modelos bayesianos mediante `rstanarm`.
+
+No se trata de construir un sistema complejo por el simple hecho de hacerlo. La intención es comprender cómo podemos pasar gradualmente de escribir análisis particulares a construir herramientas capaces de generar y ejecutar esos análisis.
+
+## Una nueva manera de mirar el código
+
+Al terminar este recorrido, espero que el lector no solamente haya aprendido a utilizar algunas funciones de R.
+
+Espero que también haya desarrollado una manera diferente de observar el lenguaje.
+
+Que cuando encuentre una función pueda preguntarse qué objeto representa. Que cuando utilice un nombre comprenda que R debe resolverlo dentro de un entorno. Que cuando escriba una expresión reconozca que puede inspeccionarla y manipularla.
+
+Y, sobre todo, que descubra que el código no tiene por qué ser únicamente algo que escribimos para que una computadora lo ejecute.
+
+También puede ser algo que nosotros mismos construimos, transformamos y utilizamos para generar nuevas soluciones.
+
+Esa es, en definitiva, la idea que guía este libro:
+
+**Comprender R para dejar de utilizar solamente las herramientas que otros construyeron y comenzar a construir algunas de las nuestras.**

@@ -1,0 +1,85 @@
+---
+title: "Sobre el autor"
+lang: es
+format: html
+editor: visual
+---
+
+![](../images/mi-foto.jpg){fig-alt="Portada de la práctica del borrador del análisis de la tabla obesity latin" width="20%"}
+
+Soy médico, especialista en Administración de Instituciones de Salud y Máster en Administración de Empresas (MBA). A lo largo de mi trayectoria profesional he trabajado tanto en la atención directa de pacientes como en la gestión de servicios de salud. Estas experiencias me han permitido comprender la importancia de utilizar adecuadamente la información, analizar problemas y tomar decisiones fundamentadas.
+
+En el ámbito clínico, una parte importante de mi trabajo ha estado relacionada con la atención de personas con sobrepeso y obesidad. Esta experiencia despertó mi interés por la medicina basada en evidencia, el análisis de datos y la utilización de herramientas que permitan comprender mejor los problemas de salud.
+
+En el ámbito administrativo participo en iniciativas de educación y gestión sanitaria a través de la Corporación Médica COVSA. Entre estos proyectos se encuentra **Obesidad en Línea**, un libro abierto desarrollado con Pollen y Racket que combina divulgación científica, educación en salud y herramientas tecnológicas.
+
+Durante los últimos años he ampliado progresivamente mis intereses hacia el análisis de datos, la programación y el estudio de los lenguajes de programación. Este recorrido me ha llevado a explorar diferentes paradigmas, desde la programación funcional y el pensamiento computacional hasta la representación de expresiones, la evaluación de código y la construcción de pequeños sistemas de programación.
+
+Mi interés por R nació inicialmente de sus posibilidades para el análisis de datos y Business Analytics. Sin embargo, al profundizar en su funcionamiento y establecer conexiones con Racket y la familia de lenguajes Lisp, descubrí una dimensión diferente: R no es solamente una herramienta para analizar información, sino también un lenguaje cuyas propias estructuras podemos estudiar, manipular y utilizar para construir nuevas herramientas.
+
+## Proyectos relacionados
+
+### Programación y lenguajes
+
+**Programación y Metaprogramación en R**
+
+Este libro abierto explora cómo funciona R como lenguaje de programación y cómo podemos utilizar sus propias estructuras para construir programas que generen, modifiquen y ejecuten otros programas.
+
+El recorrido parte de conceptos como funciones, environments, closures y expresiones, para avanzar progresivamente hacia la metaprogramación, tidy evaluation, la construcción de pequeños lenguajes específicos (DSL) y el desarrollo de herramientas para automatizar análisis.
+
+El proyecto utiliza Racket como referencia conceptual y Business Analytics como laboratorio práctico.
+
+**Semántica en Acción**
+
+Libro de aprendizaje sobre paradigmas de programación, interpretación y semántica de lenguajes de programación. Explora diferentes formas de pensar y construir programas, culminando con el desarrollo progresivo de un pequeño motor semántico basado en Datalog.
+
+### Análisis de datos y pensamiento bayesiano
+
+**Business Analytics Bayesiano**
+
+Proyecto dedicado a explorar el análisis de datos y el pensamiento bayesiano aplicados a problemas reales de negocio, utilizando R y rstanarm.
+
+**Decisiones bajo incertidumbre — Business Analytics Bayesiano con R**
+
+Libro abierto dedicado a explicar conceptos de probabilidad, incertidumbre, pensamiento bayesiano y toma de decisiones mediante experimentos y aplicaciones prácticas desarrolladas en R.
+
+### Educación y divulgación en salud
+
+**Obesidad en Línea**
+
+Libro abierto desarrollado con Pollen y Racket que aborda temas relacionados con obesidad, nutrición, metabolismo y medicina basada en evidencia. El proyecto representa una de mis primeras experiencias integrando programación, tecnología y divulgación científica.
+
+## Intereses actuales
+
+- Programación y metaprogramación.
+- Lenguajes de programación y sus paradigmas.
+- Programación funcional.
+- Racket, Lisp y R.
+- Pensamiento computacional.
+- Representación y manipulación de expresiones.
+- Business Analytics y análisis de datos.
+- Inferencia bayesiana.
+- Construcción de herramientas y sistemas analíticos.
+- Inteligencia artificial aplicada a problemas reales.
+
+Estos proyectos forman parte de un proceso continuo de aprendizaje y experimentación. Mi interés no se limita a utilizar herramientas existentes, sino que busca comprender cómo funcionan, qué principios las sustentan y cómo podemos construir nuestras propias soluciones.
+
+En ese recorrido, la programación se convierte no solamente en una herramienta para resolver problemas, sino también en una manera de pensar, experimentar y comprender cómo se construyen los programas.
+
+Este libro representa una nueva etapa de ese proceso: explorar cómo podemos utilizar R para ir más allá de la ejecución de instrucciones y comenzar a construir programas que construyan otros programas.
+
+## Proyectos y enlaces
+
+Si deseas explorar algunos de los proyectos mencionados en esta página, puedes visitar:
+
+- [**Programación y Metaprogramación en R:**](https://racket2r.netlify.app/)
+- [**Semántica en Acción:**](https://semantica-en-accion.netlify.app/)
+- [**Business Analytics Bayesiano:**](https://bayes-blog.netlify.app/)
+- [**Decisiones bajo incertidumbre:**](https://bayesparadecisiones.netlify.app/)
+- [**Obesidad en Línea:**](https://obesidadenlinea.rf.gd/)
+- [**GitHub:**](https://github.com/jaidafuerte2)
+- [**LinkedIn:**](https://www.linkedin.com/in/jaimedavidvillafuerte/)
+
+También comparto reflexiones y avances sobre programación, análisis de datos, salud y tecnología a través de mis redes profesionales.
+
+**David Villafuerte, MD, MBA**

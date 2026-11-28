@@ -8,10 +8,10 @@ website:
     left:
       - text: Inicio
         href: index.qmd
-      #- text: Sobre el autor
-        #href: analysis/c00_sobre_el_autor.qmd
-      #- text: Proyectos
-        #href: analysis/c00_proyectos.qmd
+      - text: Sobre el autor
+        href: analysis/c00_sobre_el_autor.qmd
+      - text: Proyectos
+        href: analysis/c00_proyectos.qmd
     right:
     - icon: linkedin
       href: https://www.linkedin.com/in/jaimedavidvillafuerte/
@@ -23,11 +23,9 @@ website:
     style: "docked"
     contents: 
       - index.qmd
-      #- analysis/c00_prefacio.qmd
-      #- analysis/c00_sobre_el_autor.qmd
+      - analysis/c00_prefacio.qmd
+      - analysis/c00_sobre_el_autor.qmd
       # Nota: los comentarios van después de la almohadilla o numeral 
-      #- analysis/c00_prefacio.qmd
-      #- analysis/c00_sobre_el_autor.qmd
       - section: "PARTE I — ENTENDER CÓMO R EJECUTA CÓDIGO" 
         #href: analysis/m01.qmd
         contents: 

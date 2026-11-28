@@ -2160,5 +2160,186 @@
       "PARTE II — CONSTRUIR Y MANIPULAR EXPRESIONES",
       "10. Manipular código"
     ]
+  },
+  {
+    "objectID": "analysis/c00_prefacio.html",
+    "href": "analysis/c00_prefacio.html",
+    "title": "Prefacio",
+    "section": "",
+    "text": "Aprender a programar no consiste únicamente en conocer instrucciones, memorizar funciones o descubrir nuevas bibliotecas. También implica comprender cómo funciona un lenguaje, cómo interpreta el código que escribimos y qué posibilidades nos ofrece para construir soluciones propias.\nCuando comenzamos a utilizar R, normalmente aprendemos a importar datos, transformarlos, crear gráficos y realizar análisis estadísticos. Con el tiempo, incorporamos funciones, paquetes y herramientas que nos permiten resolver problemas cada vez más complejos.\nSin embargo, llega un momento en el que aparece una pregunta diferente:\n¿Podemos utilizar R no solamente para ejecutar análisis, sino también para construir programas que generen y ejecuten otros análisis?\nEsta pregunta es el punto de partida de este libro.",
+    "crumbs": [
+      "Inicio",
+      "Prefacio"
+    ]
+  },
+  {
+    "objectID": "analysis/c00_prefacio.html#comprender-el-lenguaje-para-construir-nuestras-propias-herramientas",
+    "href": "analysis/c00_prefacio.html#comprender-el-lenguaje-para-construir-nuestras-propias-herramientas",
+    "title": "Prefacio",
+    "section": "",
+    "text": "Aprender a programar no consiste únicamente en conocer instrucciones, memorizar funciones o descubrir nuevas bibliotecas. También implica comprender cómo funciona un lenguaje, cómo interpreta el código que escribimos y qué posibilidades nos ofrece para construir soluciones propias.\nCuando comenzamos a utilizar R, normalmente aprendemos a importar datos, transformarlos, crear gráficos y realizar análisis estadísticos. Con el tiempo, incorporamos funciones, paquetes y herramientas que nos permiten resolver problemas cada vez más complejos.\nSin embargo, llega un momento en el que aparece una pregunta diferente:\n¿Podemos utilizar R no solamente para ejecutar análisis, sino también para construir programas que generen y ejecuten otros análisis?\nEsta pregunta es el punto de partida de este libro.",
+    "crumbs": [
+      "Inicio",
+      "Prefacio"
+    ]
+  },
+  {
+    "objectID": "analysis/c00_prefacio.html#de-utilizar-r-a-comprender-r",
+    "href": "analysis/c00_prefacio.html#de-utilizar-r-a-comprender-r",
+    "title": "Prefacio",
+    "section": "De utilizar R a comprender R",
+    "text": "De utilizar R a comprender R\nR es conocido principalmente como un lenguaje para el análisis estadístico y la ciencia de datos. Su ecosistema, especialmente el conjunto de herramientas que ofrece el tidyverse, permite trabajar con datos de una manera expresiva y relativamente sencilla.\nPero detrás de esa experiencia existe un lenguaje con características muy interesantes.\nLas funciones son objetos. Los nombres se resuelven dentro de entornos. Las funciones pueden conservar información mediante closures. El código puede representarse como una estructura que podemos inspeccionar, construir y modificar.\nEstas características abren posibilidades que van mucho más allá de escribir funciones convencionales.\nPodemos construir funciones que creen otras funciones, generar expresiones programáticamente, construir fórmulas, automatizar análisis y desarrollar pequeñas herramientas que interpreten especificaciones definidas por nosotros.\nPara explorar estas posibilidades necesitamos cambiar ligeramente nuestra manera de observar R: dejar de verlo solamente como un conjunto de instrucciones y comenzar a estudiarlo como un lenguaje cuyas estructuras también podemos manipular.",
+    "crumbs": [
+      "Inicio",
+      "Prefacio"
+    ]
+  },
+  {
+    "objectID": "analysis/c00_prefacio.html#una-conexión-con-racket",
+    "href": "analysis/c00_prefacio.html#una-conexión-con-racket",
+    "title": "Prefacio",
+    "section": "Una conexión con Racket",
+    "text": "Una conexión con Racket\nEste libro tiene una particularidad: utiliza Racket como referencia conceptual para comprender algunas de las características de R.\nRacket pertenece a la familia de lenguajes Lisp y ofrece una perspectiva especialmente interesante sobre las funciones, los entornos, las expresiones y la relación entre código y datos.\nEstudiar estas ideas en Racket permite desarrollar una intuición que resulta muy útil cuando posteriormente encontramos conceptos similares en R.\nNo obstante, esta comparación requiere cuidado. R y Racket tienen diferencias importantes en su diseño, evaluación y mecanismos de programación. Por eso, no intentaremos explicar R como si fuera una variante de Racket.\nUtilizaremos las conexiones cuando realmente ayuden a comprender una idea y señalaremos las diferencias cuando sea necesario.\nEl objetivo no es aprender dos lenguajes simultáneamente, sino aprovechar una perspectiva de programación para comprender mejor el otro.",
+    "crumbs": [
+      "Inicio",
+      "Prefacio"
+    ]
+  },
+  {
+    "objectID": "analysis/c00_prefacio.html#business-analytics-como-laboratorio",
+    "href": "analysis/c00_prefacio.html#business-analytics-como-laboratorio",
+    "title": "Prefacio",
+    "section": "Business Analytics como laboratorio",
+    "text": "Business Analytics como laboratorio\nAunque el tema central del libro es la programación y la metaprogramación en R, utilizaremos problemas de Business Analytics para poner en práctica los conceptos.\nTrabajaremos principalmente con datos de ventas, clientes, productos, categorías y ganancias. También utilizaremos otros conjuntos de datos cuando resulte conveniente.\nPor ejemplo, comenzaremos con una pregunta relativamente sencilla: ¿cómo construir una función que calcule el promedio de una variable determinada?\nDespués podremos preguntarnos cómo hacer que esa función trabaje con diferentes variables, cómo construir automáticamente un gráfico y cómo generar una secuencia completa de operaciones.\nCada nuevo problema nos permitirá descubrir una capacidad adicional del lenguaje.\nDe esta manera, Business Analytics no será simplemente un conjunto de ejemplos para ilustrar conceptos de programación. Será el contexto que nos permitirá comprender por qué necesitamos construir nuestras propias herramientas.",
+    "crumbs": [
+      "Inicio",
+      "Prefacio"
+    ]
+  },
+  {
+    "objectID": "analysis/c00_prefacio.html#aprender-experimentando",
+    "href": "analysis/c00_prefacio.html#aprender-experimentando",
+    "title": "Prefacio",
+    "section": "Aprender experimentando",
+    "text": "Aprender experimentando\nLa metodología del libro es deliberadamente práctica.\nEn lugar de comenzar con largas explicaciones teóricas, partiremos de problemas concretos y pequeños experimentos.\nPrimero ejecutaremos código, observaremos su comportamiento y modificaremos algunos elementos. Después intentaremos comprender qué ocurrió y qué reglas del lenguaje permiten explicarlo.\nCuando sea útil, estableceremos conexiones con Racket. Finalmente, utilizaremos lo aprendido para resolver un pequeño problema de análisis.\nLos ejemplos están pensados para que el lector pueda ejecutarlos, modificarlos y experimentar con ellos.\nNo es necesario tener conocimientos avanzados de estadística, teoría de lenguajes o programación funcional. Es suficiente contar con una base de R y estar dispuesto a explorar cómo funciona el lenguaje más allá de su uso habitual.\nTambién utilizaremos Advanced R, de Hadley Wickham, como referencia técnica para contrastar conceptos y profundizar en determinados aspectos. Sin embargo, este libro tiene su propio recorrido, ejemplos y propósito pedagógico.\nNo pretende reproducir Advanced R ni sustituirlo.",
+    "crumbs": [
+      "Inicio",
+      "Prefacio"
+    ]
+  },
+  {
+    "objectID": "analysis/c00_prefacio.html#el-recorrido-que-construiremos",
+    "href": "analysis/c00_prefacio.html#el-recorrido-que-construiremos",
+    "title": "Prefacio",
+    "section": "El recorrido que construiremos",
+    "text": "El recorrido que construiremos\nA lo largo del libro avanzaremos progresivamente desde los fundamentos de la programación en R hasta la construcción de pequeñas herramientas analíticas.\nComenzaremos estudiando funciones, alcance, entornos y closures. Posteriormente exploraremos cómo R representa el código mediante expresiones, cómo podemos inspeccionarlo y cómo construir y evaluar nuevas expresiones.\nMás adelante utilizaremos estos conocimientos para trabajar programáticamente con fórmulas, generar análisis, construir pipelines y desarrollar pequeños lenguajes específicos para nuestras tareas.\nFinalmente, integraremos las piezas en un proyecto que permitirá describir y ejecutar análisis de manera programática, incluyendo modelos bayesianos mediante rstanarm.\nNo se trata de construir un sistema complejo por el simple hecho de hacerlo. La intención es comprender cómo podemos pasar gradualmente de escribir análisis particulares a construir herramientas capaces de generar y ejecutar esos análisis.",
+    "crumbs": [
+      "Inicio",
+      "Prefacio"
+    ]
+  },
+  {
+    "objectID": "analysis/c00_prefacio.html#una-nueva-manera-de-mirar-el-código",
+    "href": "analysis/c00_prefacio.html#una-nueva-manera-de-mirar-el-código",
+    "title": "Prefacio",
+    "section": "Una nueva manera de mirar el código",
+    "text": "Una nueva manera de mirar el código\nAl terminar este recorrido, espero que el lector no solamente haya aprendido a utilizar algunas funciones de R.\nEspero que también haya desarrollado una manera diferente de observar el lenguaje.\nQue cuando encuentre una función pueda preguntarse qué objeto representa. Que cuando utilice un nombre comprenda que R debe resolverlo dentro de un entorno. Que cuando escriba una expresión reconozca que puede inspeccionarla y manipularla.\nY, sobre todo, que descubra que el código no tiene por qué ser únicamente algo que escribimos para que una computadora lo ejecute.\nTambién puede ser algo que nosotros mismos construimos, transformamos y utilizamos para generar nuevas soluciones.\nEsa es, en definitiva, la idea que guía este libro:\nComprender R para dejar de utilizar solamente las herramientas que otros construyeron y comenzar a construir algunas de las nuestras.",
+    "crumbs": [
+      "Inicio",
+      "Prefacio"
+    ]
+  },
+  {
+    "objectID": "analysis/c00_sobre_el_autor.html",
+    "href": "analysis/c00_sobre_el_autor.html",
+    "title": "Sobre el autor",
+    "section": "",
+    "text": "Soy médico, especialista en Administración de Instituciones de Salud y Máster en Administración de Empresas (MBA). A lo largo de mi trayectoria profesional he trabajado tanto en la atención directa de pacientes como en la gestión de servicios de salud. Estas experiencias me han permitido comprender la importancia de utilizar adecuadamente la información, analizar problemas y tomar decisiones fundamentadas.\nEn el ámbito clínico, una parte importante de mi trabajo ha estado relacionada con la atención de personas con sobrepeso y obesidad. Esta experiencia despertó mi interés por la medicina basada en evidencia, el análisis de datos y la utilización de herramientas que permitan comprender mejor los problemas de salud.\nEn el ámbito administrativo participo en iniciativas de educación y gestión sanitaria a través de la Corporación Médica COVSA. Entre estos proyectos se encuentra Obesidad en Línea, un libro abierto desarrollado con Pollen y Racket que combina divulgación científica, educación en salud y herramientas tecnológicas.\nDurante los últimos años he ampliado progresivamente mis intereses hacia el análisis de datos, la programación y el estudio de los lenguajes de programación. Este recorrido me ha llevado a explorar diferentes paradigmas, desde la programación funcional y el pensamiento computacional hasta la representación de expresiones, la evaluación de código y la construcción de pequeños sistemas de programación.\nMi interés por R nació inicialmente de sus posibilidades para el análisis de datos y Business Analytics. Sin embargo, al profundizar en su funcionamiento y establecer conexiones con Racket y la familia de lenguajes Lisp, descubrí una dimensión diferente: R no es solamente una herramienta para analizar información, sino también un lenguaje cuyas propias estructuras podemos estudiar, manipular y utilizar para construir nuevas herramientas.",
+    "crumbs": [
+      "Inicio",
+      "Sobre el autor"
+    ]
+  },
+  {
+    "objectID": "analysis/c00_sobre_el_autor.html#proyectos-relacionados",
+    "href": "analysis/c00_sobre_el_autor.html#proyectos-relacionados",
+    "title": "Sobre el autor",
+    "section": "Proyectos relacionados",
+    "text": "Proyectos relacionados\n\nProgramación y lenguajes\nProgramación y Metaprogramación en R\nEste libro abierto explora cómo funciona R como lenguaje de programación y cómo podemos utilizar sus propias estructuras para construir programas que generen, modifiquen y ejecuten otros programas.\nEl recorrido parte de conceptos como funciones, environments, closures y expresiones, para avanzar progresivamente hacia la metaprogramación, tidy evaluation, la construcción de pequeños lenguajes específicos (DSL) y el desarrollo de herramientas para automatizar análisis.\nEl proyecto utiliza Racket como referencia conceptual y Business Analytics como laboratorio práctico.\nSemántica en Acción\nLibro de aprendizaje sobre paradigmas de programación, interpretación y semántica de lenguajes de programación. Explora diferentes formas de pensar y construir programas, culminando con el desarrollo progresivo de un pequeño motor semántico basado en Datalog.\n\n\nAnálisis de datos y pensamiento bayesiano\nBusiness Analytics Bayesiano\nProyecto dedicado a explorar el análisis de datos y el pensamiento bayesiano aplicados a problemas reales de negocio, utilizando R y rstanarm.\nDecisiones bajo incertidumbre — Business Analytics Bayesiano con R\nLibro abierto dedicado a explicar conceptos de probabilidad, incertidumbre, pensamiento bayesiano y toma de decisiones mediante experimentos y aplicaciones prácticas desarrolladas en R.\n\n\nEducación y divulgación en salud\nObesidad en Línea\nLibro abierto desarrollado con Pollen y Racket que aborda temas relacionados con obesidad, nutrición, metabolismo y medicina basada en evidencia. El proyecto representa una de mis primeras experiencias integrando programación, tecnología y divulgación científica.",
+    "crumbs": [
+      "Inicio",
+      "Sobre el autor"
+    ]
+  },
+  {
+    "objectID": "analysis/c00_sobre_el_autor.html#intereses-actuales",
+    "href": "analysis/c00_sobre_el_autor.html#intereses-actuales",
+    "title": "Sobre el autor",
+    "section": "Intereses actuales",
+    "text": "Intereses actuales\n\nProgramación y metaprogramación.\nLenguajes de programación y sus paradigmas.\nProgramación funcional.\nRacket, Lisp y R.\nPensamiento computacional.\nRepresentación y manipulación de expresiones.\nBusiness Analytics y análisis de datos.\nInferencia bayesiana.\nConstrucción de herramientas y sistemas analíticos.\nInteligencia artificial aplicada a problemas reales.\n\nEstos proyectos forman parte de un proceso continuo de aprendizaje y experimentación. Mi interés no se limita a utilizar herramientas existentes, sino que busca comprender cómo funcionan, qué principios las sustentan y cómo podemos construir nuestras propias soluciones.\nEn ese recorrido, la programación se convierte no solamente en una herramienta para resolver problemas, sino también en una manera de pensar, experimentar y comprender cómo se construyen los programas.\nEste libro representa una nueva etapa de ese proceso: explorar cómo podemos utilizar R para ir más allá de la ejecución de instrucciones y comenzar a construir programas que construyan otros programas.",
+    "crumbs": [
+      "Inicio",
+      "Sobre el autor"
+    ]
+  },
+  {
+    "objectID": "analysis/c00_sobre_el_autor.html#proyectos-y-enlaces",
+    "href": "analysis/c00_sobre_el_autor.html#proyectos-y-enlaces",
+    "title": "Sobre el autor",
+    "section": "Proyectos y enlaces",
+    "text": "Proyectos y enlaces\nSi deseas explorar algunos de los proyectos mencionados en esta página, puedes visitar:\n\nProgramación y Metaprogramación en R:\nSemántica en Acción:\nBusiness Analytics Bayesiano:\nDecisiones bajo incertidumbre:\nObesidad en Línea:\nGitHub:\nLinkedIn:\n\nTambién comparto reflexiones y avances sobre programación, análisis de datos, salud y tecnología a través de mis redes profesionales.\nDavid Villafuerte, MD, MBA",
+    "crumbs": [
+      "Inicio",
+      "Sobre el autor"
+    ]
+  },
+  {
+    "objectID": "analysis/c00_proyectos.html",
+    "href": "analysis/c00_proyectos.html",
+    "title": "Proyectos",
+    "section": "",
+    "text": "A lo largo de mi trayectoria he desarrollado proyectos relacionados con salud, educación, análisis de datos, programación y tecnología. Esta página reúne algunos de los proyectos más representativos de mi proceso de aprendizaje y construcción, especialmente aquellos que exploran la relación entre programación, análisis de información y desarrollo de herramientas."
+  },
+  {
+    "objectID": "analysis/c00_proyectos.html#programación-lenguajes-y-metaprogramación",
+    "href": "analysis/c00_proyectos.html#programación-lenguajes-y-metaprogramación",
+    "title": "Proyectos",
+    "section": "Programación, lenguajes y metaprogramación",
+    "text": "Programación, lenguajes y metaprogramación\n\nProgramación y Metaprogramación en R\nSitio web: https://racket2r.netlify.app/\nLibro abierto dedicado a comprender R como lenguaje de programación y explorar cómo podemos utilizar sus propias estructuras para construir, modificar y ejecutar código de manera programática.\nEl recorrido parte de conceptos fundamentales como funciones, alcance, environments y closures, para avanzar hacia la representación de expresiones, la construcción de código, tidy evaluation y la metaprogramación.\nEl proyecto utiliza Racket como referencia conceptual y Business Analytics como laboratorio práctico. Su objetivo es mostrar cómo podemos pasar de escribir análisis particulares a construir nuestras propias herramientas para automatizarlos.\n\n\nSemántica en Acción\nSitio web: https://semantica-en-accion.netlify.app/\nLibro de aprendizaje sobre paradigmas de programación, interpretación y semántica de lenguajes de programación.\nEl proyecto explora diferentes formas de pensar y construir programas mediante experimentos prácticos. Su recorrido culmina con la construcción progresiva de un pequeño motor semántico basado en Datalog, que permite explorar cómo los programas pueden representar conocimiento, aplicar reglas y producir conclusiones."
+  },
+  {
+    "objectID": "analysis/c00_proyectos.html#análisis-de-datos-y-pensamiento-bayesiano",
+    "href": "analysis/c00_proyectos.html#análisis-de-datos-y-pensamiento-bayesiano",
+    "title": "Proyectos",
+    "section": "Análisis de datos y pensamiento bayesiano",
+    "text": "Análisis de datos y pensamiento bayesiano\n\nBusiness Analytics Bayesiano\nSitio web: https://bayes-blog.netlify.app/\nBlog dedicado al desarrollo práctico del análisis de datos y el pensamiento bayesiano aplicados a problemas de negocio.\nEl proyecto utiliza R y rstanarm para explorar situaciones relacionadas con ventas, rentabilidad, marketing y comportamiento de clientes.\nLos ejemplos se desarrollan principalmente con conjuntos de datos como Superstore, Telco Customer Churn y Marketing Campaign. El objetivo es mostrar cómo podemos utilizar modelos probabilísticos para comprender problemas de negocio y razonar mejor bajo incertidumbre.\n\n\nDecisiones bajo incertidumbre — Business Analytics Bayesiano con R\nSitio web: https://bayesparadecisiones.netlify.app/\nLibro abierto dedicado a explicar conceptos de probabilidad, incertidumbre, pensamiento bayesiano y toma de decisiones mediante ejemplos prácticos desarrollados en R.\nEl proyecto busca acercar el razonamiento probabilístico a problemas concretos, mostrando cómo los modelos y los datos pueden ayudarnos a evaluar diferentes escenarios y tomar decisiones cuando la información es incompleta.\n\n\nBayes para Obesidad\nSitio web: https://bayesparaobesidad.netlify.app/\nProyecto de aprendizaje y divulgación centrado en el análisis de datos relacionados con obesidad y salud metabólica mediante herramientas de ciencia de datos, programación en R e inferencia bayesiana."
+  },
+  {
+    "objectID": "analysis/c00_proyectos.html#educación-y-divulgación-en-salud",
+    "href": "analysis/c00_proyectos.html#educación-y-divulgación-en-salud",
+    "title": "Proyectos",
+    "section": "Educación y divulgación en salud",
+    "text": "Educación y divulgación en salud\n\nObesidad en Línea\nSitio web: https://obesidadenlinea.rf.gd/\nLibro abierto desarrollado con Pollen y Racket que aborda temas relacionados con obesidad, nutrición, metabolismo y medicina basada en evidencia.\nEl proyecto combina conocimientos médicos, divulgación científica y desarrollo tecnológico para acercar información sobre salud a pacientes y profesionales.\n\n\nCorporación Médica COVSA\nBlog: https://corporacioncovsa.blogspot.com/\nIniciativa orientada al desarrollo de proyectos educativos y de salud digital. A través de este proyecto se han impulsado actividades de divulgación, recursos para profesionales de la salud y herramientas tecnológicas relacionadas con la comunicación y la gestión sanitaria."
+  },
+  {
+    "objectID": "analysis/c00_proyectos.html#salud-digital-y-desarrollo-web",
+    "href": "analysis/c00_proyectos.html#salud-digital-y-desarrollo-web",
+    "title": "Proyectos",
+    "section": "Salud digital y desarrollo web",
+    "text": "Salud digital y desarrollo web\n\nMás Pacientes\nSitio web: https://maspacientes.kesug.com/\nProyecto orientado a ayudar a médicos y profesionales de la salud a desarrollar su presencia digital mediante sitios web, estrategias de contenido y sistemas de gestión de pacientes basados en WordPress.\n\n\nRegeneris Plasma\nSitio web: https://regenerisplasma.kesug.com/\nSitio web desarrollado para la promoción de servicios relacionados con medicina regenerativa y terapias biológicas.\n\n\nVital Suero\nSitio web: https://vitalsuero.kesug.com/\nProyecto de presencia digital orientado a servicios de sueroterapia y bienestar, desarrollado utilizando herramientas de gestión de contenidos."
+  },
+  {
+    "objectID": "analysis/c00_proyectos.html#tecnologías-y-herramientas",
+    "href": "analysis/c00_proyectos.html#tecnologías-y-herramientas",
+    "title": "Proyectos",
+    "section": "Tecnologías y herramientas",
+    "text": "Tecnologías y herramientas\nEntre las tecnologías y herramientas que utilizo en estos proyectos se encuentran:\n\nProgramación: R, Racket y programación funcional.\nAnálisis de datos: tidyverse, dplyr y ggplot2.\nMetaprogramación: base R y rlang.\nAnálisis bayesiano: rstanarm.\nDesarrollo de documentos y libros: Quarto y Pollen.\nControl de versiones: Git y GitHub.\nDesarrollo web: HTML, CSS, Bootstrap y WordPress.\nInteligencia artificial: herramientas aplicadas al aprendizaje, la programación y la productividad."
+  },
+  {
+    "objectID": "analysis/c00_proyectos.html#en-desarrollo",
+    "href": "analysis/c00_proyectos.html#en-desarrollo",
+    "title": "Proyectos",
+    "section": "En desarrollo",
+    "text": "En desarrollo\nActualmente continúo explorando la intersección entre programación, análisis de datos, pensamiento computacional e inteligencia artificial.\nUna de mis líneas de trabajo consiste en comprender cómo los lenguajes de programación representan y ejecutan código, y cómo podemos aprovechar esas capacidades para construir herramientas propias.\nTambién continúo desarrollando proyectos de Business Analytics que utilizan R y modelos bayesianos para explorar problemas reales.\nMi interés es seguir construyendo recursos educativos y herramientas prácticas que permitan comprender mejor los problemas, experimentar con diferentes formas de programación y utilizar la tecnología como apoyo para resolverlos."
   }
 ]

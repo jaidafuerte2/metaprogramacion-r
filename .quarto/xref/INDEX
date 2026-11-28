@@ -31,5 +31,14 @@
   },
   "analysis/c10.qmd": {
     "c10.html": "f50e484d"
+  },
+  "analysis/c00_prefacio.qmd": {
+    "c00_prefacio.html": "640f9ccd"
+  },
+  "analysis/c00_sobre_el_autor.qmd": {
+    "c00_sobre_el_autor.html": "e0393905"
+  },
+  "analysis/c00_proyectos.qmd": {
+    "c00_proyectos.html": "b07ded45"
   }
 }

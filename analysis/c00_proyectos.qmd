@@ -1,0 +1,116 @@
+---
+title: "Proyectos"
+lang: es
+format: html
+editor: visual
+---
+
+A lo largo de mi trayectoria he desarrollado proyectos relacionados con salud, educación, análisis de datos, programación y tecnología. Esta página reúne algunos de los proyectos más representativos de mi proceso de aprendizaje y construcción, especialmente aquellos que exploran la relación entre programación, análisis de información y desarrollo de herramientas.
+
+## Programación, lenguajes y metaprogramación
+
+### Programación y Metaprogramación en R
+
+**Sitio web:** [https://racket2r.netlify.app/](https://racket2r.netlify.app/)
+
+Libro abierto dedicado a comprender R como lenguaje de programación y explorar cómo podemos utilizar sus propias estructuras para construir, modificar y ejecutar código de manera programática.
+
+El recorrido parte de conceptos fundamentales como funciones, alcance, environments y closures, para avanzar hacia la representación de expresiones, la construcción de código, tidy evaluation y la metaprogramación.
+
+El proyecto utiliza Racket como referencia conceptual y Business Analytics como laboratorio práctico. Su objetivo es mostrar cómo podemos pasar de escribir análisis particulares a construir nuestras propias herramientas para automatizarlos.
+
+### Semántica en Acción
+
+**Sitio web:** [https://semantica-en-accion.netlify.app/](https://semantica-en-accion.netlify.app/)
+
+Libro de aprendizaje sobre paradigmas de programación, interpretación y semántica de lenguajes de programación.
+
+El proyecto explora diferentes formas de pensar y construir programas mediante experimentos prácticos. Su recorrido culmina con la construcción progresiva de un pequeño motor semántico basado en Datalog, que permite explorar cómo los programas pueden representar conocimiento, aplicar reglas y producir conclusiones.
+
+## Análisis de datos y pensamiento bayesiano
+
+### Business Analytics Bayesiano
+
+**Sitio web:** [https://bayes-blog.netlify.app/](https://bayes-blog.netlify.app/)
+
+Blog dedicado al desarrollo práctico del análisis de datos y el pensamiento bayesiano aplicados a problemas de negocio.
+
+El proyecto utiliza R y rstanarm para explorar situaciones relacionadas con ventas, rentabilidad, marketing y comportamiento de clientes.
+
+Los ejemplos se desarrollan principalmente con conjuntos de datos como Superstore, Telco Customer Churn y Marketing Campaign. El objetivo es mostrar cómo podemos utilizar modelos probabilísticos para comprender problemas de negocio y razonar mejor bajo incertidumbre.
+
+### Decisiones bajo incertidumbre — Business Analytics Bayesiano con R
+
+**Sitio web:** [https://bayesparadecisiones.netlify.app/](https://bayesparadecisiones.netlify.app/)
+
+Libro abierto dedicado a explicar conceptos de probabilidad, incertidumbre, pensamiento bayesiano y toma de decisiones mediante ejemplos prácticos desarrollados en R.
+
+El proyecto busca acercar el razonamiento probabilístico a problemas concretos, mostrando cómo los modelos y los datos pueden ayudarnos a evaluar diferentes escenarios y tomar decisiones cuando la información es incompleta.
+
+### Bayes para Obesidad
+
+**Sitio web:** [https://bayesparaobesidad.netlify.app/](https://bayesparaobesidad.netlify.app/)
+
+Proyecto de aprendizaje y divulgación centrado en el análisis de datos relacionados con obesidad y salud metabólica mediante herramientas de ciencia de datos, programación en R e inferencia bayesiana.
+
+## Educación y divulgación en salud
+
+### Obesidad en Línea
+
+**Sitio web:** [https://obesidadenlinea.rf.gd/](https://obesidadenlinea.rf.gd/)
+
+Libro abierto desarrollado con Pollen y Racket que aborda temas relacionados con obesidad, nutrición, metabolismo y medicina basada en evidencia.
+
+El proyecto combina conocimientos médicos, divulgación científica y desarrollo tecnológico para acercar información sobre salud a pacientes y profesionales.
+
+### Corporación Médica COVSA
+
+**Blog:** [https://corporacioncovsa.blogspot.com/](https://corporacioncovsa.blogspot.com/)
+
+Iniciativa orientada al desarrollo de proyectos educativos y de salud digital. A través de este proyecto se han impulsado actividades de divulgación, recursos para profesionales de la salud y herramientas tecnológicas relacionadas con la comunicación y la gestión sanitaria.
+
+## Salud digital y desarrollo web
+
+### Más Pacientes
+
+**Sitio web:** [https://maspacientes.kesug.com/](https://maspacientes.kesug.com/)
+
+Proyecto orientado a ayudar a médicos y profesionales de la salud a desarrollar su presencia digital mediante sitios web, estrategias de contenido y sistemas de gestión de pacientes basados en WordPress.
+
+### Regeneris Plasma
+
+**Sitio web:** [https://regenerisplasma.kesug.com/](https://regenerisplasma.kesug.com/)
+
+Sitio web desarrollado para la promoción de servicios relacionados con medicina regenerativa y terapias biológicas.
+
+### Vital Suero
+
+**Sitio web:** [https://vitalsuero.kesug.com/](https://vitalsuero.kesug.com/)
+
+Proyecto de presencia digital orientado a servicios de sueroterapia y bienestar, desarrollado utilizando herramientas de gestión de contenidos.
+
+## Tecnologías y herramientas
+
+Entre las tecnologías y herramientas que utilizo en estos proyectos se encuentran:
+
+- **Programación:** R, Racket y programación funcional.
+- **Análisis de datos:** tidyverse, dplyr y ggplot2.
+- **Metaprogramación:** base R y rlang.
+- **Análisis bayesiano:** rstanarm.
+- **Desarrollo de documentos y libros:** Quarto y Pollen.
+- **Control de versiones:** Git y GitHub.
+- **Desarrollo web:** HTML, CSS, Bootstrap y WordPress.
+- **Inteligencia artificial:** herramientas aplicadas al aprendizaje, la programación y la productividad.
+
+## En desarrollo
+
+Actualmente continúo explorando la intersección entre programación, análisis de datos, pensamiento computacional e inteligencia artificial.
+
+Una de mis líneas de trabajo consiste en comprender cómo los lenguajes de programación representan y ejecutan código, y cómo podemos aprovechar esas capacidades para construir herramientas propias.
+
+También continúo desarrollando proyectos de Business Analytics que utilizan R y modelos bayesianos para explorar problemas reales.
+
+Mi interés es seguir construyendo recursos educativos y herramientas prácticas que permitan comprender mejor los problemas, experimentar con diferentes formas de programación y utilizar la tecnología como apoyo para resolverlos.
+
+
+
