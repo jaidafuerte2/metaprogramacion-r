@@ -42,10 +42,10 @@ website:
         - analysis/c08.qmd
         - analysis/c09.qmd
         - analysis/c10.qmd
-      #- section: "PARTE III — ABSTRACCIÓN SINTÁCTICA."
+      - section: "PARTE III — CONSTRUIR ANÁLISIS."
         #href: analysis/m03.qmd
-        #contents:
-        #- analysis/c16.qmd
+        contents:
+        - analysis/c11.qmd
         #- analysis/c17.qmd
         #- analysis/c18.qmd
         #- analysis/c19.qmd

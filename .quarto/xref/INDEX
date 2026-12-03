@@ -40,5 +40,8 @@
   },
   "analysis/c00_proyectos.qmd": {
     "c00_proyectos.html": "b07ded45"
+  },
+  "analysis/c11.qmd": {
+    "c11.html": "d3cda21e"
   }
 }

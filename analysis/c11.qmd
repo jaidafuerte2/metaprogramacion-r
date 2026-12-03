@@ -1,0 +1,1513 @@
+---
+title: "11. De expresiones a fórmulas"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| message: false
+#| echo: false
+ 
+# Cargar librerías y superstore
+
+library(tidyverse)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+options(scipen = 999)
+```
+
+## 1. El problema: necesitamos construir análisis diferentes
+
+En los capítulos anteriores aprendimos que R puede representar el código mediante objetos, inspeccionar expresiones, construir llamadas y modificar estructuras que posteriormente pueden evaluarse.
+
+Ahora vamos a utilizar esas capacidades para resolver un problema concreto de Business Analytics.
+
+Imaginemos que trabajamos con el dataset Superstore Sales y queremos estudiar qué variables están relacionadas con las ganancias de la empresa.
+
+Podríamos comenzar escribiendo diferentes fórmulas:
+
+```{r}
+Profit ~ Sales
+
+Profit ~ Discount
+
+Profit ~ Quantity
+```
+
+Cada fórmula representa una especificación analítica diferente.
+
+La primera relaciona las ganancias con las ventas; la segunda, con los descuentos; y la tercera, con las cantidades vendidas.
+
+Pero aparece una pregunta interesante:
+
+**¿Y si queremos construir estas fórmulas automáticamente a partir de los nombres de las variables?**
+
+Por ejemplo, podríamos tener un vector:
+
+```{r}
+variables <- c(
+  "Sales",
+  "Discount",
+  "Quantity"
+)
+```
+
+Y utilizarlo para construir las tres fórmulas sin tener que escribirlas individualmente.
+
+Para conseguirlo necesitamos comprender qué es una fórmula y cómo podemos construirla mediante código.
+
+## 2. La pregunta: ¿qué es realmente una fórmula?
+
+Cuando escribimos:
+
+```r
+Profit ~ Sales
+```
+
+podría parecer que estamos utilizando una expresión especial de R.
+
+Y efectivamente estamos construyendo un objeto con características particulares.
+
+Comencemos con un experimento.
+
+### 2.1. Construir una fórmula
+
+```{r}
+f <- Profit ~ Sales
+
+f
+```
+
+Resultado:
+
+```text
+Profit ~ Sales
+```
+
+Ahora investiguemos el objeto:
+
+```{r}
+class(f)
+
+typeof(f)
+
+str(f)
+```
+
+Resultado:
+
+```text
+[1] "formula"
+
+[1] "language"
+
+Class 'formula' language Profit ~ Sales
+  ..- attr(*, ".Environment")=<environment: R_GlobalEnv>
+```
+
+Acabamos de descubrir tres características:
+
+1. El objeto tiene clase `formula`.
+2. Su tipo interno es `language`.
+3. Tiene asociado un atributo llamado `.Environment`.
+
+Esto es importante.
+
+Una fórmula no es simplemente una cadena de caracteres que contiene una expresión.
+
+Es un objeto de R construido a partir de una estructura del lenguaje, al que se le asigna una clase y un entorno asociado.
+
+### 2.2. Comparar una expresión y una fórmula
+
+Recordemos algo que estudiamos en la Sección II.
+
+Podemos representar una expresión sin evaluarla mediante `quote()`:
+
+```{r}
+expr <- quote(Sales + Profit)
+
+typeof(expr)
+
+class(expr)
+```
+
+Resultado:
+
+```text
+[1] "language"
+
+[1] "call"
+```
+
+Ahora comparemos:
+
+```{r}
+f <- Profit ~ Sales
+
+typeof(f)
+
+class(f)
+```
+
+Resultado:
+
+```text
+[1] "language"
+
+[1] "formula"
+```
+
+Observemos la diferencia:
+
+| Característica | Expresión | Fórmula |
+|---|---|---|
+| Ejemplo | `Sales + Profit` | `Profit ~ Sales` |
+| Tipo | `language` | `language` |
+| Clase | `call` | `formula` |
+| Atributo `.Environment` | No necesariamente | Sí |
+
+Ambos objetos utilizan estructuras del lenguaje de R, pero tienen clases y propósitos diferentes.
+
+La expresión representa una llamada.
+
+La fórmula representa una especificación que otras funciones pueden interpretar.
+
+Esta distinción será especialmente importante cuando trabajemos con modelos estadísticos.
+
+## 3. Descubriendo la estructura de una fórmula
+
+Ahora vamos a inspeccionar los componentes internos de una fórmula.
+
+Construyamos una:
+
+```{r}
+f <- Profit ~ Sales
+```
+
+Podemos acceder a sus elementos mediante doble corchete:
+
+```{r}
+f[[1]]
+
+f[[2]]
+
+f[[3]]
+```
+
+Resultado:
+
+```text
+`~`
+
+Profit
+
+Sales
+```
+
+¿Qué estamos observando?
+
+La fórmula tiene tres componentes:
+
+- El operador `~`.
+- La expresión del lado izquierdo.
+- La expresión del lado derecho.
+
+Podemos representarlo así:
+
+```text
+       ~
+      / \
+ Profit  Sales
+```
+
+El operador `~` se denomina tilde.
+
+En una fórmula estadística convencional:
+
+- El lado izquierdo representa la variable respuesta.
+- El lado derecho representa las variables explicativas o predictoras.
+
+Por tanto:
+
+```r
+Profit ~ Sales
+```
+
+representa una especificación en la que queremos relacionar `Profit` con `Sales`.
+
+### 3.1. ¿Qué sucede cuando tenemos varios predictores?
+
+Probemos:
+
+```{r}
+f2 <- Profit ~ Sales + Discount
+```
+
+Ahora:
+
+```{r}
+f2[[1]]
+
+f2[[2]]
+
+f2[[3]]
+```
+
+Resultado:
+
+```text
+`~`
+
+Profit
+
+Sales + Discount
+```
+
+Observemos que el tercer elemento ya no es un nombre individual, sino otra expresión.
+
+Podemos inspeccionarla:
+
+```{r}
+as.list(f2[[3]])
+```
+
+Resultado:
+
+```text
+[[1]]
+`+`
+
+[[2]]
+Sales
+
+[[3]]
+Discount
+```
+
+Esto nos permite observar que el lado derecho de la fórmula también puede contener estructuras del lenguaje.
+
+Por tanto, las fórmulas pueden representar relaciones más complejas que una simple pareja de nombres.
+
+### 3.2. Identificar las variables de una fórmula
+
+R proporciona una función muy útil:
+
+```r
+all.vars(f2)
+```
+
+Resultado:
+
+```text
+[1] "Profit" "Sales" "Discount"
+```
+
+`all.vars()` identifica los nombres de variables que aparecen en una expresión o fórmula.
+
+Es importante recordar que también incluye la variable respuesta.
+
+No devuelve exclusivamente los predictores.
+
+## 4. ¿Cómo se construyen las fórmulas?
+
+Hasta ahora hemos escrito directamente:
+
+```r
+Profit ~ Sales
+```
+
+Pero nuestro objetivo es construirlas mediante programación.
+
+R dispone de varias funciones que nos permiten hacerlo.
+
+### 4.1. La función `formula()`
+
+Podemos utilizar:
+
+```r
+f <- formula(Profit ~ Sales)
+
+f
+
+class(f)
+```
+
+Resultado:
+
+```text
+Profit ~ Sales
+
+[1] "formula"
+```
+
+También podemos aplicar `formula()` a un objeto que ya contiene una fórmula.
+
+Por ejemplo, construyamos un modelo:
+
+```{r}
+modelo <- lm(
+  Profit ~ Sales,
+  data = superstore
+)
+```
+
+Ahora:
+
+```{r}
+formula(modelo)
+```
+
+Resultado:
+
+```text
+Profit ~ Sales
+```
+
+Esto resulta interesante porque `formula()` permite obtener la especificación utilizada en diferentes objetos.
+
+Cuando recibe una fórmula, devuelve esa fórmula.
+
+Cuando recibe un modelo como el que acabamos de construir, extrae la fórmula utilizada para ajustarlo.
+
+Por tanto, no necesitamos utilizar `formula()` cada vez que queramos imprimir una fórmula. Podemos trabajar directamente con el objeto.
+
+### 4.2. La función `as.formula()`
+
+Imaginemos que tenemos una fórmula almacenada como texto:
+
+```{r}
+texto <- "Profit ~ Sales"
+
+class(texto)
+
+typeof(texto)
+```
+
+Resultado:
+
+```text
+[1] "character"
+
+[1] "character"
+```
+
+Es una cadena de caracteres, no una fórmula.
+
+Podemos transformarla:
+
+```{r}
+f <- as.formula(texto)
+
+f
+
+class(f)
+
+typeof(f)
+```
+
+Resultado:
+
+```text
+Profit ~ Sales
+
+[1] "formula"
+
+[1] "language"
+```
+
+También podemos construir otras fórmulas:
+
+```{r}
+as.formula("Profit ~ Discount")
+
+as.formula("Profit ~ Quantity")
+```
+
+Esta función resulta útil cuando recibimos una especificación escrita como texto y necesitamos convertirla en una fórmula.
+
+Sin embargo, hay que tener presente que convertir texto en una fórmula implica interpretarlo como código de R. No debemos hacerlo indiscriminadamente con texto procedente de fuentes no confiables.
+
+### 4.3. La función `reformulate()`
+
+Aquí encontramos una herramienta especialmente importante para nuestro proyecto.
+
+`reformulate()` permite construir fórmulas utilizando nombres de variables.
+
+Probemos:
+
+```{r}
+reformulate(
+  "Sales",
+  response = "Profit"
+)
+```
+
+Resultado:
+
+```text
+Profit ~ Sales
+```
+
+La función recibe dos componentes principales:
+
+| Argumento | Significado |
+|---|---|
+| `termlabels` | Términos que aparecerán a la derecha de `~`. |
+| `response` | Variable respuesta que aparecerá a la izquierda de `~`. |
+
+En nuestro ejemplo:
+
+```r
+reformulate(
+  "Sales",
+  response = "Profit"
+)
+```
+
+Estamos indicando:
+
+- Variable respuesta: `Profit`.
+- Variable predictora: `Sales`.
+
+El resultado es:
+
+```r
+Profit ~ Sales
+```
+
+Observemos que estamos proporcionando nombres de variables como cadenas de caracteres.
+
+No estamos proporcionando directamente las variables de nuestro data frame.
+
+Esto es precisamente lo que necesitamos para construir fórmulas programáticamente.
+
+### 4.4. Construir fórmulas con varios predictores
+
+Una ventaja de `reformulate()` es que puede recibir varios términos.
+
+```{r}
+reformulate(
+  c("Sales", "Discount"),
+  response = "Profit"
+)
+```
+
+Resultado:
+
+```text
+Profit ~ Sales + Discount
+```
+
+También podemos incorporar otra variable:
+
+```{r}
+reformulate(
+  c("Sales", "Discount", "Quantity"),
+  response = "Profit"
+)
+```
+
+Resultado:
+
+```text
+Profit ~ Sales + Discount + Quantity
+```
+
+Observemos lo que acabamos de conseguir.
+
+Con una función podemos construir diferentes especificaciones analíticas utilizando únicamente nombres de variables.
+
+No necesitamos escribir manualmente cada fórmula.
+
+## 5. Construir nuestra primera función: `crear_formula()`
+
+Ahora que conocemos `reformulate()`, podemos construir una función que automatice esta tarea.
+
+Queremos que nuestra función reciba:
+
+- El nombre de la variable respuesta.
+- El nombre o los nombres de las variables predictoras.
+
+Y devuelva una fórmula.
+
+### 5.1. Construcción de la función
+
+```{r}
+crear_formula <- function(respuesta, predictor) {
+
+  reformulate(
+    predictor,
+    response = respuesta
+  )
+
+}
+```
+
+Probemos:
+
+```{r}
+crear_formula(
+  "Profit",
+  "Sales"
+)
+```
+
+Resultado:
+
+```text
+Profit ~ Sales
+```
+
+Ahora:
+
+```{r}
+crear_formula(
+  "Profit",
+  "Discount"
+)
+```
+
+Resultado:
+
+```text
+Profit ~ Discount
+```
+
+Y finalmente:
+
+```{r}
+crear_formula(
+  "Profit",
+  "Quantity"
+)
+```
+
+Resultado:
+
+```text
+Profit ~ Quantity
+```
+
+¡Perfecto!
+
+Acabamos de construir una función que construye fórmulas.
+
+La función no realiza todavía ningún análisis estadístico.
+
+Su responsabilidad es generar una especificación que posteriormente podrá utilizar otra función.
+
+### 5.2. Nuestra función también puede recibir varios predictores
+
+Aunque el argumento se llama `predictor`, podemos proporcionarle un vector de nombres:
+
+```{r}
+crear_formula(
+  "Profit",
+  c("Sales", "Discount")
+)
+```
+
+Resultado:
+
+```text
+Profit ~ Sales + Discount
+```
+
+También:
+
+```{r}
+crear_formula(
+  "Profit",
+  c("Sales", "Discount", "Quantity")
+)
+```
+
+Resultado:
+
+```text
+Profit ~ Sales + Discount + Quantity
+```
+
+Esto ocurre porque `reformulate()` acepta varios términos.
+
+Por tanto, nuestra función puede trabajar tanto con un predictor como con varios.
+
+Más adelante, si ampliamos esta herramienta, podríamos cambiar el nombre del argumento a `predictores` para reflejar mejor su comportamiento.
+
+## 6. Los environments de las fórmulas
+
+Este apartado merece especial atención porque conecta directamente con lo que estudiamos en la Sección I.
+
+Hasta ahora aprendimos que:
+
+- Una función tiene un entorno donde fue creada.
+- Cada llamada a una función crea un entorno de ejecución.
+- Los entornos contienen bindings.
+- Las funciones conservan referencias a sus entornos de definición.
+
+Ahora descubriremos que las fórmulas también tienen asociado un entorno.
+
+### 6.1. El entorno de una función
+
+Recordemos nuestra función:
+
+```r
+crear_formula <- function(respuesta, predictor) {
+
+  reformulate(
+    predictor,
+    response = respuesta
+  )
+
+}
+```
+
+Podemos consultar dónde fue creada:
+
+```r
+environment(crear_formula)
+```
+
+Resultado:
+
+```text
+<environment: R_GlobalEnv>
+```
+
+Esto ocurre porque definimos la función en el entorno global.
+
+La función conserva ese entorno como su entorno de definición.
+
+### 6.2. El entorno de ejecución
+
+Ahora ejecutemos:
+
+```r
+crear_formula("Profit", "Sales")
+```
+
+La fórmula que obtenemos muestra un entorno diferente.
+
+Podemos investigarlo directamente:
+
+```r
+crear_formula <- function(respuesta, predictor) {
+
+  print(environment())
+
+  reformulate(
+    predictor,
+    response = respuesta
+  )
+
+}
+```
+
+Ejecutemos:
+
+```r
+crear_formula("Profit", "Sales")
+```
+
+Observaremos que primero se imprime un entorno.
+
+Después aparece la fórmula con ese mismo entorno asociado.
+
+Esto ocurre porque cada llamada a `crear_formula()` genera un nuevo entorno de ejecución.
+
+Ese entorno contiene los argumentos recibidos:
+
+```text
+respuesta = "Profit"
+
+predictor = "Sales"
+```
+
+Podemos imaginarlo así:
+
+```text
+R_GlobalEnv
+    |
+    |
+    | entorno de definición
+    |
+crear_formula()
+    |
+    |
+    | llamada a la función
+    |
+    v
+Entorno de ejecución
+    |
+    |-- respuesta = "Profit"
+    |
+    |-- predictor = "Sales"
+```
+
+La distinción es importante:
+
+**El entorno de definición de la función no es el mismo que el entorno de ejecución de una llamada.**
+
+Cada ejecución obtiene su propio entorno local.
+
+### 6.3. ¿Por qué la fórmula conserva ese entorno?
+
+Recordemos que `reformulate()` tiene un argumento llamado `env`.
+
+Su valor predeterminado es:
+
+```r
+parent.frame()
+```
+
+Esto significa que, si no especificamos otro entorno, la fórmula queda asociada al entorno desde el cual se llamó a `reformulate()`.
+
+En nuestro ejemplo, `reformulate()` se ejecuta dentro de `crear_formula()`.
+
+Por tanto, la fórmula conserva el entorno de ejecución de esa llamada.
+
+Podemos comprobarlo:
+
+```{r}
+crear_formula <- function(respuesta, predictor) {
+
+  reformulate(
+    predictor,
+    response = respuesta
+  )
+
+}
+
+f_sales <- crear_formula(
+  "Profit",
+  "Sales"
+)
+
+environment(f_sales)
+```
+
+Resultado:
+
+```text
+<environment: 0x...>
+```
+
+El identificador hexadecimal variará entre ejecuciones.
+
+Ahora inspeccionemos ese entorno:
+
+```{r}
+env_f <- environment(f_sales)
+
+ls(env_f)
+```
+
+Resultado:
+
+```text
+[1] "predictor" "respuesta"
+```
+
+Podemos consultar los valores almacenados:
+
+```{r}
+mget(
+  ls(env_f),
+  envir = env_f
+)
+```
+
+Resultado:
+
+```text
+$predictor
+[1] "Sales"
+
+$respuesta
+[1] "Profit"
+```
+
+¡Aquí está el descubrimiento!
+
+Aunque la ejecución de `crear_formula()` terminó, el entorno continúa existiendo porque la fórmula conserva una referencia a él.
+
+Esto nos recuerda algo que aprendimos cuando estudiamos closures.
+
+Los entornos pueden sobrevivir a la finalización de una llamada si otros objetos todavía los referencian.
+
+### 6.4. ¿Podemos controlar el entorno de una fórmula?
+
+Sí.
+
+Podemos utilizar el argumento `env` de `reformulate()`.
+
+Modifiquemos nuestra función:
+
+```{r}
+crear_formula <- function(respuesta, predictor) {
+
+  reformulate(
+    predictor,
+    response = respuesta,
+    env = parent.frame()
+  )
+
+}
+```
+
+Ahora:
+
+```{r}
+f_sales <- crear_formula(
+  "Profit",
+  "Sales"
+)
+
+environment(f_sales)
+```
+
+Resultado:
+
+```text
+<environment: R_GlobalEnv>
+```
+
+¿Por qué?
+
+Porque estamos indicando explícitamente que la fórmula debe conservar el entorno desde el cual se llamó a `crear_formula()`.
+
+En este ejemplo, ese entorno es el global.
+
+También podríamos utilizar:
+
+```r
+env = globalenv()
+```
+
+Pero esto obliga a asociar siempre las fórmulas al entorno global.
+
+En cambio, `parent.frame()` permite que la función se adapte al entorno desde el cual se invoque.
+
+**Una precisión importante:** el entorno asociado a una fórmula no es necesariamente el lugar donde se encuentran las columnas del data frame. Cuando una función de modelado recibe `data = superstore`, normalmente busca primero las variables dentro de esos datos. El entorno de la fórmula proporciona un contexto adicional para resolver nombres que no se encuentran en el data frame.
+
+Esta distinción será importante cuando estudiemos la evaluación de expresiones dentro de datos.
+
+## 7. Aplicación a Business Analytics
+
+Ahora vamos a utilizar lo aprendido con nuestro dataset Superstore Sales.
+
+### 7.1. Cargar los datos
+
+```r
+library(tidyverse)
+
+path <- "/content/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+```
+
+Comprobemos su estructura:
+
+```{r}
+glimpse(superstore)
+```
+
+En nuestro experimento trabajamos con:
+
+- 9,994 observaciones.
+- 21 columnas.
+- Variables como `Sales`, `Discount`, `Quantity` y `Profit`.
+
+Queremos construir fórmulas para explorar distintas relaciones entre las variables del negocio.
+
+### 7.2. Comprobar que las variables existen
+
+Antes de construir nuestras especificaciones, podemos comprobar que las variables necesarias están presentes.
+
+```{r}
+stopifnot(
+  all(
+    c(
+      "Profit",
+      "Sales",
+      "Discount",
+      "Quantity"
+    ) %in% names(superstore)
+  )
+)
+```
+
+¿Qué hace este código?
+
+Primero:
+
+```r
+names(superstore)
+```
+
+Obtiene los nombres de las columnas.
+
+Después:
+
+```r
+c(
+  "Profit",
+  "Sales",
+  "Discount",
+  "Quantity"
+) %in% names(superstore)
+```
+
+Comprueba si cada nombre pertenece al conjunto de columnas.
+
+El resultado es un vector lógico:
+
+```text
+TRUE TRUE TRUE TRUE
+```
+
+La función `all()` comprueba que todos los valores sean verdaderos.
+
+Finalmente, `stopifnot()` detiene la ejecución si la condición no se cumple.
+
+De esta manera evitamos continuar con una especificación que utiliza variables inexistentes.
+
+### 7.3. Construir varias fórmulas
+
+Ahora podemos utilizar nuestra función:
+
+```{r}
+f1 <- crear_formula(
+  "Profit",
+  "Sales"
+)
+
+f2 <- crear_formula(
+  "Profit",
+  "Discount"
+)
+
+f3 <- crear_formula(
+  "Profit",
+  "Quantity"
+)
+```
+
+Imprimamos las fórmulas:
+
+```{r}
+f1
+
+f2
+
+f3
+```
+
+Resultado:
+
+```text
+Profit ~ Sales
+
+Profit ~ Discount
+
+Profit ~ Quantity
+```
+
+Hemos construido tres especificaciones analíticas mediante una misma función.
+
+### 7.4. Guardar las fórmulas en una lista
+
+Podemos reunirlas en una lista:
+
+```{r}
+formulas <- list(
+
+  ventas = crear_formula(
+    "Profit",
+    "Sales"
+  ),
+
+  descuento = crear_formula(
+    "Profit",
+    "Discount"
+  ),
+
+  cantidad = crear_formula(
+    "Profit",
+    "Quantity"
+  )
+
+)
+```
+
+Ahora:
+
+```{r}
+formulas
+```
+
+Podemos consultar individualmente cada elemento:
+
+```{r}
+formulas$ventas
+
+formulas$descuento
+
+formulas$cantidad
+```
+
+Observemos que cada elemento es un objeto fórmula.
+
+La lista nos permite almacenar diferentes especificaciones para utilizarlas posteriormente.
+
+### 7.5. Generar fórmulas mediante `lapply()`
+
+Podemos dar un paso adicional.
+
+En lugar de escribir cada llamada a `crear_formula()`, podemos construir un vector con los nombres de las variables:
+
+```{r}
+variables <- c(
+  "Sales",
+  "Discount",
+  "Quantity"
+)
+```
+
+Ahora utilizamos `lapply()`:
+
+```{r}
+formulas <- lapply(
+  variables,
+  function(variable) {
+
+    crear_formula(
+      "Profit",
+      variable
+    )
+
+  }
+)
+```
+
+Consultemos el resultado:
+
+```{r}
+formulas
+```
+
+Obtendremos una lista con las tres fórmulas.
+
+También podemos acceder a cada una:
+
+```{r}
+formulas[[1]]
+
+formulas[[2]]
+
+formulas[[3]]
+```
+
+El resultado es equivalente a nuestras especificaciones anteriores.
+
+Pero hemos cambiado la manera de construirlas.
+
+Ahora basta con modificar el vector de variables para generar nuevas fórmulas.
+
+Por ejemplo:
+
+```r
+nuevas_variables <- c(
+  "Sales",
+  "Discount",
+  "Quantity",
+  "Sales"
+)
+```
+
+Y podemos volver a utilizar el mismo procedimiento.
+
+Esta es una primera muestra de programación aplicada al análisis de datos: una función recibe nombres de variables y construye especificaciones que pueden almacenarse y reutilizarse.
+
+## 8. Una conexión con los modelos estadísticos
+
+Hasta ahora hemos construido fórmulas, pero todavía no hemos utilizado esas fórmulas para ajustar modelos.
+
+Hagamos una pequeña conexión con algo que ya conocemos.
+
+```{r}
+modelo <- lm(
+  Profit ~ Sales,
+  data = superstore
+)
+```
+
+Podemos consultar el modelo:
+
+```{r}
+modelo
+```
+
+Y recuperar su fórmula:
+
+```{r}
+formula(modelo)
+```
+
+Resultado:
+
+```text
+Profit ~ Sales
+```
+
+Esto permite comprender el papel de una fórmula dentro de una función de modelado.
+
+La fórmula describe la especificación del análisis.
+
+La función `lm()` recibe esa especificación y la utiliza para ajustar un modelo.
+
+Por tanto, estamos comenzando a separar dos responsabilidades:
+
+1. Construir la especificación.
+2. Ejecutar el análisis utilizando esa especificación.
+
+Esta separación será fundamental cuando construyamos funciones capaces de generar análisis completos.
+
+Todavía no necesitamos profundizar en los modelos estadísticos. Nuestro objetivo en este capítulo es aprender a construir las especificaciones.
+
+## 9. Conexión con Racket
+
+En Racket podemos construir estructuras que representan expresiones y posteriormente utilizarlas en procesos de evaluación.
+
+Por ejemplo:
+
+```racket
+(define expr '(+ 10 20))
+```
+
+Aquí tenemos una estructura que representa una expresión.
+
+En R hemos estudiado algo parecido:
+
+```r
+expr <- quote(10 + 20)
+```
+
+También podemos construir fórmulas mediante código:
+
+```r
+reformulate(
+  "Sales",
+  response = "Profit"
+)
+```
+
+La conexión conceptual es que ambos lenguajes permiten trabajar con estructuras que representan expresiones o especificaciones.
+
+Sin embargo, debemos distinguir sus propósitos.
+
+En Racket, una lista como:
+
+```racket
+'(+ 10 20)
+```
+
+representa una expresión de Racket.
+
+En R, una fórmula como:
+
+```r
+Profit ~ Sales
+```
+
+es un objeto de clase `formula` que utiliza una estructura del lenguaje y conserva un entorno asociado.
+
+No son exactamente el mismo tipo de objeto ni tienen necesariamente el mismo comportamiento.
+
+La idea que nos interesa es más general:
+
+**Un programa puede construir estructuras que posteriormente serán interpretadas por otras partes del programa.**
+
+En este capítulo hemos aplicado esa idea a las fórmulas estadísticas.
+
+## 10. Ejercicios
+
+Los siguientes ejercicios permiten practicar directamente lo que hemos aprendido.
+
+No buscamos construir soluciones complejas. Queremos experimentar con fórmulas, inspeccionar sus componentes y comenzar a generar especificaciones mediante funciones.
+
+### Ejercicio 1. Construir una fórmula
+
+Crea una fórmula directamente:
+
+```r
+f <- Profit ~ Sales
+```
+
+Después:
+
+1. Consulta su clase.
+2. Consulta su tipo.
+3. Inspecciona su estructura mediante `str()`.
+
+**Solución:**
+
+```{r}
+f <- Profit ~ Sales
+
+class(f)
+
+typeof(f)
+
+str(f)
+```
+
+Resultado:
+
+```text
+[1] "formula"
+
+[1] "language"
+
+Class 'formula' language Profit ~ Sales
+  ..- attr(*, ".Environment")=<environment: R_GlobalEnv>
+```
+
+### Ejercicio 2. Utilizar `reformulate()`
+
+Construye la fórmula:
+
+```r
+Profit ~ Discount
+```
+
+Utilizando exclusivamente `reformulate()`.
+
+Después construye:
+
+```r
+Profit ~ Quantity
+```
+
+**Solución:**
+
+```{r}
+reformulate(
+  "Discount",
+  response = "Profit"
+)
+
+reformulate(
+  "Quantity",
+  response = "Profit"
+)
+```
+
+
+### Ejercicio 3. Crear nuestra primera función
+
+Construye una función llamada `crear_formula()` que reciba:
+
+- `respuesta`
+- `predictor`
+
+La función debe utilizar `reformulate()`.
+
+Comprueba que funcione con:
+
+```r
+crear_formula("Profit", "Sales")
+
+crear_formula("Profit", "Discount")
+
+crear_formula("Profit", "Quantity")
+```
+
+**Solución:**
+
+```{r}
+crear_formula <- function(respuesta, predictor) {
+
+  reformulate(
+    predictor,
+    response = respuesta
+  )
+
+}
+
+crear_formula("Profit", "Sales")
+
+crear_formula("Profit", "Discount")
+
+crear_formula("Profit", "Quantity")
+```
+
+Resultados:
+
+```text
+Profit ~ Sales
+
+Profit ~ Discount
+
+Profit ~ Quantity
+```
+
+### Ejercicio 4. Construir varias fórmulas
+
+Utilizando tu función `crear_formula()`, construye las siguientes especificaciones:
+
+```r
+Profit ~ Sales
+
+Profit ~ Discount
+
+Profit ~ Quantity
+```
+
+Guárdalas dentro de una lista llamada `mis_formulas`.
+
+Después imprime la lista y consulta individualmente cada fórmula.
+
+**Solución:**
+
+```r
+mis_variables <- c(
+  "Sales",
+  "Discount",
+  "Quantity"
+)
+
+mis_formulas <- lapply(
+  mis_variables,
+  function(variable) {
+
+    crear_formula(
+      "Profit",
+      variable
+    )
+
+  }
+)
+
+mis_formulas
+```
+
+Para consultar individualmente:
+
+```r
+mis_formulas[[1]]
+
+mis_formulas[[2]]
+
+mis_formulas[[3]]
+```
+
+Asignar nombres a los elementos de la lista:
+
+```r
+names(mis_formulas) <- c(
+  "ventas",
+  "descuento",
+  "cantidad"
+)
+```
+
+Consultar las variables mediante sus nombres:
+
+```r
+mis_formulas$ventas
+
+mis_formulas$descuento
+
+mis_formulas$cantidad
+```
+
+Esta mejora es opcional.
+
+## 11. Cierre: de las expresiones a las especificaciones analíticas
+
+En este capítulo hemos dado un paso importante en nuestro recorrido.
+
+En la Sección II aprendimos que R puede representar, inspeccionar, construir y modificar expresiones.
+
+Ahora hemos utilizado esa comprensión para construir objetos que representan especificaciones analíticas.
+
+Hemos descubierto que:
+
+- Una fórmula es un objeto de R.
+- Su tipo interno es `language`.
+- Su clase es `formula`.
+- El operador `~` permite representar una relación entre una respuesta y uno o varios términos explicativos.
+- `formula()` permite obtener fórmulas de diferentes objetos.
+- `as.formula()` convierte una representación textual en una fórmula.
+- `reformulate()` construye fórmulas a partir de nombres de variables.
+- Una fórmula conserva un entorno asociado.
+- Podemos construir funciones que generan fórmulas.
+- Podemos almacenar diferentes especificaciones en listas.
+- Podemos utilizar `lapply()` para generar varias fórmulas automáticamente.
+
+Pero lo más importante no es recordar una lista de funciones.
+
+Lo verdaderamente interesante es la nueva capacidad que hemos adquirido:
+
+**Ahora podemos construir programáticamente las especificaciones que utilizarán nuestros análisis.**
+
+Esto cambia nuestra perspectiva.
+
+En lugar de escribir manualmente cada análisis, podemos comenzar a describirlo mediante objetos que nuestro propio programa puede construir y utilizar.
+
+En el siguiente capítulo daremos un paso más.
+
+Hasta ahora hemos trabajado con nombres de variables representados como cadenas de caracteres:
+
+```r
+"Sales"
+
+"Discount"
+
+"Quantity"
+```
+
+Pero aparece una nueva pregunta:
+
+**¿Qué sucede cuando queremos que una función trabaje directamente con los nombres de las columnas de un data frame, en lugar de recibirlos como cadenas de caracteres?**
+
+Por ejemplo, queremos poder escribir algo como:
+
+```r
+analisis_descriptivo(
+  superstore,
+  Sales
+)
+```
+
+En lugar de:
+
+```r
+analisis_descriptivo(
+  superstore,
+  "Sales"
+)
+```
+
+Esta diferencia nos conducirá al siguiente problema de nuestro recorrido:
+
+**Cuando los nombres de las variables también son datos.**
+
+Y con ello comenzaremos a comprender la evaluación no estándar y la programación con datos en R.
+
