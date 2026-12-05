@@ -2701,5 +2701,305 @@
       "PARTE III — CONSTRUIR ANÁLISIS.",
       "11. De expresiones a fórmulas"
     ]
+  },
+  {
+    "objectID": "analysis/c12.html",
+    "href": "analysis/c12.html",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "",
+    "text": "Hasta ahora hemos utilizado expresiones como:\ndatos %&gt;%\n  summarise(\n    promedio = mean(Sales)\n  )\nEl código es sencillo. Le pedimos a R que calcule el promedio de la columna Sales.\nPero imaginemos que queremos construir una función que pueda calcular el promedio de cualquier columna numérica.\nPodríamos intentar:\nvariable &lt;- \"Sales\"\n\ndatos %&gt;%\n  summarise(\n    promedio = mean(variable)\n  )\nAl ejecutar el código obtenemos un resultado inesperado:\nWarning message:\nargument is not numeric or logical: returning NA\nEl resultado es NA.\n¿Por qué?\nPorque variable contiene el texto \"Sales\", no los valores numéricos de la columna.\nPodemos comprobarlo:\nvariable\nclass(variable)\ntypeof(variable)\nResultados:\n\"Sales\"\n\"character\"\n\"character\"\nAquí aparece una distinción fundamental:\n\nSales es el nombre de una columna.\n\"Sales\" es una cadena de caracteres.\nvariable es un objeto que contiene esa cadena.\ndatos$Sales contiene los valores numéricos de la columna.\n\nAunque están relacionados, no son lo mismo.\nLa pregunta que guiará este capítulo es:\n¿Cómo podemos utilizar el nombre de una variable, almacenado como un dato, para seleccionar dinámicamente una columna y realizar un análisis?",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#un-experimento-adicional",
+    "href": "analysis/c12.html#un-experimento-adicional",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "Un experimento adicional",
+    "text": "Un experimento adicional\nPodemos comprobar que variable sigue siendo un objeto del entorno de R, incluso cuando trabajamos dentro de summarise().\n\nvariable &lt;- \"Sales\"\n\ndatos %&gt;%\n  summarise(\n    etiqueta = first(variable)\n  )\n\n# A tibble: 1 × 1\n  etiqueta\n  &lt;chr&gt;   \n1 Sales   \n\n\nEn este caso, variable no es una columna de datos.\nPor tanto, dplyr puede encontrar el objeto variable en el entorno desde el que se evalúa la expresión.\nEsto nos permite introducir una pregunta:\nCuando escribimos un nombre dentro de summarise(), ¿cómo sabe R dónde buscarlo?",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#el-contexto-de-datos",
+    "href": "analysis/c12.html#el-contexto-de-datos",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "El contexto de datos",
+    "text": "El contexto de datos\nObservemos nuevamente:\n\ndatos %&gt;%\n  summarise(\n    promedio = mean(Sales)\n  )\n\n# A tibble: 1 × 1\n  promedio\n     &lt;dbl&gt;\n1     359.\n\n\nLa columna Sales puede utilizarse directamente, aunque no hayamos escrito:\ndatos$Sales\n¿Por qué?\nPorque summarise() evalúa la expresión dentro de un contexto donde las columnas del data frame están disponibles mediante sus nombres.\nEn otras palabras, dplyr proporciona un contexto de evaluación que permite utilizar los nombres de las columnas como si fueran variables disponibles directamente.\nEsto es lo que conocemos como data masking.\nNo significa que las columnas hayan pasado a formar parte del entorno global de R.\nTampoco significa que el data frame haya sido convertido en un entorno ordinario.\nEs un mecanismo de evaluación proporcionado por las funciones de dplyr.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#qué-ocurre-cuando-un-nombre-existe-en-ambos-lugares",
+    "href": "analysis/c12.html#qué-ocurre-cuando-un-nombre-existe-en-ambos-lugares",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "¿Qué ocurre cuando un nombre existe en ambos lugares?",
+    "text": "¿Qué ocurre cuando un nombre existe en ambos lugares?\nRealicemos otro experimento.\n\nSales &lt;- 999\n\ndatos %&gt;%\n  summarise(\n    promedio = mean(Sales)\n  )\n\n# A tibble: 1 × 1\n  promedio\n     &lt;dbl&gt;\n1     359.\n\n\nAunque existe un objeto llamado Sales en nuestro entorno, dentro de esta expresión dplyr encuentra primero la columna Sales de los datos.\nPodemos hacerlo más explícito utilizando dos herramientas:\n\n.data: hace referencia a las variables de los datos.\n.env: hace referencia a los objetos del entorno de evaluación.\n\n\nSales &lt;- 999\n\ndatos %&gt;%\n  summarise(\n    promedio_datos = mean(.data$Sales),\n    valor_entorno = .env$Sales\n  )\n\n# A tibble: 1 × 2\n  promedio_datos valor_entorno\n           &lt;dbl&gt;         &lt;dbl&gt;\n1           359.           999\n\n\nAhora hemos indicado expresamente dónde debe buscar cada nombre.\nEsto es especialmente útil cuando estamos escribiendo funciones que reciben datos y también utilizan objetos definidos fuera de ellos.\nUna distinción importante: .data y .env son pronombres especiales utilizados en contextos de evaluación de tidyverse. No son simplemente nombres alternativos para un data frame y un entorno ordinario.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#qué-significa-exactamente-.datavariable",
+    "href": "analysis/c12.html#qué-significa-exactamente-.datavariable",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "¿Qué significa exactamente .data[[variable]]?",
+    "text": "¿Qué significa exactamente .data[[variable]]?\nDescompongamos la expresión.\n.data[[variable]]\nPodemos interpretarla en dos partes:\nPrimera parte: .data\nIndica que queremos acceder a una variable perteneciente al conjunto de datos que está siendo utilizado en el contexto de evaluación.\nSegunda parte: [[variable]]\nUtiliza el contenido de variable como nombre de la columna que queremos seleccionar.\nPor ejemplo:\nvariable &lt;- \"Profit\"\n\ndatos %&gt;%\n  summarise(\n    promedio = mean(.data[[variable]])\n  )\nEs equivalente, para este caso, a escribir:\ndatos %&gt;%\n  summarise(\n    promedio = mean(Profit)\n  )\nLa diferencia es que la primera expresión permite seleccionar la columna dinámicamente.\nEsta capacidad será fundamental para construir funciones de análisis programático.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#una-pequeña-mejora",
+    "href": "analysis/c12.html#una-pequeña-mejora",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "Una pequeña mejora",
+    "text": "Una pequeña mejora\nPodemos incorporar una comprobación para evitar errores cuando el usuario proporciona un nombre que no existe.\n\npromedio_variable &lt;- function(datos, variable) {\n\n  if (!is.character(variable) ||\n      length(variable) != 1 ||\n      is.na(variable)) {\n\n    stop(\"variable debe ser un único nombre de columna.\")\n\n  }\n\n  if (!variable %in% names(datos)) {\n\n    stop(\"La variable solicitada no existe en los datos.\")\n\n  }\n\n  if (!is.numeric(datos[[variable]])) {\n\n    stop(\"La variable seleccionada debe ser numérica.\")\n\n  }\n\n  datos %&gt;%\n    summarise(\n      promedio = mean(.data[[variable]], na.rm = TRUE)\n    )\n\n}\n\nProbemos:\n\npromedio_variable(datos, \"Sales\")\n\n# A tibble: 1 × 1\n  promedio\n     &lt;dbl&gt;\n1     359.\n\npromedio_variable(datos, \"Profit\")\n\n# A tibble: 1 × 1\n  promedio\n     &lt;dbl&gt;\n1     61.5\n\n\nY ahora probemos un nombre inexistente:\npromedio_variable(datos, \"Revenue\")\nLa función debe producir un mensaje de error indicando que la variable no existe.\nEsta comprobación no es el tema principal del capítulo, pero ilustra una buena práctica: las funciones programáticas deben verificar que reciben los argumentos que necesitan.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#una-diferencia-importante",
+    "href": "analysis/c12.html#una-diferencia-importante",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "Una diferencia importante",
+    "text": "Una diferencia importante\nEn Racket podemos trabajar explícitamente con entornos y utilizar mecanismos de evaluación para controlar dónde se resuelven determinados nombres.\nEn R, dplyr proporciona un sistema de evaluación orientado a datos que permite utilizar nombres de columnas directamente dentro de ciertas expresiones.\nPor tanto, aunque existen conexiones conceptuales entre ambos lenguajes, no debemos considerar que el data masking de dplyr sea simplemente equivalente a evaluar una expresión en un entorno de Racket.\nLa idea que nos interesa conservar es esta:\nEl significado de un nombre depende del mecanismo y del contexto en el que se evalúa.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#ejercicio-1.-acceder-a-una-columna-mediante-.data",
+    "href": "analysis/c12.html#ejercicio-1.-acceder-a-una-columna-mediante-.data",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "Ejercicio 1. Acceder a una columna mediante .data",
+    "text": "Ejercicio 1. Acceder a una columna mediante .data\nUtiliza el siguiente código:\nvariable &lt;- \"Sales\"\n\ndatos %&gt;%\n  summarise(\n    promedio = mean(.data[[variable]])\n  )\nModifica el contenido de variable para que seleccione la columna Profit.\nComprueba que el código sigue funcionando sin modificar la expresión de summarise().",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#ejercicio-2.-crear-una-función",
+    "href": "analysis/c12.html#ejercicio-2.-crear-una-función",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "Ejercicio 2. Crear una función",
+    "text": "Ejercicio 2. Crear una función\nConstruye una función llamada promedio_variable() que reciba:\n\ndatos;\nvariable.\n\nLa función debe calcular el promedio de la columna indicada mediante .data[[variable]].\nPruébala con \"Sales\" y \"Profit\".",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#ejercicio-3.-incorporar-la-mediana",
+    "href": "analysis/c12.html#ejercicio-3.-incorporar-la-mediana",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "Ejercicio 3. Incorporar la mediana",
+    "text": "Ejercicio 3. Incorporar la mediana\nModifica tu función para que calcule simultáneamente:\n\nel promedio;\nla mediana.\n\nUtiliza summarise() y conserva la posibilidad de seleccionar dinámicamente la columna.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#ejercicio-4.-analizar-varias-variables",
+    "href": "analysis/c12.html#ejercicio-4.-analizar-varias-variables",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "Ejercicio 4. Analizar varias variables",
+    "text": "Ejercicio 4. Analizar varias variables\nCrea un vector:\nindicadores &lt;- c(\"Sales\", \"Profit\")\nUtiliza un bucle for para aplicar tu función a cada variable.\nEl resultado debe permitir identificar qué indicador estás analizando.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#el-problema-queremos-analizar-diferentes-variables",
+    "href": "analysis/c12.html#el-problema-queremos-analizar-diferentes-variables",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "",
+    "text": "Hasta ahora hemos utilizado expresiones como:\ndatos %&gt;%\n  summarise(\n    promedio = mean(Sales)\n  )\nEl código es sencillo. Le pedimos a R que calcule el promedio de la columna Sales.\nPero imaginemos que queremos construir una función que pueda calcular el promedio de cualquier columna numérica.\nPodríamos intentar:\nvariable &lt;- \"Sales\"\n\ndatos %&gt;%\n  summarise(\n    promedio = mean(variable)\n  )\nAl ejecutar el código obtenemos un resultado inesperado:\nWarning message:\nargument is not numeric or logical: returning NA\nEl resultado es NA.\n¿Por qué?\nPorque variable contiene el texto \"Sales\", no los valores numéricos de la columna.\nPodemos comprobarlo:\nvariable\nclass(variable)\ntypeof(variable)\nResultados:\n\"Sales\"\n\"character\"\n\"character\"\nAquí aparece una distinción fundamental:\n\nSales es el nombre de una columna.\n\"Sales\" es una cadena de caracteres.\nvariable es un objeto que contiene esa cadena.\ndatos$Sales contiene los valores numéricos de la columna.\n\nAunque están relacionados, no son lo mismo.\nLa pregunta que guiará este capítulo es:\n¿Cómo podemos utilizar el nombre de una variable, almacenado como un dato, para seleccionar dinámicamente una columna y realizar un análisis?",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#los-nombres-y-los-valores-no-son-lo-mismo",
+    "href": "analysis/c12.html#los-nombres-y-los-valores-no-son-lo-mismo",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "2. Los nombres y los valores no son lo mismo",
+    "text": "2. Los nombres y los valores no son lo mismo\nComencemos con un experimento pequeño.\n\n2.1. Nuestro conjunto de datos\nUtilizaremos un tibble de ocho observaciones.\nlibrary(dplyr)\n\ndatos &lt;- tibble(\n  Category = c(\n    \"Furniture\", \"Technology\", \"Office Supplies\",\n    \"Furniture\", \"Technology\", \"Office Supplies\",\n    \"Furniture\", \"Technology\"\n  ),\n  Sales = c(\n    250, 450, 120, 320, 680, 90, 410, 550\n  ),\n  Profit = c(\n    35, 90, 18, 42, 130, 12, 55, 110\n  )\n)\n\ndatos\nTenemos tres columnas:\n\nCategory: categoría del producto.\nSales: ventas.\nProfit: ganancias.\n\nPrimero calculamos el promedio de las ventas:\ndatos %&gt;%\n  summarise(\n    promedio = mean(Sales)\n  )\nResultado:\n# A tibble: 1 × 1\n  promedio\n     &lt;dbl&gt;\n1   358.75\nTodo funciona correctamente.\nAhora intentemos utilizar el nombre de la columna almacenado en un objeto:\nvariable &lt;- \"Sales\"\n\ndatos %&gt;%\n  summarise(\n    promedio = mean(variable)\n  )\nObtenemos una advertencia y un resultado NA.\n¿Qué ocurrió?\nDentro de summarise(), R encuentra el objeto variable y obtiene su contenido: la cadena \"Sales\".\nNo interpreta automáticamente esa cadena como una referencia a la columna Sales.\nPara R, el contenido de variable sigue siendo texto.\n\n\n2.2. Una diferencia que debemos recordar\nComparemos:\nSales\n\"Sales\"\nLa primera expresión representa un nombre que R debe buscar y evaluar.\nLa segunda es una cadena de caracteres cuyo contenido es Sales.\nPodemos relacionar esta diferencia con los capítulos anteriores.\nEn los capítulos de la sección II aprendimos que los nombres y las expresiones pueden representarse mediante objetos de R.\nAhora encontramos otra situación: un nombre puede almacenarse como una cadena de caracteres y utilizarse posteriormente para seleccionar una columna.\nNo necesitamos construir una expresión mediante quote() o eval() para resolver este problema.\nR ofrece mecanismos más sencillos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#dónde-está-buscando-r",
+    "href": "analysis/c12.html#dónde-está-buscando-r",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "3. ¿Dónde está buscando R?",
+    "text": "3. ¿Dónde está buscando R?\nAntes de continuar, necesitamos recuperar una idea importante de los primeros capítulos.\nCuando R encuentra un nombre, debe resolverlo: necesita determinar a qué objeto se refiere.\nEn una función ordinaria, el mecanismo de búsqueda depende de las reglas de evaluación y de los entornos que estudiamos anteriormente.\nSin embargo, las funciones de dplyr como summarise() introducen una característica adicional.\n\n3.1. Un experimento con dos objetos llamados Sales\nCreemos una variable en el entorno global:\nSales &lt;- 999\nAhora tenemos dos referencias diferentes:\n\ndatos$Sales: los valores de la columna.\nSales: el objeto del entorno global.\n\nProbemos:\ndatos %&gt;%\n  summarise(\n    promedio = mean(Sales)\n  )\nResultado:\npromedio = 358.75\n¿Por qué no obtenemos 999?\nPorque summarise() utiliza un mecanismo denominado data masking.\nEn términos sencillos, dplyr crea un contexto de evaluación en el que las columnas de los datos pueden utilizarse directamente mediante sus nombres.\nCuando encuentra Sales, busca primero en ese contexto de datos.\nPor eso utiliza la columna y no el objeto global.\n\n\n3.2. El pronombre .data\nPodemos indicar explícitamente que queremos utilizar una columna:\ndatos %&gt;%\n  summarise(\n    promedio = mean(.data$Sales)\n  )\nTambién podemos utilizar:\ndatos %&gt;%\n  summarise(\n    promedio = mean(.data[[\"Sales\"]])\n  )\nAmbas expresiones seleccionan la columna Sales.\nEl pronombre .data permite referirnos explícitamente a los datos disponibles dentro del contexto de evaluación.\nPodemos leerlo intuitivamente como:\n«Estoy hablando de una variable que pertenece a estos datos».\nHay algo importante: .data no es un data frame ni un entorno ordinario. Es un pronombre proporcionado por rlang para utilizarlo en contextos de evaluación de datos.\nNo debemos confundirlo con una variable que contenga nuestros datos.\n\n\n3.3. El pronombre .env\nAhora probemos algo diferente:\ndatos %&gt;%\n  summarise(\n    promedio_datos = mean(.data$Sales),\n    valor_entorno = .env$Sales\n  )\nResultado:\npromedio_datos = 358.75\nvalor_entorno  = 999\n¿Qué significa .env?\nEs el pronombre que permite acceder explícitamente al entorno externo al contexto de datos.\nPodemos interpretarlo así:\n\n.data: busca en los datos.\n.env: busca en el entorno de evaluación externo.\n\nNo significa literalmente «entorno padre» ni equivale a parent.env().\nSon mecanismos diferentes.\nPodemos comprobarlo mediante una función:\nanalizar_ventas &lt;- function(datos) {\n\n  Sales &lt;- 777\n\n  datos %&gt;%\n    summarise(\n      ventas_datos = mean(.data$Sales),\n      ventas_entorno = .env$Sales\n    )\n\n}\n\nanalizar_ventas(datos)\nResultado:\nventas_datos   = 358.75\nventas_entorno = 777\nObservamos que .env$Sales utiliza el objeto local de la función.\nEsto conecta directamente con los conceptos de environments y lexical scoping que estudiamos en la sección I.\nLos entornos siguen siendo importantes cuando trabajamos con tidyverse.\n\n\n3.4. Una precaución importante\nNo debemos utilizar .data o .env como si fueran objetos ordinarios fuera de sus contextos de evaluación.\nPor ejemplo:\n.data\nNo nos proporciona un data frame independiente.\nEl pronombre está diseñado para utilizarse en expresiones que admiten data masking.\nPor tanto, debemos aprender a reconocer el contexto en el que una herramienta tiene sentido.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#de-un-nombre-almacenado-como-texto-a-una-columna",
+    "href": "analysis/c12.html#de-un-nombre-almacenado-como-texto-a-una-columna",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "4. De un nombre almacenado como texto a una columna",
+    "text": "4. De un nombre almacenado como texto a una columna\nAhora estamos preparados para resolver nuestro problema original.\nTenemos:\nvariable &lt;- \"Sales\"\nQueremos utilizar el contenido de variable para seleccionar la columna correspondiente.\nLa solución es:\ndatos %&gt;%\n  summarise(\n    promedio = mean(.data[[variable]])\n  )\nResultado:\npromedio = 358.75\n¡Ahora sí funciona!\nPodemos cambiar el contenido del objeto:\nvariable &lt;- \"Profit\"\nY ejecutar exactamente la misma expresión:\ndatos %&gt;%\n  summarise(\n    promedio = mean(.data[[variable]])\n  )\nResultado:\npromedio = 61.5\nNo necesitamos modificar la expresión de summarise().\nSolamente cambiamos el valor de variable.\n\n4.1. ¿Por qué utilizamos doble corchete?\nRecordemos la diferencia:\ndatos$Sales\ndatos[[\"Sales\"]]\ndatos[\"Sales\"]\nLas dos primeras expresiones devuelven el vector de valores de la columna.\nLa tercera devuelve un data frame o tibble que contiene esa columna.\nTambién podemos utilizar una variable de texto:\nvariable &lt;- \"Sales\"\n\ndatos[[variable]]\nR utiliza el contenido de variable para seleccionar la columna.\nEsta es precisamente la operación que necesitamos dentro de nuestro análisis programático.\nEn cambio:\ndatos[[Sales]]\nNo es equivalente.\nAquí R intenta evaluar el nombre Sales para obtener el valor que contiene. No está recibiendo directamente la cadena \"Sales\".\n\n\n4.2. ¿Qué ocurre con quote(Sales)?\nRecordemos algo de la sección II:\nquote(Sales)\nDevuelve una expresión que representa el símbolo Sales.\nNo devuelve la columna ni una cadena de caracteres.\nPor eso:\ndatos %&gt;%\n  summarise(\n    promedio = mean(quote(Sales))\n  )\nNo calcula el promedio de las ventas. Produce una advertencia y devuelve NA, porque mean() recibe un símbolo y no un vector numérico.\nAquí encontramos tres representaciones diferentes:\n\n\n\nExpresión\nQué representa\n\n\n\n\nSales\nUn nombre que debe evaluarse.\n\n\n\"Sales\"\nUna cadena de caracteres.\n\n\nquote(Sales)\nUna expresión que contiene el símbolo Sales.\n\n\n\nEsta distinción será especialmente importante cuando comencemos a programar con tidy evaluation en el siguiente capítulo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#las-columnas-también-son-objetos",
+    "href": "analysis/c12.html#las-columnas-también-son-objetos",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "5. Las columnas también son objetos",
+    "text": "5. Las columnas también son objetos\nHasta ahora hemos hablado de nombres y valores. Ahora vamos a inspeccionar qué obtenemos realmente cuando extraemos una columna.\nEjecutemos:\ndatos$Sales\n\ntypeof(datos$Sales)\n\nclass(datos$Sales)\n\nstr(datos$Sales)\nResultados:\n250 450 120 320 680 90 410 550\n\n[1] \"double\"\n\n[1] \"numeric\"\n\nnum [1:8] 250 450 120 320 680 90 410 550\n¿Qué significa todo esto?\nUna columna de un data frame puede extraerse como un vector.\nEn nuestro caso, datos$Sales es un vector numérico.\nPero conviene distinguir tres perspectivas:\nLa estructura de los datos: Sales es una columna de datos.\nLa estructura del objeto: al extraerla obtenemos un vector.\nLas características internas: el vector tiene tipo de almacenamiento double y clase numeric.\nPodemos comprobarlo:\nis.vector(datos$Sales)\n\nis.numeric(datos$Sales)\n\nis.atomic(datos$Sales)\n\nlength(datos$Sales)\n\ntypeof(datos$Sales)\n\nclass(datos$Sales)\nResultados:\nTRUE\nTRUE\nTRUE\n8\n\"double\"\n\"numeric\"\nTambién podemos comparar las formas de extracción:\nclass(datos$Sales)\n\nclass(datos[[\"Sales\"]])\n\nclass(datos[\"Sales\"])\nResultados:\n\"numeric\"\n\"numeric\"\n\"tbl_df\" \"tbl\" \"data.frame\"\n¿Por qué la diferencia?\nPorque $ y [[ extraen la columna, mientras que [ conserva la estructura tabular.\nEsto es importante cuando construimos funciones que necesitan trabajar con columnas seleccionadas dinámicamente.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#construimos-nuestra-primera-función-programática",
+    "href": "analysis/c12.html#construimos-nuestra-primera-función-programática",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "6. Construimos nuestra primera función programática",
+    "text": "6. Construimos nuestra primera función programática\nYa conocemos los elementos necesarios.\nQueremos construir una función que:\n\nReciba un conjunto de datos.\nReciba el nombre de una columna.\nSeleccione esa columna dinámicamente.\nCalcule su promedio.\n\nPodemos escribir:\npromedio_variable &lt;- function(datos, variable) {\n\n  datos %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      )\n    )\n\n}\nProbemos:\npromedio_variable(datos, \"Sales\")\nResultado:\npromedio = 358.75\nAhora:\npromedio_variable(datos, \"Profit\")\nResultado:\npromedio = 61.5\nHemos construido una función que puede trabajar con diferentes columnas sin modificar su código interno.\n\n6.1. ¿Para qué sirve na.rm = TRUE?\nEl argumento na.rm indica si queremos eliminar los valores ausentes antes de realizar el cálculo.\nPor ejemplo:\nventas &lt;- c(100, 200, NA, 400)\n\nmean(ventas)\nResultado:\nNA\nEn cambio:\nmean(ventas, na.rm = TRUE)\nResultado:\n233.3333\nR calcula el promedio utilizando los valores disponibles.\nEn nuestros análisis resulta conveniente controlar explícitamente los valores ausentes.\nSin embargo, debemos recordar que ignorar los valores faltantes no significa que carezcan de importancia. En un análisis real debemos investigar su origen.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#hacemos-nuestra-función-más-robusta",
+    "href": "analysis/c12.html#hacemos-nuestra-función-más-robusta",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "7. Hacemos nuestra función más robusta",
+    "text": "7. Hacemos nuestra función más robusta\nLa función anterior funciona, pero podemos mejorarla.\n¿Qué ocurre si alguien escribe?\npromedio_variable(datos, \"Revenue\")\nLa columna no existe.\n¿Y si escribe?\npromedio_variable(datos, \"Category\")\nLa columna existe, pero contiene texto.\nNuestra función debería comprobar estas situaciones antes de realizar el cálculo.\nAquí introducimos una herramienta fundamental de programación: la validación de argumentos.\n\n7.1. El primer bloque if\nif (!is.character(variable) ||\n    length(variable) != 1 ||\n    is.na(variable)) {\n\n  stop(\"variable debe ser un único nombre de columna.\")\n\n}\nComprobamos tres condiciones:\n\nEl argumento debe ser de tipo carácter.\nDebe contener un único elemento.\nNo debe ser un valor ausente.\n\nEl signo ! representa negación lógica.\nEl operador || significa OR lógico.\nLa condición completa indica que debemos detener la ejecución si cualquiera de los requisitos no se cumple.\nLa función stop() genera un error y detiene la ejecución.\n\n\n7.2. El segundo bloque if\nif (!variable %in% names(datos)) {\n\n  stop(\"La variable solicitada no existe.\")\n\n}\nnames(datos) devuelve los nombres de las columnas.\nEl operador %in% comprueba si un elemento pertenece a un conjunto.\nPor ejemplo:\n\"Sales\" %in% names(datos)\nDevuelve TRUE.\nEn cambio:\n\"Revenue\" %in% names(datos)\nDevuelve FALSE.\nLa condición completa comprueba que la columna solicitada exista.\n\n\n7.3. El tercer bloque if\nif (!is.numeric(datos[[variable]])) {\n\n  stop(\"La variable seleccionada debe ser numérica.\")\n\n}\nAquí extraemos la columna mediante:\ndatos[[variable]]\nY comprobamos si es numérica.\nNo debemos escribir:\nis.numeric(variable)\nporque estaríamos comprobando el tipo de la cadena que contiene el nombre de la columna.\nLo que queremos inspeccionar es la columna seleccionada.\n\n\n7.4. Una distinción importante: || y |\nAmbos operadores representan OR lógico, pero funcionan de manera diferente.\n\n|| trabaja con una condición lógica escalar y utiliza cortocircuito.\n| evalúa elemento por elemento y puede producir un vector lógico.\n\nEn una condición if normalmente necesitamos una condición escalar.\nPor eso utilizamos ||.\n\n\n7.5. ¿Qué es el cortocircuito?\nR evalúa las condiciones de izquierda a derecha.\nCuando el resultado ya está determinado, no necesita evaluar las condiciones restantes.\nExperimentemos:\nTRUE || stop(\"Error\")\nResultado:\nTRUE\nNo se ejecuta stop() porque la primera condición ya determina que el OR es verdadero.\nAhora:\nFALSE || stop(\"Error\")\nSe produce un error.\nR necesita evaluar la segunda expresión para determinar el resultado.\nPodemos hacer una prueba semejante con AND:\nFALSE && stop(\"Error\")\nNo se produce el error.\nEn cambio:\nTRUE && stop(\"Error\")\nSí produce un error.\nEl cortocircuito permite construir condiciones seguras cuando algunas comprobaciones dependen de las anteriores.\n\n\n7.6. Nuestra función completa\nAhora podemos integrar las comprobaciones:\npromedio_variable &lt;- function(datos, variable) {\n\n  if (!is.character(variable) ||\n      length(variable) != 1 ||\n      is.na(variable)) {\n\n    stop(\"variable debe ser un único nombre de columna.\")\n\n  }\n\n  if (!variable %in% names(datos)) {\n\n    stop(\"La variable solicitada no existe.\")\n\n  }\n\n  if (!is.numeric(datos[[variable]])) {\n\n    stop(\"La variable seleccionada debe ser numérica.\")\n\n  }\n\n  datos %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      )\n    )\n\n}\nProbemos:\npromedio_variable(datos, \"Sales\")\n\npromedio_variable(datos, \"Profit\")\nY ahora:\n# promedio_variable(datos, \"Revenue\")\n# promedio_variable(datos, \"Category\")\nLas dos últimas llamadas deben generar errores diferentes.\nNuestra función ya no solamente calcula un promedio: también comprueba que los argumentos sean adecuados.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#de-un-promedio-a-un-resumen-descriptivo",
+    "href": "analysis/c12.html#de-un-promedio-a-un-resumen-descriptivo",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "8. De un promedio a un resumen descriptivo",
+    "text": "8. De un promedio a un resumen descriptivo\nPodemos ampliar nuestra función para calcular dos indicadores simultáneamente:\n\nPromedio.\nMediana.\n\nCreamos:\nresumen_variable &lt;- function(datos, variable) {\n\n  if (!is.character(variable) ||\n      length(variable) != 1 ||\n      is.na(variable)) {\n\n    stop(\"variable debe ser un único nombre de columna.\")\n\n  }\n\n  if (!variable %in% names(datos)) {\n\n    stop(\"La variable solicitada no existe.\")\n\n  }\n\n  if (!is.numeric(datos[[variable]])) {\n\n    stop(\"La variable seleccionada debe ser numérica.\")\n\n  }\n\n  datos %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      ),\n      mediana = median(\n        .data[[variable]],\n        na.rm = TRUE\n      )\n    )\n\n}\nProbamos:\nresumen_variable(datos, \"Sales\")\nResultado:\n# A tibble: 1 × 2\n  promedio mediana\n     &lt;dbl&gt;   &lt;dbl&gt;\n1   358.75     365\nY:\nresumen_variable(datos, \"Profit\")\nResultado:\n# A tibble: 1 × 2\n  promedio mediana\n     &lt;dbl&gt;   &lt;dbl&gt;\n1     61.5    48.5\nHemos pasado de una función específica a una herramienta que permite construir resúmenes de distintas variables.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#automatizamos-el-análisis-con-for",
+    "href": "analysis/c12.html#automatizamos-el-análisis-con-for",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "9. Automatizamos el análisis con for",
+    "text": "9. Automatizamos el análisis con for\nImaginemos que queremos analizar varias columnas.\nPodríamos escribir:\nresumen_variable(datos, \"Sales\")\n\nresumen_variable(datos, \"Profit\")\nPero ¿qué ocurre si queremos analizar diez o veinte indicadores?\nPodemos automatizar el proceso.\n\n9.1. Creamos un vector de nombres\nindicadores &lt;- c(\"Sales\", \"Profit\")\nTenemos un vector de caracteres:\n\"Sales\" \"Profit\"\nAhora utilizamos un bucle:\nfor (variable in indicadores) {\n\n  print(variable)\n\n}\nResultado:\n[1] \"Sales\"\n[1] \"Profit\"\n¿Qué hace for?\nRecorre los elementos del vector y asigna cada elemento al objeto variable.\nEn la primera iteración:\nvariable &lt;- \"Sales\"\nEn la segunda:\nvariable &lt;- \"Profit\"\nLas instrucciones que se encuentran dentro de las llaves se ejecutan en cada iteración.\n\n\n9.2. ¿Qué hace cat()?\nPodemos mejorar la presentación:\nfor (variable in indicadores) {\n\n  cat(\"\\nVariable:\", variable, \"\\n\")\n\n  print(\n    resumen_variable(datos, variable)\n  )\n\n}\nObtenemos:\nVariable: Sales\n\n# A tibble: 1 × 2\n  promedio mediana\n     &lt;dbl&gt;   &lt;dbl&gt;\n1   358.75     365\n\nVariable: Profit\n\n# A tibble: 1 × 2\n  promedio mediana\n     &lt;dbl&gt;   &lt;dbl&gt;\n1     61.5    48.5\nLa función cat() concatena y muestra contenido en la consola.\nPodemos comparar:\nprint(\"Sales\")\nResultado:\n[1] \"Sales\"\nEn cambio:\ncat(\"Sales\")\nResultado:\nSales\nprint() muestra la representación del objeto.\ncat() muestra su contenido como texto concatenado.\n\n\n9.3. El significado de \\n\nEn el ejemplo aparece:\ncat(\"\\nVariable:\", variable, \"\\n\")\n\\n representa un salto de línea.\nPodemos comprobarlo:\ncat(\"Primera línea\\nSegunda línea\")\nResultado:\nPrimera línea\nSegunda línea\nEsto nos permite organizar la presentación de los resultados.\n\n\n9.4. Analizamos tres indicadores\nAgreguemos una columna:\ndatos$Quantity &lt;- c(1, 2, 3, 1, 2, 3, 1, 2)\nAhora tenemos:\n\nSales.\nProfit.\nQuantity.\n\nCreamos el vector:\nindicadores &lt;- c(\n  \"Sales\",\n  \"Profit\",\n  \"Quantity\"\n)\nY ejecutamos:\nfor (variable in indicadores) {\n\n  cat(\n    \"\\nAnalizando promedio y mediana:\",\n    variable,\n    \"\\n\"\n  )\n\n  print(\n    resumen_variable(datos, variable)\n  )\n\n}\nResultados obtenidos:\n\n\n\nVariable\nPromedio\nMediana\n\n\n\n\nSales\n358.75\n365\n\n\nProfit\n61.5\n48.5\n\n\nQuantity\n1.875\n2\n\n\n\nHemos automatizado el cálculo de los indicadores sin tener que escribir una llamada individual para cada columna.\n\n\n9.5. Una observación sobre el diseño de nuestras funciones\nEn el bucle anterior no necesitamos repetir las tres comprobaciones de argumentos.\n¿Por qué?\nPorque resumen_variable() ya se encarga de validar los datos.\nEsto es importante desde el punto de vista de la programación.\nCada función debería asumir una responsabilidad concreta.\nEl bucle se encarga de recorrer los nombres.\nLa función se encarga de calcular el resumen y comprobar los argumentos.\nEsta separación hace que nuestro código sea más sencillo de mantener y ampliar.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#conexión-con-racket",
+    "href": "analysis/c12.html#conexión-con-racket",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "10. Conexión con Racket",
+    "text": "10. Conexión con Racket\nEn Racket también podemos construir programas que utilizan información para seleccionar y manipular elementos.\nUna diferencia interesante es que Racket permite trabajar con símbolos y listas de manera explícita.\nPor ejemplo:\n(define variable 'Sales)\n\nvariable\nAquí variable contiene el símbolo Sales.\nEn R:\nvariable &lt;- \"Sales\"\nEstamos almacenando una cadena de caracteres.\nNo son exactamente la misma representación.\nEn Racket podríamos utilizar mecanismos de evaluación y manipulación de símbolos para construir programas.\nEn R, dentro de dplyr, podemos utilizar:\n.data[[variable]]\npara seleccionar una columna mediante una cadena de caracteres.\nLa comparación es útil porque nos permite observar que un lenguaje puede ofrecer diferentes mecanismos para trabajar con nombres y estructuras.\nNo necesitamos convertir cada problema de R en un problema de evaluación de expresiones.\nA veces, una selección dinámica mediante una cadena es suficiente.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#qué-nueva-capacidad-hemos-adquirido",
+    "href": "analysis/c12.html#qué-nueva-capacidad-hemos-adquirido",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "11. ¿Qué nueva capacidad hemos adquirido?",
+    "text": "11. ¿Qué nueva capacidad hemos adquirido?\nAl comenzar el capítulo teníamos una operación específica:\nmean(datos$Sales)\nAhora podemos escribir:\npromedio_variable(datos, \"Sales\")\nO:\npromedio_variable(datos, \"Profit\")\nY podemos automatizar el análisis:\nindicadores &lt;- c(\"Sales\", \"Profit\", \"Quantity\")\n\nfor (variable in indicadores) {\n\n  print(\n    resumen_variable(datos, variable)\n  )\n\n}\nEsto representa un avance importante.\nYa no estamos escribiendo instrucciones únicamente para una variable determinada.\nEstamos construyendo herramientas que reciben nombres de variables y utilizan esa información para realizar análisis.\nEl nombre de una columna se ha convertido en un dato que nuestro programa puede manipular.\nEsta capacidad será fundamental cuando construyamos funciones más generales para Business Analytics.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#ejercicios",
+    "href": "analysis/c12.html#ejercicios",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "12. Ejercicios",
+    "text": "12. Ejercicios\nLos siguientes ejercicios permiten practicar directamente los conceptos del capítulo.\n\nEjercicio 1. Acceder a una columna mediante .data\nUtiliza:\nvariable &lt;- \"Sales\"\n\ndatos %&gt;%\n  summarise(\n    promedio = mean(.data[[variable]])\n  )\nModifica el contenido de variable para que seleccione la columna Profit.\nComprueba que el código sigue funcionando sin modificar la expresión de summarise().\n\n\nEjercicio 2. Crear una función\nConstruye una función llamada promedio_variable() que reciba:\n\ndatos\nvariable\n\nLa función debe calcular el promedio de la columna indicada mediante .data[[variable]].\nPruébala con \"Sales\" y \"Profit\".\n\n\nEjercicio 3. Incorporar la mediana\nModifica tu función para que calcule simultáneamente:\n\nEl promedio.\nLa mediana.\n\nUtiliza summarise() y conserva la posibilidad de seleccionar dinámicamente la columna.\n\n\nEjercicio 4. Analizar varias variables\nCrea un vector:\nindicadores &lt;- c(\"Sales\", \"Profit\")\nUtiliza un bucle for para aplicar tu función a cada variable.\nEl resultado debe permitir identificar qué indicador estás analizando.\n\n\nEjercicio 5. Validar los argumentos\nModifica tu función para comprobar:\n\nQue variable sea una cadena de caracteres.\nQue contenga un único nombre.\nQue la columna exista.\nQue la columna sea numérica.\n\nUtiliza if y stop() para controlar los errores.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#ejercicios-resueltos",
+    "href": "analysis/c12.html#ejercicios-resueltos",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "13. Ejercicios resueltos",
+    "text": "13. Ejercicios resueltos\nA continuación presentamos las soluciones de los ejercicios, incorporando las observaciones y correcciones realizadas durante la experimentación.\n\nSolución del ejercicio 1\nvariable &lt;- \"Profit\"\n\ndatos %&gt;%\n  summarise(\n    promedio = mean(.data[[variable]])\n  )\nResultado:\npromedio = 61.5\nLa expresión de summarise() no necesitó modificarse.\nSolamente cambiamos el contenido de variable.\n\n\nSolución del ejercicio 2\npromedio_variable &lt;- function(datos, variable) {\n\n  datos %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      )\n    )\n\n}\nProbamos:\npromedio_variable(datos, \"Sales\")\n\npromedio_variable(datos, \"Profit\")\nResultados:\nSales  = 358.75\n\nProfit = 61.5\n\n\nSolución del ejercicio 3\nresumen_variable &lt;- function(datos, variable) {\n\n  datos %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      ),\n      mediana = median(\n        .data[[variable]],\n        na.rm = TRUE\n      )\n    )\n\n}\nProbamos:\nresumen_variable(datos, \"Sales\")\n\nresumen_variable(datos, \"Profit\")\nResultados:\nSales:\npromedio = 358.75\nmediana  = 365\n\nProfit:\npromedio = 61.5\nmediana  = 48.5\n\n\nSolución del ejercicio 4\nindicadores &lt;- c(\"Sales\", \"Profit\")\n\nfor (variable in indicadores) {\n\n  cat(\n    \"\\nResumen de:\",\n    variable,\n    \"\\n\"\n  )\n\n  print(\n    resumen_variable(datos, variable)\n  )\n\n}\nResultados:\nResumen de: Sales\n\npromedio = 358.75\nmediana  = 365\n\nResumen de: Profit\n\npromedio = 61.5\nmediana  = 48.5\nObserva que no necesitamos repetir las validaciones dentro del bucle porque nuestra función ya las realiza.\n\n\nSolución del ejercicio 5\nEsta es una versión validada de nuestra función:\npromedio_variable &lt;- function(datos, variable) {\n\n  if (!is.character(variable) ||\n      length(variable) != 1 ||\n      is.na(variable)) {\n\n    stop(\n      \"variable debe ser un único nombre de columna.\"\n    )\n\n  }\n\n  if (!variable %in% names(datos)) {\n\n    stop(\n      \"La variable solicitada no existe.\"\n    )\n\n  }\n\n  if (!is.numeric(datos[[variable]])) {\n\n    stop(\n      \"La variable seleccionada debe ser numérica.\"\n    )\n\n  }\n\n  datos %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      )\n    )\n\n}\nProbamos:\npromedio_variable(datos, \"Sales\")\n\npromedio_variable(datos, \"Profit\")\nY también podemos experimentar con:\n# promedio_variable(datos, \"Revenue\")\n# promedio_variable(datos, \"Category\")\nLa función controla los argumentos antes de realizar el cálculo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c12.html#cierre",
+    "href": "analysis/c12.html#cierre",
+    "title": "12. Cuando los nombres de las variables también son datos",
+    "section": "14. Cierre",
+    "text": "14. Cierre\nEn este capítulo hemos descubierto que un nombre de variable puede convertirse en información que nuestro programa manipula.\nHemos aprendido a:\n\nDistinguir nombres, cadenas de caracteres y valores.\nComprender el data masking de dplyr.\nUtilizar .data para seleccionar columnas.\nUtilizar .env para acceder al entorno externo.\nInspeccionar los objetos mediante typeof() y class().\nConstruir funciones que reciben nombres de columnas.\nValidar argumentos mediante if y stop().\nAutomatizar análisis mediante bucles for.\n\nPero lo más importante es la capacidad que hemos adquirido.\nPodemos pasar de:\nmean(datos$Sales)\nA:\npromedio_variable(datos, \"Sales\")\nY posteriormente:\nfor (variable in indicadores) {\n\n  resumen_variable(datos, variable)\n\n}\nHemos comenzado a construir funciones que no dependen de una columna específica.\nAhora podemos utilizar información sobre las variables para construir análisis de manera programática.\nEn el próximo capítulo profundizaremos en la programación con dplyr.\nComenzaremos a trabajar con funciones que reciben expresiones y nombres de columnas de manera más flexible.\nLa pregunta que nos espera es:\n¿Cómo podemos construir funciones que reciban instrucciones de análisis, en lugar de recibir solamente nombres de variables?\nAhí comenzaremos a explorar con mayor profundidad tidy evaluation y la relación entre las expresiones de R y los contextos de evaluación de dplyr.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "12. Cuando los nombres de las variables también son datos"
+    ]
   }
 ]

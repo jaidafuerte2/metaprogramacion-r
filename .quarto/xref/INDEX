@@ -43,5 +43,8 @@
   },
   "analysis/c11.qmd": {
     "c11.html": "d3cda21e"
+  },
+  "analysis/c12.qmd": {
+    "c12.html": "d93d451d"
   }
 }

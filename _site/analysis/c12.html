@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es" xml:lang="es"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.27">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>12. Cuando los nombres de las variables también son datos – Programación y metaprogramación en R</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../favicon.ico" rel="icon">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-9efd1a19f0673d5f394fb4b19d557e1c.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No se han encontrado resultados",
+    "search-matching-documents-text": "documentos encontrados",
+    "search-copy-link-title": "Copiar el enlace en la búsqueda",
+    "search-hide-matches-text": "Ocultar resultados adicionales",
+    "search-more-match-text": "resultado adicional en este documento",
+    "search-more-matches-text": "resultados adicionales en este documento",
+    "search-clear-button-title": "Borrar",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancelar",
+    "search-submit-button-title": "Enviar",
+    "search-label": "Buscar"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Programación y metaprogramación en R</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Buscar"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Navegación de palanca" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Inicio</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../analysis/c00_sobre_el_autor.html"> 
+<span class="menu-text">Sobre el autor</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../analysis/c00_proyectos.html"> 
+<span class="menu-text">Proyectos</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/jaimedavidvillafuerte/"> <i class="bi bi-linkedin" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jaidafuerte2"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://x.com/jvillafuertemd"> <i class="bi bi-twitter" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../analysis/c11.html">PARTE III — CONSTRUIR ANÁLISIS.</a></li><li class="breadcrumb-item"><a href="../analysis/c12.html">12. Cuando los nombres de las variables también son datos</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Programación y metaprogramación en R - De los fundamentos del lenguaje a la construcción de herramientas para Business Analytics.</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c00_prefacio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Prefacio</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c00_sobre_el_autor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Sobre el autor</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">PARTE I — ENTENDER CÓMO R EJECUTA CÓDIGO</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c01.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1. Las funciones son objetos</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c02.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2. ¿Dónde encuentra R una variable?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c03.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3. Los environments: la estructura detrás del alcance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c04.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4. Closures: las funciones tienen memoria</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c05.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">5. Function factories: programas que fabrican funciones</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">PARTE II — CONSTRUIR Y MANIPULAR EXPRESIONES</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c06.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">6. El código también es un objeto</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c07.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">7. <code>quote()</code>: capturar código sin ejecutarlo</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c08.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">8. eval(): volver a convertir código en acción</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c09.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">9. Construir llamadas y nombres</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c10.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">10. Manipular código</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">PARTE III — CONSTRUIR ANÁLISIS.</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c11.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">11. De expresiones a fórmulas</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c12.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">12. Cuando los nombres de las variables también son datos</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">En esta página</h2>
+   
+  <ul>
+  <li><a href="#el-problema-queremos-analizar-diferentes-variables" id="toc-el-problema-queremos-analizar-diferentes-variables" class="nav-link active" data-scroll-target="#el-problema-queremos-analizar-diferentes-variables">1. El problema: queremos analizar diferentes variables</a></li>
+  <li><a href="#los-nombres-y-los-valores-no-son-lo-mismo" id="toc-los-nombres-y-los-valores-no-son-lo-mismo" class="nav-link" data-scroll-target="#los-nombres-y-los-valores-no-son-lo-mismo">2. Los nombres y los valores no son lo mismo</a>
+  <ul class="collapse">
+  <li><a href="#nuestro-conjunto-de-datos" id="toc-nuestro-conjunto-de-datos" class="nav-link" data-scroll-target="#nuestro-conjunto-de-datos">2.1. Nuestro conjunto de datos</a></li>
+  <li><a href="#una-diferencia-que-debemos-recordar" id="toc-una-diferencia-que-debemos-recordar" class="nav-link" data-scroll-target="#una-diferencia-que-debemos-recordar">2.2. Una diferencia que debemos recordar</a></li>
+  </ul></li>
+  <li><a href="#dónde-está-buscando-r" id="toc-dónde-está-buscando-r" class="nav-link" data-scroll-target="#dónde-está-buscando-r">3. ¿Dónde está buscando R?</a>
+  <ul class="collapse">
+  <li><a href="#un-experimento-con-dos-objetos-llamados-sales" id="toc-un-experimento-con-dos-objetos-llamados-sales" class="nav-link" data-scroll-target="#un-experimento-con-dos-objetos-llamados-sales">3.1. Un experimento con dos objetos llamados Sales</a></li>
+  <li><a href="#el-pronombre-.data" id="toc-el-pronombre-.data" class="nav-link" data-scroll-target="#el-pronombre-.data">3.2. El pronombre <code>.data</code></a></li>
+  <li><a href="#el-pronombre-.env" id="toc-el-pronombre-.env" class="nav-link" data-scroll-target="#el-pronombre-.env">3.3. El pronombre <code>.env</code></a></li>
+  <li><a href="#una-precaución-importante" id="toc-una-precaución-importante" class="nav-link" data-scroll-target="#una-precaución-importante">3.4. Una precaución importante</a></li>
+  </ul></li>
+  <li><a href="#de-un-nombre-almacenado-como-texto-a-una-columna" id="toc-de-un-nombre-almacenado-como-texto-a-una-columna" class="nav-link" data-scroll-target="#de-un-nombre-almacenado-como-texto-a-una-columna">4. De un nombre almacenado como texto a una columna</a>
+  <ul class="collapse">
+  <li><a href="#por-qué-utilizamos-doble-corchete" id="toc-por-qué-utilizamos-doble-corchete" class="nav-link" data-scroll-target="#por-qué-utilizamos-doble-corchete">4.1. ¿Por qué utilizamos doble corchete?</a></li>
+  <li><a href="#qué-ocurre-con-quotesales" id="toc-qué-ocurre-con-quotesales" class="nav-link" data-scroll-target="#qué-ocurre-con-quotesales">4.2. ¿Qué ocurre con <code>quote(Sales)</code>?</a></li>
+  </ul></li>
+  <li><a href="#las-columnas-también-son-objetos" id="toc-las-columnas-también-son-objetos" class="nav-link" data-scroll-target="#las-columnas-también-son-objetos">5. Las columnas también son objetos</a></li>
+  <li><a href="#construimos-nuestra-primera-función-programática" id="toc-construimos-nuestra-primera-función-programática" class="nav-link" data-scroll-target="#construimos-nuestra-primera-función-programática">6. Construimos nuestra primera función programática</a>
+  <ul class="collapse">
+  <li><a href="#para-qué-sirve-na.rm-true" id="toc-para-qué-sirve-na.rm-true" class="nav-link" data-scroll-target="#para-qué-sirve-na.rm-true">6.1. ¿Para qué sirve <code>na.rm = TRUE</code>?</a></li>
+  </ul></li>
+  <li><a href="#hacemos-nuestra-función-más-robusta" id="toc-hacemos-nuestra-función-más-robusta" class="nav-link" data-scroll-target="#hacemos-nuestra-función-más-robusta">7. Hacemos nuestra función más robusta</a>
+  <ul class="collapse">
+  <li><a href="#el-primer-bloque-if" id="toc-el-primer-bloque-if" class="nav-link" data-scroll-target="#el-primer-bloque-if">7.1. El primer bloque <code>if</code></a></li>
+  <li><a href="#el-segundo-bloque-if" id="toc-el-segundo-bloque-if" class="nav-link" data-scroll-target="#el-segundo-bloque-if">7.2. El segundo bloque <code>if</code></a></li>
+  <li><a href="#el-tercer-bloque-if" id="toc-el-tercer-bloque-if" class="nav-link" data-scroll-target="#el-tercer-bloque-if">7.3. El tercer bloque <code>if</code></a></li>
+  <li><a href="#una-distinción-importante-y" id="toc-una-distinción-importante-y" class="nav-link" data-scroll-target="#una-distinción-importante-y">7.4. Una distinción importante: <code>||</code> y <code>|</code></a></li>
+  <li><a href="#qué-es-el-cortocircuito" id="toc-qué-es-el-cortocircuito" class="nav-link" data-scroll-target="#qué-es-el-cortocircuito">7.5. ¿Qué es el cortocircuito?</a></li>
+  <li><a href="#nuestra-función-completa" id="toc-nuestra-función-completa" class="nav-link" data-scroll-target="#nuestra-función-completa">7.6. Nuestra función completa</a></li>
+  </ul></li>
+  <li><a href="#de-un-promedio-a-un-resumen-descriptivo" id="toc-de-un-promedio-a-un-resumen-descriptivo" class="nav-link" data-scroll-target="#de-un-promedio-a-un-resumen-descriptivo">8. De un promedio a un resumen descriptivo</a></li>
+  <li><a href="#automatizamos-el-análisis-con-for" id="toc-automatizamos-el-análisis-con-for" class="nav-link" data-scroll-target="#automatizamos-el-análisis-con-for">9. Automatizamos el análisis con <code>for</code></a>
+  <ul class="collapse">
+  <li><a href="#creamos-un-vector-de-nombres" id="toc-creamos-un-vector-de-nombres" class="nav-link" data-scroll-target="#creamos-un-vector-de-nombres">9.1. Creamos un vector de nombres</a></li>
+  <li><a href="#qué-hace-cat" id="toc-qué-hace-cat" class="nav-link" data-scroll-target="#qué-hace-cat">9.2. ¿Qué hace <code>cat()</code>?</a></li>
+  <li><a href="#el-significado-de-n" id="toc-el-significado-de-n" class="nav-link" data-scroll-target="#el-significado-de-n">9.3. El significado de <code>\n</code></a></li>
+  <li><a href="#analizamos-tres-indicadores" id="toc-analizamos-tres-indicadores" class="nav-link" data-scroll-target="#analizamos-tres-indicadores">9.4. Analizamos tres indicadores</a></li>
+  <li><a href="#una-observación-sobre-el-diseño-de-nuestras-funciones" id="toc-una-observación-sobre-el-diseño-de-nuestras-funciones" class="nav-link" data-scroll-target="#una-observación-sobre-el-diseño-de-nuestras-funciones">9.5. Una observación sobre el diseño de nuestras funciones</a></li>
+  </ul></li>
+  <li><a href="#conexión-con-racket" id="toc-conexión-con-racket" class="nav-link" data-scroll-target="#conexión-con-racket">10. Conexión con Racket</a></li>
+  <li><a href="#qué-nueva-capacidad-hemos-adquirido" id="toc-qué-nueva-capacidad-hemos-adquirido" class="nav-link" data-scroll-target="#qué-nueva-capacidad-hemos-adquirido">11. ¿Qué nueva capacidad hemos adquirido?</a></li>
+  <li><a href="#ejercicios" id="toc-ejercicios" class="nav-link" data-scroll-target="#ejercicios">12. Ejercicios</a>
+  <ul class="collapse">
+  <li><a href="#ejercicio-1.-acceder-a-una-columna-mediante-.data" id="toc-ejercicio-1.-acceder-a-una-columna-mediante-.data" class="nav-link" data-scroll-target="#ejercicio-1.-acceder-a-una-columna-mediante-.data">Ejercicio 1. Acceder a una columna mediante <code>.data</code></a></li>
+  <li><a href="#ejercicio-2.-crear-una-función" id="toc-ejercicio-2.-crear-una-función" class="nav-link" data-scroll-target="#ejercicio-2.-crear-una-función">Ejercicio 2. Crear una función</a></li>
+  <li><a href="#ejercicio-3.-incorporar-la-mediana" id="toc-ejercicio-3.-incorporar-la-mediana" class="nav-link" data-scroll-target="#ejercicio-3.-incorporar-la-mediana">Ejercicio 3. Incorporar la mediana</a></li>
+  <li><a href="#ejercicio-4.-analizar-varias-variables" id="toc-ejercicio-4.-analizar-varias-variables" class="nav-link" data-scroll-target="#ejercicio-4.-analizar-varias-variables">Ejercicio 4. Analizar varias variables</a></li>
+  <li><a href="#ejercicio-5.-validar-los-argumentos" id="toc-ejercicio-5.-validar-los-argumentos" class="nav-link" data-scroll-target="#ejercicio-5.-validar-los-argumentos">Ejercicio 5. Validar los argumentos</a></li>
+  </ul></li>
+  <li><a href="#ejercicios-resueltos" id="toc-ejercicios-resueltos" class="nav-link" data-scroll-target="#ejercicios-resueltos">13. Ejercicios resueltos</a>
+  <ul class="collapse">
+  <li><a href="#solución-del-ejercicio-1" id="toc-solución-del-ejercicio-1" class="nav-link" data-scroll-target="#solución-del-ejercicio-1">Solución del ejercicio 1</a></li>
+  <li><a href="#solución-del-ejercicio-2" id="toc-solución-del-ejercicio-2" class="nav-link" data-scroll-target="#solución-del-ejercicio-2">Solución del ejercicio 2</a></li>
+  <li><a href="#solución-del-ejercicio-3" id="toc-solución-del-ejercicio-3" class="nav-link" data-scroll-target="#solución-del-ejercicio-3">Solución del ejercicio 3</a></li>
+  <li><a href="#solución-del-ejercicio-4" id="toc-solución-del-ejercicio-4" class="nav-link" data-scroll-target="#solución-del-ejercicio-4">Solución del ejercicio 4</a></li>
+  <li><a href="#solución-del-ejercicio-5" id="toc-solución-del-ejercicio-5" class="nav-link" data-scroll-target="#solución-del-ejercicio-5">Solución del ejercicio 5</a></li>
+  </ul></li>
+  <li><a href="#cierre" id="toc-cierre" class="nav-link" data-scroll-target="#cierre">14. Cierre</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../analysis/c11.html">PARTE III — CONSTRUIR ANÁLISIS.</a></li><li class="breadcrumb-item"><a href="../analysis/c12.html">12. Cuando los nombres de las variables también son datos</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">12. Cuando los nombres de las variables también son datos</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="el-problema-queremos-analizar-diferentes-variables" class="level2">
+<h2 class="anchored" data-anchor-id="el-problema-queremos-analizar-diferentes-variables">1. El problema: queremos analizar diferentes variables</h2>
+<p>Hasta ahora hemos utilizado expresiones como:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>datos <span class="sc">%&gt;%</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio =</span> <span class="fu">mean</span>(Sales)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>El código es sencillo. Le pedimos a R que calcule el promedio de la columna <code>Sales</code>.</p>
+<p>Pero imaginemos que queremos construir una función que pueda calcular el promedio de cualquier columna numérica.</p>
+<p>Podríamos intentar:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>variable <span class="ot">&lt;-</span> <span class="st">"Sales"</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>datos <span class="sc">%&gt;%</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio =</span> <span class="fu">mean</span>(variable)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Al ejecutar el código obtenemos un resultado inesperado:</p>
+<pre class="text"><code>Warning message:
+argument is not numeric or logical: returning NA</code></pre>
+<p>El resultado es <code>NA</code>.</p>
+<p>¿Por qué?</p>
+<p>Porque <code>variable</code> contiene el texto <code>"Sales"</code>, no los valores numéricos de la columna.</p>
+<p>Podemos comprobarlo:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>variable</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(variable)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(variable)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultados:</p>
+<pre class="text"><code>"Sales"
+"character"
+"character"</code></pre>
+<p>Aquí aparece una distinción fundamental:</p>
+<ul>
+<li><code>Sales</code> es el nombre de una columna.</li>
+<li><code>"Sales"</code> es una cadena de caracteres.</li>
+<li><code>variable</code> es un objeto que contiene esa cadena.</li>
+<li><code>datos$Sales</code> contiene los valores numéricos de la columna.</li>
+</ul>
+<p>Aunque están relacionados, no son lo mismo.</p>
+<p>La pregunta que guiará este capítulo es:</p>
+<p><strong>¿Cómo podemos utilizar el nombre de una variable, almacenado como un dato, para seleccionar dinámicamente una columna y realizar un análisis?</strong></p>
+<hr>
+</section>
+<section id="los-nombres-y-los-valores-no-son-lo-mismo" class="level2">
+<h2 class="anchored" data-anchor-id="los-nombres-y-los-valores-no-son-lo-mismo">2. Los nombres y los valores no son lo mismo</h2>
+<p>Comencemos con un experimento pequeño.</p>
+<section id="nuestro-conjunto-de-datos" class="level3">
+<h3 class="anchored" data-anchor-id="nuestro-conjunto-de-datos">2.1. Nuestro conjunto de datos</h3>
+<p>Utilizaremos un tibble de ocho observaciones.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>datos <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">Category =</span> <span class="fu">c</span>(</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Furniture"</span>, <span class="st">"Technology"</span>, <span class="st">"Office Supplies"</span>,</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Furniture"</span>, <span class="st">"Technology"</span>, <span class="st">"Office Supplies"</span>,</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Furniture"</span>, <span class="st">"Technology"</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">Sales =</span> <span class="fu">c</span>(</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="dv">250</span>, <span class="dv">450</span>, <span class="dv">120</span>, <span class="dv">320</span>, <span class="dv">680</span>, <span class="dv">90</span>, <span class="dv">410</span>, <span class="dv">550</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">Profit =</span> <span class="fu">c</span>(</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="dv">35</span>, <span class="dv">90</span>, <span class="dv">18</span>, <span class="dv">42</span>, <span class="dv">130</span>, <span class="dv">12</span>, <span class="dv">55</span>, <span class="dv">110</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>datos</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Tenemos tres columnas:</p>
+<ul>
+<li><code>Category</code>: categoría del producto.</li>
+<li><code>Sales</code>: ventas.</li>
+<li><code>Profit</code>: ganancias.</li>
+</ul>
+<p>Primero calculamos el promedio de las ventas:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>datos <span class="sc">%&gt;%</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio =</span> <span class="fu">mean</span>(Sales)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code># A tibble: 1 × 1
+  promedio
+     &lt;dbl&gt;
+1   358.75</code></pre>
+<p>Todo funciona correctamente.</p>
+<p>Ahora intentemos utilizar el nombre de la columna almacenado en un objeto:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>variable <span class="ot">&lt;-</span> <span class="st">"Sales"</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>datos <span class="sc">%&gt;%</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio =</span> <span class="fu">mean</span>(variable)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Obtenemos una advertencia y un resultado <code>NA</code>.</p>
+<p>¿Qué ocurrió?</p>
+<p>Dentro de <code>summarise()</code>, R encuentra el objeto <code>variable</code> y obtiene su contenido: la cadena <code>"Sales"</code>.</p>
+<p>No interpreta automáticamente esa cadena como una referencia a la columna <code>Sales</code>.</p>
+<p>Para R, el contenido de <code>variable</code> sigue siendo texto.</p>
+</section>
+<section id="una-diferencia-que-debemos-recordar" class="level3">
+<h3 class="anchored" data-anchor-id="una-diferencia-que-debemos-recordar">2.2. Una diferencia que debemos recordar</h3>
+<p>Comparemos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>Sales</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="st">"Sales"</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La primera expresión representa un nombre que R debe buscar y evaluar.</p>
+<p>La segunda es una cadena de caracteres cuyo contenido es <code>Sales</code>.</p>
+<p>Podemos relacionar esta diferencia con los capítulos anteriores.</p>
+<p>En los capítulos de la sección II aprendimos que los nombres y las expresiones pueden representarse mediante objetos de R.</p>
+<p>Ahora encontramos otra situación: un nombre puede almacenarse como una cadena de caracteres y utilizarse posteriormente para seleccionar una columna.</p>
+<p>No necesitamos construir una expresión mediante <code>quote()</code> o <code>eval()</code> para resolver este problema.</p>
+<p>R ofrece mecanismos más sencillos.</p>
+<hr>
+</section>
+</section>
+<section id="dónde-está-buscando-r" class="level2">
+<h2 class="anchored" data-anchor-id="dónde-está-buscando-r">3. ¿Dónde está buscando R?</h2>
+<p>Antes de continuar, necesitamos recuperar una idea importante de los primeros capítulos.</p>
+<p>Cuando R encuentra un nombre, debe resolverlo: necesita determinar a qué objeto se refiere.</p>
+<p>En una función ordinaria, el mecanismo de búsqueda depende de las reglas de evaluación y de los entornos que estudiamos anteriormente.</p>
+<p>Sin embargo, las funciones de dplyr como <code>summarise()</code> introducen una característica adicional.</p>
+<section id="un-experimento-con-dos-objetos-llamados-sales" class="level3">
+<h3 class="anchored" data-anchor-id="un-experimento-con-dos-objetos-llamados-sales">3.1. Un experimento con dos objetos llamados Sales</h3>
+<p>Creemos una variable en el entorno global:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>Sales <span class="ot">&lt;-</span> <span class="dv">999</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Ahora tenemos dos referencias diferentes:</p>
+<ul>
+<li><code>datos$Sales</code>: los valores de la columna.</li>
+<li><code>Sales</code>: el objeto del entorno global.</li>
+</ul>
+<p>Probemos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>datos <span class="sc">%&gt;%</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio =</span> <span class="fu">mean</span>(Sales)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>promedio = 358.75</code></pre>
+<p>¿Por qué no obtenemos 999?</p>
+<p>Porque <code>summarise()</code> utiliza un mecanismo denominado <strong>data masking</strong>.</p>
+<p>En términos sencillos, dplyr crea un contexto de evaluación en el que las columnas de los datos pueden utilizarse directamente mediante sus nombres.</p>
+<p>Cuando encuentra <code>Sales</code>, busca primero en ese contexto de datos.</p>
+<p>Por eso utiliza la columna y no el objeto global.</p>
+</section>
+<section id="el-pronombre-.data" class="level3">
+<h3 class="anchored" data-anchor-id="el-pronombre-.data">3.2. El pronombre <code>.data</code></h3>
+<p>Podemos indicar explícitamente que queremos utilizar una columna:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>datos <span class="sc">%&gt;%</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio =</span> <span class="fu">mean</span>(.data<span class="sc">$</span>Sales)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>También podemos utilizar:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>datos <span class="sc">%&gt;%</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio =</span> <span class="fu">mean</span>(.data[[<span class="st">"Sales"</span>]])</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Ambas expresiones seleccionan la columna <code>Sales</code>.</p>
+<p>El pronombre <code>.data</code> permite referirnos explícitamente a los datos disponibles dentro del contexto de evaluación.</p>
+<p>Podemos leerlo intuitivamente como:</p>
+<p>«Estoy hablando de una variable que pertenece a estos datos».</p>
+<p>Hay algo importante: <code>.data</code> no es un data frame ni un entorno ordinario. Es un pronombre proporcionado por rlang para utilizarlo en contextos de evaluación de datos.</p>
+<p>No debemos confundirlo con una variable que contenga nuestros datos.</p>
+</section>
+<section id="el-pronombre-.env" class="level3">
+<h3 class="anchored" data-anchor-id="el-pronombre-.env">3.3. El pronombre <code>.env</code></h3>
+<p>Ahora probemos algo diferente:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>datos <span class="sc">%&gt;%</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio_datos =</span> <span class="fu">mean</span>(.data<span class="sc">$</span>Sales),</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">valor_entorno =</span> .env<span class="sc">$</span>Sales</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>promedio_datos = 358.75
+valor_entorno  = 999</code></pre>
+<p>¿Qué significa <code>.env</code>?</p>
+<p>Es el pronombre que permite acceder explícitamente al entorno externo al contexto de datos.</p>
+<p>Podemos interpretarlo así:</p>
+<ul>
+<li><code>.data</code>: busca en los datos.</li>
+<li><code>.env</code>: busca en el entorno de evaluación externo.</li>
+</ul>
+<p>No significa literalmente «entorno padre» ni equivale a <code>parent.env()</code>.</p>
+<p>Son mecanismos diferentes.</p>
+<p>Podemos comprobarlo mediante una función:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>analizar_ventas <span class="ot">&lt;-</span> <span class="cf">function</span>(datos) {</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  Sales <span class="ot">&lt;-</span> <span class="dv">777</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>  datos <span class="sc">%&gt;%</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>      <span class="at">ventas_datos =</span> <span class="fu">mean</span>(.data<span class="sc">$</span>Sales),</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>      <span class="at">ventas_entorno =</span> .env<span class="sc">$</span>Sales</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a><span class="fu">analizar_ventas</span>(datos)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>ventas_datos   = 358.75
+ventas_entorno = 777</code></pre>
+<p>Observamos que <code>.env$Sales</code> utiliza el objeto local de la función.</p>
+<p>Esto conecta directamente con los conceptos de environments y lexical scoping que estudiamos en la sección I.</p>
+<p>Los entornos siguen siendo importantes cuando trabajamos con tidyverse.</p>
+</section>
+<section id="una-precaución-importante" class="level3">
+<h3 class="anchored" data-anchor-id="una-precaución-importante">3.4. Una precaución importante</h3>
+<p>No debemos utilizar <code>.data</code> o <code>.env</code> como si fueran objetos ordinarios fuera de sus contextos de evaluación.</p>
+<p>Por ejemplo:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>.data</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>No nos proporciona un data frame independiente.</p>
+<p>El pronombre está diseñado para utilizarse en expresiones que admiten data masking.</p>
+<p>Por tanto, debemos aprender a reconocer el contexto en el que una herramienta tiene sentido.</p>
+<hr>
+</section>
+</section>
+<section id="de-un-nombre-almacenado-como-texto-a-una-columna" class="level2">
+<h2 class="anchored" data-anchor-id="de-un-nombre-almacenado-como-texto-a-una-columna">4. De un nombre almacenado como texto a una columna</h2>
+<p>Ahora estamos preparados para resolver nuestro problema original.</p>
+<p>Tenemos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>variable <span class="ot">&lt;-</span> <span class="st">"Sales"</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Queremos utilizar el contenido de <code>variable</code> para seleccionar la columna correspondiente.</p>
+<p>La solución es:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>datos <span class="sc">%&gt;%</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio =</span> <span class="fu">mean</span>(.data[[variable]])</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>promedio = 358.75</code></pre>
+<p>¡Ahora sí funciona!</p>
+<p>Podemos cambiar el contenido del objeto:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>variable <span class="ot">&lt;-</span> <span class="st">"Profit"</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Y ejecutar exactamente la misma expresión:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>datos <span class="sc">%&gt;%</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio =</span> <span class="fu">mean</span>(.data[[variable]])</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>promedio = 61.5</code></pre>
+<p>No necesitamos modificar la expresión de <code>summarise()</code>.</p>
+<p>Solamente cambiamos el valor de <code>variable</code>.</p>
+<section id="por-qué-utilizamos-doble-corchete" class="level3">
+<h3 class="anchored" data-anchor-id="por-qué-utilizamos-doble-corchete">4.1. ¿Por qué utilizamos doble corchete?</h3>
+<p>Recordemos la diferencia:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>datos<span class="sc">$</span>Sales</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>datos[[<span class="st">"Sales"</span>]]</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>datos[<span class="st">"Sales"</span>]</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Las dos primeras expresiones devuelven el vector de valores de la columna.</p>
+<p>La tercera devuelve un data frame o tibble que contiene esa columna.</p>
+<p>También podemos utilizar una variable de texto:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>variable <span class="ot">&lt;-</span> <span class="st">"Sales"</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>datos[[variable]]</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>R utiliza el contenido de <code>variable</code> para seleccionar la columna.</p>
+<p>Esta es precisamente la operación que necesitamos dentro de nuestro análisis programático.</p>
+<p>En cambio:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>datos[[Sales]]</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>No es equivalente.</p>
+<p>Aquí R intenta evaluar el nombre <code>Sales</code> para obtener el valor que contiene. No está recibiendo directamente la cadena <code>"Sales"</code>.</p>
+</section>
+<section id="qué-ocurre-con-quotesales" class="level3">
+<h3 class="anchored" data-anchor-id="qué-ocurre-con-quotesales">4.2. ¿Qué ocurre con <code>quote(Sales)</code>?</h3>
+<p>Recordemos algo de la sección II:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">quote</span>(Sales)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Devuelve una expresión que representa el símbolo <code>Sales</code>.</p>
+<p>No devuelve la columna ni una cadena de caracteres.</p>
+<p>Por eso:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>datos <span class="sc">%&gt;%</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio =</span> <span class="fu">mean</span>(<span class="fu">quote</span>(Sales))</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>No calcula el promedio de las ventas. Produce una advertencia y devuelve <code>NA</code>, porque <code>mean()</code> recibe un símbolo y no un vector numérico.</p>
+<p>Aquí encontramos tres representaciones diferentes:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Expresión</th>
+<th>Qué representa</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Sales</code></td>
+<td>Un nombre que debe evaluarse.</td>
+</tr>
+<tr class="even">
+<td><code>"Sales"</code></td>
+<td>Una cadena de caracteres.</td>
+</tr>
+<tr class="odd">
+<td><code>quote(Sales)</code></td>
+<td>Una expresión que contiene el símbolo <code>Sales</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Esta distinción será especialmente importante cuando comencemos a programar con tidy evaluation en el siguiente capítulo.</p>
+<hr>
+</section>
+</section>
+<section id="las-columnas-también-son-objetos" class="level2">
+<h2 class="anchored" data-anchor-id="las-columnas-también-son-objetos">5. Las columnas también son objetos</h2>
+<p>Hasta ahora hemos hablado de nombres y valores. Ahora vamos a inspeccionar qué obtenemos realmente cuando extraemos una columna.</p>
+<p>Ejecutemos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>datos<span class="sc">$</span>Sales</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(datos<span class="sc">$</span>Sales)</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(datos<span class="sc">$</span>Sales)</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(datos<span class="sc">$</span>Sales)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultados:</p>
+<pre class="text"><code>250 450 120 320 680 90 410 550
+
+[1] "double"
+
+[1] "numeric"
+
+num [1:8] 250 450 120 320 680 90 410 550</code></pre>
+<p>¿Qué significa todo esto?</p>
+<p>Una columna de un data frame puede extraerse como un vector.</p>
+<p>En nuestro caso, <code>datos$Sales</code> es un vector numérico.</p>
+<p>Pero conviene distinguir tres perspectivas:</p>
+<p><strong>La estructura de los datos:</strong> <code>Sales</code> es una columna de <code>datos</code>.</p>
+<p><strong>La estructura del objeto:</strong> al extraerla obtenemos un vector.</p>
+<p><strong>Las características internas:</strong> el vector tiene tipo de almacenamiento <code>double</code> y clase <code>numeric</code>.</p>
+<p>Podemos comprobarlo:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">is.vector</span>(datos<span class="sc">$</span>Sales)</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="fu">is.numeric</span>(datos<span class="sc">$</span>Sales)</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a><span class="fu">is.atomic</span>(datos<span class="sc">$</span>Sales)</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(datos<span class="sc">$</span>Sales)</span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(datos<span class="sc">$</span>Sales)</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(datos<span class="sc">$</span>Sales)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultados:</p>
+<pre class="text"><code>TRUE
+TRUE
+TRUE
+8
+"double"
+"numeric"</code></pre>
+<p>También podemos comparar las formas de extracción:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(datos<span class="sc">$</span>Sales)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(datos[[<span class="st">"Sales"</span>]])</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(datos[<span class="st">"Sales"</span>])</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultados:</p>
+<pre class="text"><code>"numeric"
+"numeric"
+"tbl_df" "tbl" "data.frame"</code></pre>
+<p>¿Por qué la diferencia?</p>
+<p>Porque <code>$</code> y <code>[[</code> extraen la columna, mientras que <code>[</code> conserva la estructura tabular.</p>
+<p>Esto es importante cuando construimos funciones que necesitan trabajar con columnas seleccionadas dinámicamente.</p>
+<hr>
+</section>
+<section id="construimos-nuestra-primera-función-programática" class="level2">
+<h2 class="anchored" data-anchor-id="construimos-nuestra-primera-función-programática">6. Construimos nuestra primera función programática</h2>
+<p>Ya conocemos los elementos necesarios.</p>
+<p>Queremos construir una función que:</p>
+<ol type="1">
+<li>Reciba un conjunto de datos.</li>
+<li>Reciba el nombre de una columna.</li>
+<li>Seleccione esa columna dinámicamente.</li>
+<li>Calcule su promedio.</li>
+</ol>
+<p>Podemos escribir:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>promedio_variable <span class="ot">&lt;-</span> <span class="cf">function</span>(datos, variable) {</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>  datos <span class="sc">%&gt;%</span></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">promedio =</span> <span class="fu">mean</span>(</span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>        .data[[variable]],</span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a>        <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb41-9"><a href="#cb41-9" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb41-10"><a href="#cb41-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-11"><a href="#cb41-11" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Probemos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">promedio_variable</span>(datos, <span class="st">"Sales"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>promedio = 358.75</code></pre>
+<p>Ahora:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="fu">promedio_variable</span>(datos, <span class="st">"Profit"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>promedio = 61.5</code></pre>
+<p>Hemos construido una función que puede trabajar con diferentes columnas sin modificar su código interno.</p>
+<section id="para-qué-sirve-na.rm-true" class="level3">
+<h3 class="anchored" data-anchor-id="para-qué-sirve-na.rm-true">6.1. ¿Para qué sirve <code>na.rm = TRUE</code>?</h3>
+<p>El argumento <code>na.rm</code> indica si queremos eliminar los valores ausentes antes de realizar el cálculo.</p>
+<p>Por ejemplo:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>ventas <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">200</span>, <span class="cn">NA</span>, <span class="dv">400</span>)</span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(ventas)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>NA</code></pre>
+<p>En cambio:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(ventas, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>233.3333</code></pre>
+<p>R calcula el promedio utilizando los valores disponibles.</p>
+<p>En nuestros análisis resulta conveniente controlar explícitamente los valores ausentes.</p>
+<p>Sin embargo, debemos recordar que ignorar los valores faltantes no significa que carezcan de importancia. En un análisis real debemos investigar su origen.</p>
+<hr>
+</section>
+</section>
+<section id="hacemos-nuestra-función-más-robusta" class="level2">
+<h2 class="anchored" data-anchor-id="hacemos-nuestra-función-más-robusta">7. Hacemos nuestra función más robusta</h2>
+<p>La función anterior funciona, pero podemos mejorarla.</p>
+<p>¿Qué ocurre si alguien escribe?</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="fu">promedio_variable</span>(datos, <span class="st">"Revenue"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La columna no existe.</p>
+<p>¿Y si escribe?</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="fu">promedio_variable</span>(datos, <span class="st">"Category"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La columna existe, pero contiene texto.</p>
+<p>Nuestra función debería comprobar estas situaciones antes de realizar el cálculo.</p>
+<p>Aquí introducimos una herramienta fundamental de programación: la validación de argumentos.</p>
+<section id="el-primer-bloque-if" class="level3">
+<h3 class="anchored" data-anchor-id="el-primer-bloque-if">7.1. El primer bloque <code>if</code></h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.character</span>(variable) <span class="sc">||</span></span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">length</span>(variable) <span class="sc">!=</span> <span class="dv">1</span> <span class="sc">||</span></span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">is.na</span>(variable)) {</span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-5"><a href="#cb52-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stop</span>(<span class="st">"variable debe ser un único nombre de columna."</span>)</span>
+<span id="cb52-6"><a href="#cb52-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-7"><a href="#cb52-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Comprobamos tres condiciones:</p>
+<ul>
+<li>El argumento debe ser de tipo carácter.</li>
+<li>Debe contener un único elemento.</li>
+<li>No debe ser un valor ausente.</li>
+</ul>
+<p>El signo <code>!</code> representa negación lógica.</p>
+<p>El operador <code>||</code> significa OR lógico.</p>
+<p>La condición completa indica que debemos detener la ejecución si cualquiera de los requisitos no se cumple.</p>
+<p>La función <code>stop()</code> genera un error y detiene la ejecución.</p>
+</section>
+<section id="el-segundo-bloque-if" class="level3">
+<h3 class="anchored" data-anchor-id="el-segundo-bloque-if">7.2. El segundo bloque <code>if</code></h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span>variable <span class="sc">%in%</span> <span class="fu">names</span>(datos)) {</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stop</span>(<span class="st">"La variable solicitada no existe."</span>)</span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>names(datos)</code> devuelve los nombres de las columnas.</p>
+<p>El operador <code>%in%</code> comprueba si un elemento pertenece a un conjunto.</p>
+<p>Por ejemplo:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="st">"Sales"</span> <span class="sc">%in%</span> <span class="fu">names</span>(datos)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Devuelve <code>TRUE</code>.</p>
+<p>En cambio:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="st">"Revenue"</span> <span class="sc">%in%</span> <span class="fu">names</span>(datos)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Devuelve <code>FALSE</code>.</p>
+<p>La condición completa comprueba que la columna solicitada exista.</p>
+</section>
+<section id="el-tercer-bloque-if" class="level3">
+<h3 class="anchored" data-anchor-id="el-tercer-bloque-if">7.3. El tercer bloque <code>if</code></h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.numeric</span>(datos[[variable]])) {</span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stop</span>(<span class="st">"La variable seleccionada debe ser numérica."</span>)</span>
+<span id="cb56-4"><a href="#cb56-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb56-5"><a href="#cb56-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Aquí extraemos la columna mediante:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>datos[[variable]]</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Y comprobamos si es numérica.</p>
+<p>No debemos escribir:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="fu">is.numeric</span>(variable)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>porque estaríamos comprobando el tipo de la cadena que contiene el nombre de la columna.</p>
+<p>Lo que queremos inspeccionar es la columna seleccionada.</p>
+</section>
+<section id="una-distinción-importante-y" class="level3">
+<h3 class="anchored" data-anchor-id="una-distinción-importante-y">7.4. Una distinción importante: <code>||</code> y <code>|</code></h3>
+<p>Ambos operadores representan OR lógico, pero funcionan de manera diferente.</p>
+<ul>
+<li><code>||</code> trabaja con una condición lógica escalar y utiliza cortocircuito.</li>
+<li><code>|</code> evalúa elemento por elemento y puede producir un vector lógico.</li>
+</ul>
+<p>En una condición <code>if</code> normalmente necesitamos una condición escalar.</p>
+<p>Por eso utilizamos <code>||</code>.</p>
+</section>
+<section id="qué-es-el-cortocircuito" class="level3">
+<h3 class="anchored" data-anchor-id="qué-es-el-cortocircuito">7.5. ¿Qué es el cortocircuito?</h3>
+<p>R evalúa las condiciones de izquierda a derecha.</p>
+<p>Cuando el resultado ya está determinado, no necesita evaluar las condiciones restantes.</p>
+<p>Experimentemos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="cn">TRUE</span> <span class="sc">||</span> <span class="fu">stop</span>(<span class="st">"Error"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>TRUE</code></pre>
+<p>No se ejecuta <code>stop()</code> porque la primera condición ya determina que el OR es verdadero.</p>
+<p>Ahora:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="cn">FALSE</span> <span class="sc">||</span> <span class="fu">stop</span>(<span class="st">"Error"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Se produce un error.</p>
+<p>R necesita evaluar la segunda expresión para determinar el resultado.</p>
+<p>Podemos hacer una prueba semejante con AND:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a><span class="cn">FALSE</span> <span class="sc">&amp;&amp;</span> <span class="fu">stop</span>(<span class="st">"Error"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>No se produce el error.</p>
+<p>En cambio:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb63"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="cn">TRUE</span> <span class="sc">&amp;&amp;</span> <span class="fu">stop</span>(<span class="st">"Error"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Sí produce un error.</p>
+<p>El cortocircuito permite construir condiciones seguras cuando algunas comprobaciones dependen de las anteriores.</p>
+</section>
+<section id="nuestra-función-completa" class="level3">
+<h3 class="anchored" data-anchor-id="nuestra-función-completa">7.6. Nuestra función completa</h3>
+<p>Ahora podemos integrar las comprobaciones:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>promedio_variable <span class="ot">&lt;-</span> <span class="cf">function</span>(datos, variable) {</span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.character</span>(variable) <span class="sc">||</span></span>
+<span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a>      <span class="fu">length</span>(variable) <span class="sc">!=</span> <span class="dv">1</span> <span class="sc">||</span></span>
+<span id="cb64-5"><a href="#cb64-5" aria-hidden="true" tabindex="-1"></a>      <span class="fu">is.na</span>(variable)) {</span>
+<span id="cb64-6"><a href="#cb64-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-7"><a href="#cb64-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"variable debe ser un único nombre de columna."</span>)</span>
+<span id="cb64-8"><a href="#cb64-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-9"><a href="#cb64-9" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb64-10"><a href="#cb64-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-11"><a href="#cb64-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span>variable <span class="sc">%in%</span> <span class="fu">names</span>(datos)) {</span>
+<span id="cb64-12"><a href="#cb64-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-13"><a href="#cb64-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"La variable solicitada no existe."</span>)</span>
+<span id="cb64-14"><a href="#cb64-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-15"><a href="#cb64-15" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb64-16"><a href="#cb64-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-17"><a href="#cb64-17" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.numeric</span>(datos[[variable]])) {</span>
+<span id="cb64-18"><a href="#cb64-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-19"><a href="#cb64-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"La variable seleccionada debe ser numérica."</span>)</span>
+<span id="cb64-20"><a href="#cb64-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-21"><a href="#cb64-21" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb64-22"><a href="#cb64-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-23"><a href="#cb64-23" aria-hidden="true" tabindex="-1"></a>  datos <span class="sc">%&gt;%</span></span>
+<span id="cb64-24"><a href="#cb64-24" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(</span>
+<span id="cb64-25"><a href="#cb64-25" aria-hidden="true" tabindex="-1"></a>      <span class="at">promedio =</span> <span class="fu">mean</span>(</span>
+<span id="cb64-26"><a href="#cb64-26" aria-hidden="true" tabindex="-1"></a>        .data[[variable]],</span>
+<span id="cb64-27"><a href="#cb64-27" aria-hidden="true" tabindex="-1"></a>        <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb64-28"><a href="#cb64-28" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb64-29"><a href="#cb64-29" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb64-30"><a href="#cb64-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-31"><a href="#cb64-31" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Probemos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb65"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="fu">promedio_variable</span>(datos, <span class="st">"Sales"</span>)</span>
+<span id="cb65-2"><a href="#cb65-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb65-3"><a href="#cb65-3" aria-hidden="true" tabindex="-1"></a><span class="fu">promedio_variable</span>(datos, <span class="st">"Profit"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Y ahora:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a><span class="co"># promedio_variable(datos, "Revenue")</span></span>
+<span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a><span class="co"># promedio_variable(datos, "Category")</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Las dos últimas llamadas deben generar errores diferentes.</p>
+<p>Nuestra función ya no solamente calcula un promedio: también comprueba que los argumentos sean adecuados.</p>
+<hr>
+</section>
+</section>
+<section id="de-un-promedio-a-un-resumen-descriptivo" class="level2">
+<h2 class="anchored" data-anchor-id="de-un-promedio-a-un-resumen-descriptivo">8. De un promedio a un resumen descriptivo</h2>
+<p>Podemos ampliar nuestra función para calcular dos indicadores simultáneamente:</p>
+<ul>
+<li>Promedio.</li>
+<li>Mediana.</li>
+</ul>
+<p>Creamos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a>resumen_variable <span class="ot">&lt;-</span> <span class="cf">function</span>(datos, variable) {</span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.character</span>(variable) <span class="sc">||</span></span>
+<span id="cb67-4"><a href="#cb67-4" aria-hidden="true" tabindex="-1"></a>      <span class="fu">length</span>(variable) <span class="sc">!=</span> <span class="dv">1</span> <span class="sc">||</span></span>
+<span id="cb67-5"><a href="#cb67-5" aria-hidden="true" tabindex="-1"></a>      <span class="fu">is.na</span>(variable)) {</span>
+<span id="cb67-6"><a href="#cb67-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-7"><a href="#cb67-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"variable debe ser un único nombre de columna."</span>)</span>
+<span id="cb67-8"><a href="#cb67-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-9"><a href="#cb67-9" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb67-10"><a href="#cb67-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-11"><a href="#cb67-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span>variable <span class="sc">%in%</span> <span class="fu">names</span>(datos)) {</span>
+<span id="cb67-12"><a href="#cb67-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-13"><a href="#cb67-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"La variable solicitada no existe."</span>)</span>
+<span id="cb67-14"><a href="#cb67-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-15"><a href="#cb67-15" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb67-16"><a href="#cb67-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-17"><a href="#cb67-17" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.numeric</span>(datos[[variable]])) {</span>
+<span id="cb67-18"><a href="#cb67-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-19"><a href="#cb67-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"La variable seleccionada debe ser numérica."</span>)</span>
+<span id="cb67-20"><a href="#cb67-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-21"><a href="#cb67-21" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb67-22"><a href="#cb67-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-23"><a href="#cb67-23" aria-hidden="true" tabindex="-1"></a>  datos <span class="sc">%&gt;%</span></span>
+<span id="cb67-24"><a href="#cb67-24" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(</span>
+<span id="cb67-25"><a href="#cb67-25" aria-hidden="true" tabindex="-1"></a>      <span class="at">promedio =</span> <span class="fu">mean</span>(</span>
+<span id="cb67-26"><a href="#cb67-26" aria-hidden="true" tabindex="-1"></a>        .data[[variable]],</span>
+<span id="cb67-27"><a href="#cb67-27" aria-hidden="true" tabindex="-1"></a>        <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb67-28"><a href="#cb67-28" aria-hidden="true" tabindex="-1"></a>      ),</span>
+<span id="cb67-29"><a href="#cb67-29" aria-hidden="true" tabindex="-1"></a>      <span class="at">mediana =</span> <span class="fu">median</span>(</span>
+<span id="cb67-30"><a href="#cb67-30" aria-hidden="true" tabindex="-1"></a>        .data[[variable]],</span>
+<span id="cb67-31"><a href="#cb67-31" aria-hidden="true" tabindex="-1"></a>        <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb67-32"><a href="#cb67-32" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb67-33"><a href="#cb67-33" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb67-34"><a href="#cb67-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-35"><a href="#cb67-35" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Probamos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb68"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="fu">resumen_variable</span>(datos, <span class="st">"Sales"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code># A tibble: 1 × 2
+  promedio mediana
+     &lt;dbl&gt;   &lt;dbl&gt;
+1   358.75     365</code></pre>
+<p>Y:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb70"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="fu">resumen_variable</span>(datos, <span class="st">"Profit"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code># A tibble: 1 × 2
+  promedio mediana
+     &lt;dbl&gt;   &lt;dbl&gt;
+1     61.5    48.5</code></pre>
+<p>Hemos pasado de una función específica a una herramienta que permite construir resúmenes de distintas variables.</p>
+<hr>
+</section>
+<section id="automatizamos-el-análisis-con-for" class="level2">
+<h2 class="anchored" data-anchor-id="automatizamos-el-análisis-con-for">9. Automatizamos el análisis con <code>for</code></h2>
+<p>Imaginemos que queremos analizar varias columnas.</p>
+<p>Podríamos escribir:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb72"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="fu">resumen_variable</span>(datos, <span class="st">"Sales"</span>)</span>
+<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a><span class="fu">resumen_variable</span>(datos, <span class="st">"Profit"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Pero ¿qué ocurre si queremos analizar diez o veinte indicadores?</p>
+<p>Podemos automatizar el proceso.</p>
+<section id="creamos-un-vector-de-nombres" class="level3">
+<h3 class="anchored" data-anchor-id="creamos-un-vector-de-nombres">9.1. Creamos un vector de nombres</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb73"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a>indicadores <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Sales"</span>, <span class="st">"Profit"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Tenemos un vector de caracteres:</p>
+<pre class="text"><code>"Sales" "Profit"</code></pre>
+<p>Ahora utilizamos un bucle:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb75"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (variable <span class="cf">in</span> indicadores) {</span>
+<span id="cb75-2"><a href="#cb75-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb75-3"><a href="#cb75-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(variable)</span>
+<span id="cb75-4"><a href="#cb75-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb75-5"><a href="#cb75-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>[1] "Sales"
+[1] "Profit"</code></pre>
+<p>¿Qué hace <code>for</code>?</p>
+<p>Recorre los elementos del vector y asigna cada elemento al objeto <code>variable</code>.</p>
+<p>En la primera iteración:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb77"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a>variable <span class="ot">&lt;-</span> <span class="st">"Sales"</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>En la segunda:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb78"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a>variable <span class="ot">&lt;-</span> <span class="st">"Profit"</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Las instrucciones que se encuentran dentro de las llaves se ejecutan en cada iteración.</p>
+</section>
+<section id="qué-hace-cat" class="level3">
+<h3 class="anchored" data-anchor-id="qué-hace-cat">9.2. ¿Qué hace <code>cat()</code>?</h3>
+<p>Podemos mejorar la presentación:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb79"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (variable <span class="cf">in</span> indicadores) {</span>
+<span id="cb79-2"><a href="#cb79-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb79-3"><a href="#cb79-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">Variable:"</span>, variable, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb79-4"><a href="#cb79-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb79-5"><a href="#cb79-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(</span>
+<span id="cb79-6"><a href="#cb79-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">resumen_variable</span>(datos, variable)</span>
+<span id="cb79-7"><a href="#cb79-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb79-8"><a href="#cb79-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb79-9"><a href="#cb79-9" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Obtenemos:</p>
+<pre class="text"><code>Variable: Sales
+
+# A tibble: 1 × 2
+  promedio mediana
+     &lt;dbl&gt;   &lt;dbl&gt;
+1   358.75     365
+
+Variable: Profit
+
+# A tibble: 1 × 2
+  promedio mediana
+     &lt;dbl&gt;   &lt;dbl&gt;
+1     61.5    48.5</code></pre>
+<p>La función <code>cat()</code> concatena y muestra contenido en la consola.</p>
+<p>Podemos comparar:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb81"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="st">"Sales"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>[1] "Sales"</code></pre>
+<p>En cambio:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb83"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Sales"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>Sales</code></pre>
+<p><code>print()</code> muestra la representación del objeto.</p>
+<p><code>cat()</code> muestra su contenido como texto concatenado.</p>
+</section>
+<section id="el-significado-de-n" class="level3">
+<h3 class="anchored" data-anchor-id="el-significado-de-n">9.3. El significado de <code>\n</code></h3>
+<p>En el ejemplo aparece:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb85"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb85-1"><a href="#cb85-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">Variable:"</span>, variable, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>\n</code> representa un salto de línea.</p>
+<p>Podemos comprobarlo:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb86"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Primera línea</span><span class="sc">\n</span><span class="st">Segunda línea"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>Primera línea
+Segunda línea</code></pre>
+<p>Esto nos permite organizar la presentación de los resultados.</p>
+</section>
+<section id="analizamos-tres-indicadores" class="level3">
+<h3 class="anchored" data-anchor-id="analizamos-tres-indicadores">9.4. Analizamos tres indicadores</h3>
+<p>Agreguemos una columna:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb88"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb88-1"><a href="#cb88-1" aria-hidden="true" tabindex="-1"></a>datos<span class="sc">$</span>Quantity <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">1</span>, <span class="dv">2</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Ahora tenemos:</p>
+<ul>
+<li>Sales.</li>
+<li>Profit.</li>
+<li>Quantity.</li>
+</ul>
+<p>Creamos el vector:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb89"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb89-1"><a href="#cb89-1" aria-hidden="true" tabindex="-1"></a>indicadores <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb89-2"><a href="#cb89-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Sales"</span>,</span>
+<span id="cb89-3"><a href="#cb89-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Profit"</span>,</span>
+<span id="cb89-4"><a href="#cb89-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Quantity"</span></span>
+<span id="cb89-5"><a href="#cb89-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Y ejecutamos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb90"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb90-1"><a href="#cb90-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (variable <span class="cf">in</span> indicadores) {</span>
+<span id="cb90-2"><a href="#cb90-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb90-3"><a href="#cb90-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(</span>
+<span id="cb90-4"><a href="#cb90-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"</span><span class="sc">\n</span><span class="st">Analizando promedio y mediana:"</span>,</span>
+<span id="cb90-5"><a href="#cb90-5" aria-hidden="true" tabindex="-1"></a>    variable,</span>
+<span id="cb90-6"><a href="#cb90-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"</span><span class="sc">\n</span><span class="st">"</span></span>
+<span id="cb90-7"><a href="#cb90-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb90-8"><a href="#cb90-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb90-9"><a href="#cb90-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(</span>
+<span id="cb90-10"><a href="#cb90-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">resumen_variable</span>(datos, variable)</span>
+<span id="cb90-11"><a href="#cb90-11" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb90-12"><a href="#cb90-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb90-13"><a href="#cb90-13" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultados obtenidos:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Variable</th>
+<th style="text-align: right;">Promedio</th>
+<th style="text-align: right;">Mediana</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sales</td>
+<td style="text-align: right;">358.75</td>
+<td style="text-align: right;">365</td>
+</tr>
+<tr class="even">
+<td>Profit</td>
+<td style="text-align: right;">61.5</td>
+<td style="text-align: right;">48.5</td>
+</tr>
+<tr class="odd">
+<td>Quantity</td>
+<td style="text-align: right;">1.875</td>
+<td style="text-align: right;">2</td>
+</tr>
+</tbody>
+</table>
+<p>Hemos automatizado el cálculo de los indicadores sin tener que escribir una llamada individual para cada columna.</p>
+</section>
+<section id="una-observación-sobre-el-diseño-de-nuestras-funciones" class="level3">
+<h3 class="anchored" data-anchor-id="una-observación-sobre-el-diseño-de-nuestras-funciones">9.5. Una observación sobre el diseño de nuestras funciones</h3>
+<p>En el bucle anterior no necesitamos repetir las tres comprobaciones de argumentos.</p>
+<p>¿Por qué?</p>
+<p>Porque <code>resumen_variable()</code> ya se encarga de validar los datos.</p>
+<p>Esto es importante desde el punto de vista de la programación.</p>
+<p>Cada función debería asumir una responsabilidad concreta.</p>
+<p>El bucle se encarga de recorrer los nombres.</p>
+<p>La función se encarga de calcular el resumen y comprobar los argumentos.</p>
+<p>Esta separación hace que nuestro código sea más sencillo de mantener y ampliar.</p>
+<hr>
+</section>
+</section>
+<section id="conexión-con-racket" class="level2">
+<h2 class="anchored" data-anchor-id="conexión-con-racket">10. Conexión con Racket</h2>
+<p>En Racket también podemos construir programas que utilizan información para seleccionar y manipular elementos.</p>
+<p>Una diferencia interesante es que Racket permite trabajar con símbolos y listas de manera explícita.</p>
+<p>Por ejemplo:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb91"><pre class="sourceCode racket code-with-copy"><code class="sourceCode racket"><span id="cb91-1"><a href="#cb91-1" aria-hidden="true" tabindex="-1"></a><span class="op">(</span><span class="ex">define</span><span class="fu"> variable </span>'Sales<span class="op">)</span></span>
+<span id="cb91-2"><a href="#cb91-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb91-3"><a href="#cb91-3" aria-hidden="true" tabindex="-1"></a>variable</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Aquí <code>variable</code> contiene el símbolo <code>Sales</code>.</p>
+<p>En R:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb92"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb92-1"><a href="#cb92-1" aria-hidden="true" tabindex="-1"></a>variable <span class="ot">&lt;-</span> <span class="st">"Sales"</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Estamos almacenando una cadena de caracteres.</p>
+<p>No son exactamente la misma representación.</p>
+<p>En Racket podríamos utilizar mecanismos de evaluación y manipulación de símbolos para construir programas.</p>
+<p>En R, dentro de dplyr, podemos utilizar:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb93"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb93-1"><a href="#cb93-1" aria-hidden="true" tabindex="-1"></a>.data[[variable]]</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>para seleccionar una columna mediante una cadena de caracteres.</p>
+<p>La comparación es útil porque nos permite observar que un lenguaje puede ofrecer diferentes mecanismos para trabajar con nombres y estructuras.</p>
+<p>No necesitamos convertir cada problema de R en un problema de evaluación de expresiones.</p>
+<p>A veces, una selección dinámica mediante una cadena es suficiente.</p>
+<hr>
+</section>
+<section id="qué-nueva-capacidad-hemos-adquirido" class="level2">
+<h2 class="anchored" data-anchor-id="qué-nueva-capacidad-hemos-adquirido">11. ¿Qué nueva capacidad hemos adquirido?</h2>
+<p>Al comenzar el capítulo teníamos una operación específica:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb94"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb94-1"><a href="#cb94-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(datos<span class="sc">$</span>Sales)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Ahora podemos escribir:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb95"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb95-1"><a href="#cb95-1" aria-hidden="true" tabindex="-1"></a><span class="fu">promedio_variable</span>(datos, <span class="st">"Sales"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>O:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb96"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb96-1"><a href="#cb96-1" aria-hidden="true" tabindex="-1"></a><span class="fu">promedio_variable</span>(datos, <span class="st">"Profit"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Y podemos automatizar el análisis:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb97"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb97-1"><a href="#cb97-1" aria-hidden="true" tabindex="-1"></a>indicadores <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Sales"</span>, <span class="st">"Profit"</span>, <span class="st">"Quantity"</span>)</span>
+<span id="cb97-2"><a href="#cb97-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb97-3"><a href="#cb97-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (variable <span class="cf">in</span> indicadores) {</span>
+<span id="cb97-4"><a href="#cb97-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb97-5"><a href="#cb97-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(</span>
+<span id="cb97-6"><a href="#cb97-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">resumen_variable</span>(datos, variable)</span>
+<span id="cb97-7"><a href="#cb97-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb97-8"><a href="#cb97-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb97-9"><a href="#cb97-9" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Esto representa un avance importante.</p>
+<p>Ya no estamos escribiendo instrucciones únicamente para una variable determinada.</p>
+<p>Estamos construyendo herramientas que reciben nombres de variables y utilizan esa información para realizar análisis.</p>
+<p>El nombre de una columna se ha convertido en un dato que nuestro programa puede manipular.</p>
+<p>Esta capacidad será fundamental cuando construyamos funciones más generales para Business Analytics.</p>
+<hr>
+</section>
+<section id="ejercicios" class="level2">
+<h2 class="anchored" data-anchor-id="ejercicios">12. Ejercicios</h2>
+<p>Los siguientes ejercicios permiten practicar directamente los conceptos del capítulo.</p>
+<section id="ejercicio-1.-acceder-a-una-columna-mediante-.data" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-1.-acceder-a-una-columna-mediante-.data">Ejercicio 1. Acceder a una columna mediante <code>.data</code></h3>
+<p>Utiliza:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb98"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb98-1"><a href="#cb98-1" aria-hidden="true" tabindex="-1"></a>variable <span class="ot">&lt;-</span> <span class="st">"Sales"</span></span>
+<span id="cb98-2"><a href="#cb98-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb98-3"><a href="#cb98-3" aria-hidden="true" tabindex="-1"></a>datos <span class="sc">%&gt;%</span></span>
+<span id="cb98-4"><a href="#cb98-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb98-5"><a href="#cb98-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio =</span> <span class="fu">mean</span>(.data[[variable]])</span>
+<span id="cb98-6"><a href="#cb98-6" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Modifica el contenido de <code>variable</code> para que seleccione la columna <code>Profit</code>.</p>
+<p>Comprueba que el código sigue funcionando sin modificar la expresión de <code>summarise()</code>.</p>
+</section>
+<section id="ejercicio-2.-crear-una-función" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-2.-crear-una-función">Ejercicio 2. Crear una función</h3>
+<p>Construye una función llamada <code>promedio_variable()</code> que reciba:</p>
+<ul>
+<li><code>datos</code></li>
+<li><code>variable</code></li>
+</ul>
+<p>La función debe calcular el promedio de la columna indicada mediante <code>.data[[variable]]</code>.</p>
+<p>Pruébala con <code>"Sales"</code> y <code>"Profit"</code>.</p>
+</section>
+<section id="ejercicio-3.-incorporar-la-mediana" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-3.-incorporar-la-mediana">Ejercicio 3. Incorporar la mediana</h3>
+<p>Modifica tu función para que calcule simultáneamente:</p>
+<ul>
+<li>El promedio.</li>
+<li>La mediana.</li>
+</ul>
+<p>Utiliza <code>summarise()</code> y conserva la posibilidad de seleccionar dinámicamente la columna.</p>
+</section>
+<section id="ejercicio-4.-analizar-varias-variables" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-4.-analizar-varias-variables">Ejercicio 4. Analizar varias variables</h3>
+<p>Crea un vector:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb99"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb99-1"><a href="#cb99-1" aria-hidden="true" tabindex="-1"></a>indicadores <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Sales"</span>, <span class="st">"Profit"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Utiliza un bucle <code>for</code> para aplicar tu función a cada variable.</p>
+<p>El resultado debe permitir identificar qué indicador estás analizando.</p>
+</section>
+<section id="ejercicio-5.-validar-los-argumentos" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-5.-validar-los-argumentos">Ejercicio 5. Validar los argumentos</h3>
+<p>Modifica tu función para comprobar:</p>
+<ol type="1">
+<li>Que <code>variable</code> sea una cadena de caracteres.</li>
+<li>Que contenga un único nombre.</li>
+<li>Que la columna exista.</li>
+<li>Que la columna sea numérica.</li>
+</ol>
+<p>Utiliza <code>if</code> y <code>stop()</code> para controlar los errores.</p>
+<hr>
+</section>
+</section>
+<section id="ejercicios-resueltos" class="level2">
+<h2 class="anchored" data-anchor-id="ejercicios-resueltos">13. Ejercicios resueltos</h2>
+<p>A continuación presentamos las soluciones de los ejercicios, incorporando las observaciones y correcciones realizadas durante la experimentación.</p>
+<section id="solución-del-ejercicio-1" class="level3">
+<h3 class="anchored" data-anchor-id="solución-del-ejercicio-1">Solución del ejercicio 1</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb100"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb100-1"><a href="#cb100-1" aria-hidden="true" tabindex="-1"></a>variable <span class="ot">&lt;-</span> <span class="st">"Profit"</span></span>
+<span id="cb100-2"><a href="#cb100-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb100-3"><a href="#cb100-3" aria-hidden="true" tabindex="-1"></a>datos <span class="sc">%&gt;%</span></span>
+<span id="cb100-4"><a href="#cb100-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb100-5"><a href="#cb100-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio =</span> <span class="fu">mean</span>(.data[[variable]])</span>
+<span id="cb100-6"><a href="#cb100-6" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultado:</p>
+<pre class="text"><code>promedio = 61.5</code></pre>
+<p>La expresión de <code>summarise()</code> no necesitó modificarse.</p>
+<p>Solamente cambiamos el contenido de <code>variable</code>.</p>
+</section>
+<section id="solución-del-ejercicio-2" class="level3">
+<h3 class="anchored" data-anchor-id="solución-del-ejercicio-2">Solución del ejercicio 2</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb102"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb102-1"><a href="#cb102-1" aria-hidden="true" tabindex="-1"></a>promedio_variable <span class="ot">&lt;-</span> <span class="cf">function</span>(datos, variable) {</span>
+<span id="cb102-2"><a href="#cb102-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb102-3"><a href="#cb102-3" aria-hidden="true" tabindex="-1"></a>  datos <span class="sc">%&gt;%</span></span>
+<span id="cb102-4"><a href="#cb102-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(</span>
+<span id="cb102-5"><a href="#cb102-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">promedio =</span> <span class="fu">mean</span>(</span>
+<span id="cb102-6"><a href="#cb102-6" aria-hidden="true" tabindex="-1"></a>        .data[[variable]],</span>
+<span id="cb102-7"><a href="#cb102-7" aria-hidden="true" tabindex="-1"></a>        <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb102-8"><a href="#cb102-8" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb102-9"><a href="#cb102-9" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb102-10"><a href="#cb102-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb102-11"><a href="#cb102-11" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Probamos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb103"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb103-1"><a href="#cb103-1" aria-hidden="true" tabindex="-1"></a><span class="fu">promedio_variable</span>(datos, <span class="st">"Sales"</span>)</span>
+<span id="cb103-2"><a href="#cb103-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb103-3"><a href="#cb103-3" aria-hidden="true" tabindex="-1"></a><span class="fu">promedio_variable</span>(datos, <span class="st">"Profit"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultados:</p>
+<pre class="text"><code>Sales  = 358.75
+
+Profit = 61.5</code></pre>
+</section>
+<section id="solución-del-ejercicio-3" class="level3">
+<h3 class="anchored" data-anchor-id="solución-del-ejercicio-3">Solución del ejercicio 3</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb105"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb105-1"><a href="#cb105-1" aria-hidden="true" tabindex="-1"></a>resumen_variable <span class="ot">&lt;-</span> <span class="cf">function</span>(datos, variable) {</span>
+<span id="cb105-2"><a href="#cb105-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb105-3"><a href="#cb105-3" aria-hidden="true" tabindex="-1"></a>  datos <span class="sc">%&gt;%</span></span>
+<span id="cb105-4"><a href="#cb105-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(</span>
+<span id="cb105-5"><a href="#cb105-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">promedio =</span> <span class="fu">mean</span>(</span>
+<span id="cb105-6"><a href="#cb105-6" aria-hidden="true" tabindex="-1"></a>        .data[[variable]],</span>
+<span id="cb105-7"><a href="#cb105-7" aria-hidden="true" tabindex="-1"></a>        <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb105-8"><a href="#cb105-8" aria-hidden="true" tabindex="-1"></a>      ),</span>
+<span id="cb105-9"><a href="#cb105-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">mediana =</span> <span class="fu">median</span>(</span>
+<span id="cb105-10"><a href="#cb105-10" aria-hidden="true" tabindex="-1"></a>        .data[[variable]],</span>
+<span id="cb105-11"><a href="#cb105-11" aria-hidden="true" tabindex="-1"></a>        <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb105-12"><a href="#cb105-12" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb105-13"><a href="#cb105-13" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb105-14"><a href="#cb105-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb105-15"><a href="#cb105-15" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Probamos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb106"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb106-1"><a href="#cb106-1" aria-hidden="true" tabindex="-1"></a><span class="fu">resumen_variable</span>(datos, <span class="st">"Sales"</span>)</span>
+<span id="cb106-2"><a href="#cb106-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb106-3"><a href="#cb106-3" aria-hidden="true" tabindex="-1"></a><span class="fu">resumen_variable</span>(datos, <span class="st">"Profit"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultados:</p>
+<pre class="text"><code>Sales:
+promedio = 358.75
+mediana  = 365
+
+Profit:
+promedio = 61.5
+mediana  = 48.5</code></pre>
+</section>
+<section id="solución-del-ejercicio-4" class="level3">
+<h3 class="anchored" data-anchor-id="solución-del-ejercicio-4">Solución del ejercicio 4</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb108"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb108-1"><a href="#cb108-1" aria-hidden="true" tabindex="-1"></a>indicadores <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Sales"</span>, <span class="st">"Profit"</span>)</span>
+<span id="cb108-2"><a href="#cb108-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb108-3"><a href="#cb108-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (variable <span class="cf">in</span> indicadores) {</span>
+<span id="cb108-4"><a href="#cb108-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb108-5"><a href="#cb108-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(</span>
+<span id="cb108-6"><a href="#cb108-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"</span><span class="sc">\n</span><span class="st">Resumen de:"</span>,</span>
+<span id="cb108-7"><a href="#cb108-7" aria-hidden="true" tabindex="-1"></a>    variable,</span>
+<span id="cb108-8"><a href="#cb108-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"</span><span class="sc">\n</span><span class="st">"</span></span>
+<span id="cb108-9"><a href="#cb108-9" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb108-10"><a href="#cb108-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb108-11"><a href="#cb108-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(</span>
+<span id="cb108-12"><a href="#cb108-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">resumen_variable</span>(datos, variable)</span>
+<span id="cb108-13"><a href="#cb108-13" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb108-14"><a href="#cb108-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb108-15"><a href="#cb108-15" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Resultados:</p>
+<pre class="text"><code>Resumen de: Sales
+
+promedio = 358.75
+mediana  = 365
+
+Resumen de: Profit
+
+promedio = 61.5
+mediana  = 48.5</code></pre>
+<p>Observa que no necesitamos repetir las validaciones dentro del bucle porque nuestra función ya las realiza.</p>
+</section>
+<section id="solución-del-ejercicio-5" class="level3">
+<h3 class="anchored" data-anchor-id="solución-del-ejercicio-5">Solución del ejercicio 5</h3>
+<p>Esta es una versión validada de nuestra función:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb110"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb110-1"><a href="#cb110-1" aria-hidden="true" tabindex="-1"></a>promedio_variable <span class="ot">&lt;-</span> <span class="cf">function</span>(datos, variable) {</span>
+<span id="cb110-2"><a href="#cb110-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb110-3"><a href="#cb110-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.character</span>(variable) <span class="sc">||</span></span>
+<span id="cb110-4"><a href="#cb110-4" aria-hidden="true" tabindex="-1"></a>      <span class="fu">length</span>(variable) <span class="sc">!=</span> <span class="dv">1</span> <span class="sc">||</span></span>
+<span id="cb110-5"><a href="#cb110-5" aria-hidden="true" tabindex="-1"></a>      <span class="fu">is.na</span>(variable)) {</span>
+<span id="cb110-6"><a href="#cb110-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb110-7"><a href="#cb110-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(</span>
+<span id="cb110-8"><a href="#cb110-8" aria-hidden="true" tabindex="-1"></a>      <span class="st">"variable debe ser un único nombre de columna."</span></span>
+<span id="cb110-9"><a href="#cb110-9" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb110-10"><a href="#cb110-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb110-11"><a href="#cb110-11" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb110-12"><a href="#cb110-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb110-13"><a href="#cb110-13" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span>variable <span class="sc">%in%</span> <span class="fu">names</span>(datos)) {</span>
+<span id="cb110-14"><a href="#cb110-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb110-15"><a href="#cb110-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(</span>
+<span id="cb110-16"><a href="#cb110-16" aria-hidden="true" tabindex="-1"></a>      <span class="st">"La variable solicitada no existe."</span></span>
+<span id="cb110-17"><a href="#cb110-17" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb110-18"><a href="#cb110-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb110-19"><a href="#cb110-19" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb110-20"><a href="#cb110-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb110-21"><a href="#cb110-21" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.numeric</span>(datos[[variable]])) {</span>
+<span id="cb110-22"><a href="#cb110-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb110-23"><a href="#cb110-23" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(</span>
+<span id="cb110-24"><a href="#cb110-24" aria-hidden="true" tabindex="-1"></a>      <span class="st">"La variable seleccionada debe ser numérica."</span></span>
+<span id="cb110-25"><a href="#cb110-25" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb110-26"><a href="#cb110-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb110-27"><a href="#cb110-27" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb110-28"><a href="#cb110-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb110-29"><a href="#cb110-29" aria-hidden="true" tabindex="-1"></a>  datos <span class="sc">%&gt;%</span></span>
+<span id="cb110-30"><a href="#cb110-30" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(</span>
+<span id="cb110-31"><a href="#cb110-31" aria-hidden="true" tabindex="-1"></a>      <span class="at">promedio =</span> <span class="fu">mean</span>(</span>
+<span id="cb110-32"><a href="#cb110-32" aria-hidden="true" tabindex="-1"></a>        .data[[variable]],</span>
+<span id="cb110-33"><a href="#cb110-33" aria-hidden="true" tabindex="-1"></a>        <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb110-34"><a href="#cb110-34" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb110-35"><a href="#cb110-35" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb110-36"><a href="#cb110-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb110-37"><a href="#cb110-37" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Probamos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb111"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb111-1"><a href="#cb111-1" aria-hidden="true" tabindex="-1"></a><span class="fu">promedio_variable</span>(datos, <span class="st">"Sales"</span>)</span>
+<span id="cb111-2"><a href="#cb111-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb111-3"><a href="#cb111-3" aria-hidden="true" tabindex="-1"></a><span class="fu">promedio_variable</span>(datos, <span class="st">"Profit"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Y también podemos experimentar con:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb112"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb112-1"><a href="#cb112-1" aria-hidden="true" tabindex="-1"></a><span class="co"># promedio_variable(datos, "Revenue")</span></span>
+<span id="cb112-2"><a href="#cb112-2" aria-hidden="true" tabindex="-1"></a><span class="co"># promedio_variable(datos, "Category")</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La función controla los argumentos antes de realizar el cálculo.</p>
+<hr>
+</section>
+</section>
+<section id="cierre" class="level2">
+<h2 class="anchored" data-anchor-id="cierre">14. Cierre</h2>
+<p>En este capítulo hemos descubierto que un nombre de variable puede convertirse en información que nuestro programa manipula.</p>
+<p>Hemos aprendido a:</p>
+<ul>
+<li>Distinguir nombres, cadenas de caracteres y valores.</li>
+<li>Comprender el data masking de dplyr.</li>
+<li>Utilizar <code>.data</code> para seleccionar columnas.</li>
+<li>Utilizar <code>.env</code> para acceder al entorno externo.</li>
+<li>Inspeccionar los objetos mediante <code>typeof()</code> y <code>class()</code>.</li>
+<li>Construir funciones que reciben nombres de columnas.</li>
+<li>Validar argumentos mediante <code>if</code> y <code>stop()</code>.</li>
+<li>Automatizar análisis mediante bucles <code>for</code>.</li>
+</ul>
+<p>Pero lo más importante es la capacidad que hemos adquirido.</p>
+<p>Podemos pasar de:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb113"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb113-1"><a href="#cb113-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(datos<span class="sc">$</span>Sales)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>A:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb114"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb114-1"><a href="#cb114-1" aria-hidden="true" tabindex="-1"></a><span class="fu">promedio_variable</span>(datos, <span class="st">"Sales"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Y posteriormente:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb115"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb115-1"><a href="#cb115-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (variable <span class="cf">in</span> indicadores) {</span>
+<span id="cb115-2"><a href="#cb115-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb115-3"><a href="#cb115-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">resumen_variable</span>(datos, variable)</span>
+<span id="cb115-4"><a href="#cb115-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb115-5"><a href="#cb115-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Hemos comenzado a construir funciones que no dependen de una columna específica.</p>
+<p><strong>Ahora podemos utilizar información sobre las variables para construir análisis de manera programática.</strong></p>
+<p>En el próximo capítulo profundizaremos en la programación con <code>dplyr</code>.</p>
+<p>Comenzaremos a trabajar con funciones que reciben expresiones y nombres de columnas de manera más flexible.</p>
+<p>La pregunta que nos espera es:</p>
+<p><strong>¿Cómo podemos construir funciones que reciban instrucciones de análisis, en lugar de recibir solamente nombres de variables?</strong></p>
+<p>Ahí comenzaremos a explorar con mayor profundidad tidy evaluation y la relación entre las expresiones de R y los contextos de evaluación de dplyr.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiado");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiado");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>De los fundamentos del lenguaje a la construcción de herramientas para Business Analytics., David Villafuerte MD, MBA.</p>
+</div>   
+    <div class="nav-footer-center">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/jaimedavidvillafuerte/">
+      <i class="bi bi-linkedin" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jaidafuerte2">
+      <i class="bi bi-github" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://x.com/jvillafuertemd">
+      <i class="bi bi-twitter" role="img">
+</i> 
+    </a>
+  </li>  
+</ul>
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

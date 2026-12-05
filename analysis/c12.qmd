@@ -1,0 +1,1599 @@
+---
+title: "12. Cuando los nombres de las variables también son datos"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+## 1. El problema: queremos analizar diferentes variables
+
+Hasta ahora hemos utilizado expresiones como:
+
+```r
+datos %>%
+  summarise(
+    promedio = mean(Sales)
+  )
+```
+
+El código es sencillo. Le pedimos a R que calcule el promedio de la columna `Sales`.
+
+Pero imaginemos que queremos construir una función que pueda calcular el promedio de cualquier columna numérica.
+
+Podríamos intentar:
+
+```r
+variable <- "Sales"
+
+datos %>%
+  summarise(
+    promedio = mean(variable)
+  )
+```
+
+Al ejecutar el código obtenemos un resultado inesperado:
+
+```text
+Warning message:
+argument is not numeric or logical: returning NA
+```
+
+El resultado es `NA`.
+
+¿Por qué?
+
+Porque `variable` contiene el texto `"Sales"`, no los valores numéricos de la columna.
+
+Podemos comprobarlo:
+
+```r
+variable
+class(variable)
+typeof(variable)
+```
+
+Resultados:
+
+```text
+"Sales"
+"character"
+"character"
+```
+
+Aquí aparece una distinción fundamental:
+
+- `Sales` es el nombre de una columna.
+- `"Sales"` es una cadena de caracteres.
+- `variable` es un objeto que contiene esa cadena.
+- `datos$Sales` contiene los valores numéricos de la columna.
+
+Aunque están relacionados, no son lo mismo.
+
+La pregunta que guiará este capítulo es:
+
+**¿Cómo podemos utilizar el nombre de una variable, almacenado como un dato, para seleccionar dinámicamente una columna y realizar un análisis?**
+
+---
+
+## 2. Los nombres y los valores no son lo mismo
+
+Comencemos con un experimento pequeño.
+
+### 2.1. Nuestro conjunto de datos
+
+Utilizaremos un tibble de ocho observaciones.
+
+```r
+library(dplyr)
+
+datos <- tibble(
+  Category = c(
+    "Furniture", "Technology", "Office Supplies",
+    "Furniture", "Technology", "Office Supplies",
+    "Furniture", "Technology"
+  ),
+  Sales = c(
+    250, 450, 120, 320, 680, 90, 410, 550
+  ),
+  Profit = c(
+    35, 90, 18, 42, 130, 12, 55, 110
+  )
+)
+
+datos
+```
+
+Tenemos tres columnas:
+
+- `Category`: categoría del producto.
+- `Sales`: ventas.
+- `Profit`: ganancias.
+
+Primero calculamos el promedio de las ventas:
+
+```r
+datos %>%
+  summarise(
+    promedio = mean(Sales)
+  )
+```
+
+Resultado:
+
+```text
+# A tibble: 1 × 1
+  promedio
+     <dbl>
+1   358.75
+```
+
+Todo funciona correctamente.
+
+Ahora intentemos utilizar el nombre de la columna almacenado en un objeto:
+
+```r
+variable <- "Sales"
+
+datos %>%
+  summarise(
+    promedio = mean(variable)
+  )
+```
+
+Obtenemos una advertencia y un resultado `NA`.
+
+¿Qué ocurrió?
+
+Dentro de `summarise()`, R encuentra el objeto `variable` y obtiene su contenido: la cadena `"Sales"`.
+
+No interpreta automáticamente esa cadena como una referencia a la columna `Sales`.
+
+Para R, el contenido de `variable` sigue siendo texto.
+
+### 2.2. Una diferencia que debemos recordar
+
+Comparemos:
+
+```r
+Sales
+```
+
+```r
+"Sales"
+```
+
+La primera expresión representa un nombre que R debe buscar y evaluar.
+
+La segunda es una cadena de caracteres cuyo contenido es `Sales`.
+
+Podemos relacionar esta diferencia con los capítulos anteriores.
+
+En los capítulos de la sección II aprendimos que los nombres y las expresiones pueden representarse mediante objetos de R.
+
+Ahora encontramos otra situación: un nombre puede almacenarse como una cadena de caracteres y utilizarse posteriormente para seleccionar una columna.
+
+No necesitamos construir una expresión mediante `quote()` o `eval()` para resolver este problema.
+
+R ofrece mecanismos más sencillos.
+
+---
+
+## 3. ¿Dónde está buscando R?
+
+Antes de continuar, necesitamos recuperar una idea importante de los primeros capítulos.
+
+Cuando R encuentra un nombre, debe resolverlo: necesita determinar a qué objeto se refiere.
+
+En una función ordinaria, el mecanismo de búsqueda depende de las reglas de evaluación y de los entornos que estudiamos anteriormente.
+
+Sin embargo, las funciones de dplyr como `summarise()` introducen una característica adicional.
+
+### 3.1. Un experimento con dos objetos llamados Sales
+
+Creemos una variable en el entorno global:
+
+```r
+Sales <- 999
+```
+
+Ahora tenemos dos referencias diferentes:
+
+- `datos$Sales`: los valores de la columna.
+- `Sales`: el objeto del entorno global.
+
+Probemos:
+
+```r
+datos %>%
+  summarise(
+    promedio = mean(Sales)
+  )
+```
+
+Resultado:
+
+```text
+promedio = 358.75
+```
+
+¿Por qué no obtenemos 999?
+
+Porque `summarise()` utiliza un mecanismo denominado **data masking**.
+
+En términos sencillos, dplyr crea un contexto de evaluación en el que las columnas de los datos pueden utilizarse directamente mediante sus nombres.
+
+Cuando encuentra `Sales`, busca primero en ese contexto de datos.
+
+Por eso utiliza la columna y no el objeto global.
+
+### 3.2. El pronombre `.data`
+
+Podemos indicar explícitamente que queremos utilizar una columna:
+
+```r
+datos %>%
+  summarise(
+    promedio = mean(.data$Sales)
+  )
+```
+
+También podemos utilizar:
+
+```r
+datos %>%
+  summarise(
+    promedio = mean(.data[["Sales"]])
+  )
+```
+
+Ambas expresiones seleccionan la columna `Sales`.
+
+El pronombre `.data` permite referirnos explícitamente a los datos disponibles dentro del contexto de evaluación.
+
+Podemos leerlo intuitivamente como:
+
+«Estoy hablando de una variable que pertenece a estos datos».
+
+Hay algo importante: `.data` no es un data frame ni un entorno ordinario. Es un pronombre proporcionado por rlang para utilizarlo en contextos de evaluación de datos.
+
+No debemos confundirlo con una variable que contenga nuestros datos.
+
+### 3.3. El pronombre `.env`
+
+Ahora probemos algo diferente:
+
+```r
+datos %>%
+  summarise(
+    promedio_datos = mean(.data$Sales),
+    valor_entorno = .env$Sales
+  )
+```
+
+Resultado:
+
+```text
+promedio_datos = 358.75
+valor_entorno  = 999
+```
+
+¿Qué significa `.env`?
+
+Es el pronombre que permite acceder explícitamente al entorno externo al contexto de datos.
+
+Podemos interpretarlo así:
+
+- `.data`: busca en los datos.
+- `.env`: busca en el entorno de evaluación externo.
+
+No significa literalmente «entorno padre» ni equivale a `parent.env()`.
+
+Son mecanismos diferentes.
+
+Podemos comprobarlo mediante una función:
+
+```r
+analizar_ventas <- function(datos) {
+
+  Sales <- 777
+
+  datos %>%
+    summarise(
+      ventas_datos = mean(.data$Sales),
+      ventas_entorno = .env$Sales
+    )
+
+}
+
+analizar_ventas(datos)
+```
+
+Resultado:
+
+```text
+ventas_datos   = 358.75
+ventas_entorno = 777
+```
+
+Observamos que `.env$Sales` utiliza el objeto local de la función.
+
+Esto conecta directamente con los conceptos de environments y lexical scoping que estudiamos en la sección I.
+
+Los entornos siguen siendo importantes cuando trabajamos con tidyverse.
+
+### 3.4. Una precaución importante
+
+No debemos utilizar `.data` o `.env` como si fueran objetos ordinarios fuera de sus contextos de evaluación.
+
+Por ejemplo:
+
+```r
+.data
+```
+
+No nos proporciona un data frame independiente.
+
+El pronombre está diseñado para utilizarse en expresiones que admiten data masking.
+
+Por tanto, debemos aprender a reconocer el contexto en el que una herramienta tiene sentido.
+
+---
+
+## 4. De un nombre almacenado como texto a una columna
+
+Ahora estamos preparados para resolver nuestro problema original.
+
+Tenemos:
+
+```r
+variable <- "Sales"
+```
+
+Queremos utilizar el contenido de `variable` para seleccionar la columna correspondiente.
+
+La solución es:
+
+```r
+datos %>%
+  summarise(
+    promedio = mean(.data[[variable]])
+  )
+```
+
+Resultado:
+
+```text
+promedio = 358.75
+```
+
+¡Ahora sí funciona!
+
+Podemos cambiar el contenido del objeto:
+
+```r
+variable <- "Profit"
+```
+
+Y ejecutar exactamente la misma expresión:
+
+```r
+datos %>%
+  summarise(
+    promedio = mean(.data[[variable]])
+  )
+```
+
+Resultado:
+
+```text
+promedio = 61.5
+```
+
+No necesitamos modificar la expresión de `summarise()`.
+
+Solamente cambiamos el valor de `variable`.
+
+### 4.1. ¿Por qué utilizamos doble corchete?
+
+Recordemos la diferencia:
+
+```r
+datos$Sales
+```
+
+```r
+datos[["Sales"]]
+```
+
+```r
+datos["Sales"]
+```
+
+Las dos primeras expresiones devuelven el vector de valores de la columna.
+
+La tercera devuelve un data frame o tibble que contiene esa columna.
+
+También podemos utilizar una variable de texto:
+
+```r
+variable <- "Sales"
+
+datos[[variable]]
+```
+
+R utiliza el contenido de `variable` para seleccionar la columna.
+
+Esta es precisamente la operación que necesitamos dentro de nuestro análisis programático.
+
+En cambio:
+
+```r
+datos[[Sales]]
+```
+
+No es equivalente.
+
+Aquí R intenta evaluar el nombre `Sales` para obtener el valor que contiene. No está recibiendo directamente la cadena `"Sales"`.
+
+### 4.2. ¿Qué ocurre con `quote(Sales)`?
+
+Recordemos algo de la sección II:
+
+```r
+quote(Sales)
+```
+
+Devuelve una expresión que representa el símbolo `Sales`.
+
+No devuelve la columna ni una cadena de caracteres.
+
+Por eso:
+
+```r
+datos %>%
+  summarise(
+    promedio = mean(quote(Sales))
+  )
+```
+
+No calcula el promedio de las ventas. Produce una advertencia y devuelve `NA`, porque `mean()` recibe un símbolo y no un vector numérico.
+
+Aquí encontramos tres representaciones diferentes:
+
+| Expresión | Qué representa |
+|---|---|
+| `Sales` | Un nombre que debe evaluarse. |
+| `"Sales"` | Una cadena de caracteres. |
+| `quote(Sales)` | Una expresión que contiene el símbolo `Sales`. |
+
+Esta distinción será especialmente importante cuando comencemos a programar con tidy evaluation en el siguiente capítulo.
+
+---
+
+## 5. Las columnas también son objetos
+
+Hasta ahora hemos hablado de nombres y valores. Ahora vamos a inspeccionar qué obtenemos realmente cuando extraemos una columna.
+
+Ejecutemos:
+
+```r
+datos$Sales
+
+typeof(datos$Sales)
+
+class(datos$Sales)
+
+str(datos$Sales)
+```
+
+Resultados:
+
+```text
+250 450 120 320 680 90 410 550
+
+[1] "double"
+
+[1] "numeric"
+
+num [1:8] 250 450 120 320 680 90 410 550
+```
+
+¿Qué significa todo esto?
+
+Una columna de un data frame puede extraerse como un vector.
+
+En nuestro caso, `datos$Sales` es un vector numérico.
+
+Pero conviene distinguir tres perspectivas:
+
+**La estructura de los datos:** `Sales` es una columna de `datos`.
+
+**La estructura del objeto:** al extraerla obtenemos un vector.
+
+**Las características internas:** el vector tiene tipo de almacenamiento `double` y clase `numeric`.
+
+Podemos comprobarlo:
+
+```r
+is.vector(datos$Sales)
+
+is.numeric(datos$Sales)
+
+is.atomic(datos$Sales)
+
+length(datos$Sales)
+
+typeof(datos$Sales)
+
+class(datos$Sales)
+```
+
+Resultados:
+
+```text
+TRUE
+TRUE
+TRUE
+8
+"double"
+"numeric"
+```
+
+También podemos comparar las formas de extracción:
+
+```r
+class(datos$Sales)
+
+class(datos[["Sales"]])
+
+class(datos["Sales"])
+```
+
+Resultados:
+
+```text
+"numeric"
+"numeric"
+"tbl_df" "tbl" "data.frame"
+```
+
+¿Por qué la diferencia?
+
+Porque `$` y `[[` extraen la columna, mientras que `[` conserva la estructura tabular.
+
+Esto es importante cuando construimos funciones que necesitan trabajar con columnas seleccionadas dinámicamente.
+
+---
+
+## 6. Construimos nuestra primera función programática
+
+Ya conocemos los elementos necesarios.
+
+Queremos construir una función que:
+
+1. Reciba un conjunto de datos.
+2. Reciba el nombre de una columna.
+3. Seleccione esa columna dinámicamente.
+4. Calcule su promedio.
+
+Podemos escribir:
+
+```r
+promedio_variable <- function(datos, variable) {
+
+  datos %>%
+    summarise(
+      promedio = mean(
+        .data[[variable]],
+        na.rm = TRUE
+      )
+    )
+
+}
+```
+
+Probemos:
+
+```r
+promedio_variable(datos, "Sales")
+```
+
+Resultado:
+
+```text
+promedio = 358.75
+```
+
+Ahora:
+
+```r
+promedio_variable(datos, "Profit")
+```
+
+Resultado:
+
+```text
+promedio = 61.5
+```
+
+Hemos construido una función que puede trabajar con diferentes columnas sin modificar su código interno.
+
+### 6.1. ¿Para qué sirve `na.rm = TRUE`?
+
+El argumento `na.rm` indica si queremos eliminar los valores ausentes antes de realizar el cálculo.
+
+Por ejemplo:
+
+```r
+ventas <- c(100, 200, NA, 400)
+
+mean(ventas)
+```
+
+Resultado:
+
+```text
+NA
+```
+
+En cambio:
+
+```r
+mean(ventas, na.rm = TRUE)
+```
+
+Resultado:
+
+```text
+233.3333
+```
+
+R calcula el promedio utilizando los valores disponibles.
+
+En nuestros análisis resulta conveniente controlar explícitamente los valores ausentes.
+
+Sin embargo, debemos recordar que ignorar los valores faltantes no significa que carezcan de importancia. En un análisis real debemos investigar su origen.
+
+---
+
+## 7. Hacemos nuestra función más robusta
+
+La función anterior funciona, pero podemos mejorarla.
+
+¿Qué ocurre si alguien escribe?
+
+```r
+promedio_variable(datos, "Revenue")
+```
+
+La columna no existe.
+
+¿Y si escribe?
+
+```r
+promedio_variable(datos, "Category")
+```
+
+La columna existe, pero contiene texto.
+
+Nuestra función debería comprobar estas situaciones antes de realizar el cálculo.
+
+Aquí introducimos una herramienta fundamental de programación: la validación de argumentos.
+
+### 7.1. El primer bloque `if`
+
+```r
+if (!is.character(variable) ||
+    length(variable) != 1 ||
+    is.na(variable)) {
+
+  stop("variable debe ser un único nombre de columna.")
+
+}
+```
+
+Comprobamos tres condiciones:
+
+- El argumento debe ser de tipo carácter.
+- Debe contener un único elemento.
+- No debe ser un valor ausente.
+
+El signo `!` representa negación lógica.
+
+El operador `||` significa OR lógico.
+
+La condición completa indica que debemos detener la ejecución si cualquiera de los requisitos no se cumple.
+
+La función `stop()` genera un error y detiene la ejecución.
+
+### 7.2. El segundo bloque `if`
+
+```r
+if (!variable %in% names(datos)) {
+
+  stop("La variable solicitada no existe.")
+
+}
+```
+
+`names(datos)` devuelve los nombres de las columnas.
+
+El operador `%in%` comprueba si un elemento pertenece a un conjunto.
+
+Por ejemplo:
+
+```r
+"Sales" %in% names(datos)
+```
+
+Devuelve `TRUE`.
+
+En cambio:
+
+```r
+"Revenue" %in% names(datos)
+```
+
+Devuelve `FALSE`.
+
+La condición completa comprueba que la columna solicitada exista.
+
+### 7.3. El tercer bloque `if`
+
+```r
+if (!is.numeric(datos[[variable]])) {
+
+  stop("La variable seleccionada debe ser numérica.")
+
+}
+```
+
+Aquí extraemos la columna mediante:
+
+```r
+datos[[variable]]
+```
+
+Y comprobamos si es numérica.
+
+No debemos escribir:
+
+```r
+is.numeric(variable)
+```
+
+porque estaríamos comprobando el tipo de la cadena que contiene el nombre de la columna.
+
+Lo que queremos inspeccionar es la columna seleccionada.
+
+### 7.4. Una distinción importante: `||` y `|`
+
+Ambos operadores representan OR lógico, pero funcionan de manera diferente.
+
+- `||` trabaja con una condición lógica escalar y utiliza cortocircuito.
+- `|` evalúa elemento por elemento y puede producir un vector lógico.
+
+En una condición `if` normalmente necesitamos una condición escalar.
+
+Por eso utilizamos `||`.
+
+### 7.5. ¿Qué es el cortocircuito?
+
+R evalúa las condiciones de izquierda a derecha.
+
+Cuando el resultado ya está determinado, no necesita evaluar las condiciones restantes.
+
+Experimentemos:
+
+```r
+TRUE || stop("Error")
+```
+
+Resultado:
+
+```text
+TRUE
+```
+
+No se ejecuta `stop()` porque la primera condición ya determina que el OR es verdadero.
+
+Ahora:
+
+```r
+FALSE || stop("Error")
+```
+
+Se produce un error.
+
+R necesita evaluar la segunda expresión para determinar el resultado.
+
+Podemos hacer una prueba semejante con AND:
+
+```r
+FALSE && stop("Error")
+```
+
+No se produce el error.
+
+En cambio:
+
+```r
+TRUE && stop("Error")
+```
+
+Sí produce un error.
+
+El cortocircuito permite construir condiciones seguras cuando algunas comprobaciones dependen de las anteriores.
+
+### 7.6. Nuestra función completa
+
+Ahora podemos integrar las comprobaciones:
+
+```r
+promedio_variable <- function(datos, variable) {
+
+  if (!is.character(variable) ||
+      length(variable) != 1 ||
+      is.na(variable)) {
+
+    stop("variable debe ser un único nombre de columna.")
+
+  }
+
+  if (!variable %in% names(datos)) {
+
+    stop("La variable solicitada no existe.")
+
+  }
+
+  if (!is.numeric(datos[[variable]])) {
+
+    stop("La variable seleccionada debe ser numérica.")
+
+  }
+
+  datos %>%
+    summarise(
+      promedio = mean(
+        .data[[variable]],
+        na.rm = TRUE
+      )
+    )
+
+}
+```
+
+Probemos:
+
+```r
+promedio_variable(datos, "Sales")
+
+promedio_variable(datos, "Profit")
+```
+
+Y ahora:
+
+```r
+# promedio_variable(datos, "Revenue")
+# promedio_variable(datos, "Category")
+```
+
+Las dos últimas llamadas deben generar errores diferentes.
+
+Nuestra función ya no solamente calcula un promedio: también comprueba que los argumentos sean adecuados.
+
+---
+
+## 8. De un promedio a un resumen descriptivo
+
+Podemos ampliar nuestra función para calcular dos indicadores simultáneamente:
+
+- Promedio.
+- Mediana.
+
+Creamos:
+
+```r
+resumen_variable <- function(datos, variable) {
+
+  if (!is.character(variable) ||
+      length(variable) != 1 ||
+      is.na(variable)) {
+
+    stop("variable debe ser un único nombre de columna.")
+
+  }
+
+  if (!variable %in% names(datos)) {
+
+    stop("La variable solicitada no existe.")
+
+  }
+
+  if (!is.numeric(datos[[variable]])) {
+
+    stop("La variable seleccionada debe ser numérica.")
+
+  }
+
+  datos %>%
+    summarise(
+      promedio = mean(
+        .data[[variable]],
+        na.rm = TRUE
+      ),
+      mediana = median(
+        .data[[variable]],
+        na.rm = TRUE
+      )
+    )
+
+}
+```
+
+Probamos:
+
+```r
+resumen_variable(datos, "Sales")
+```
+
+Resultado:
+
+```text
+# A tibble: 1 × 2
+  promedio mediana
+     <dbl>   <dbl>
+1   358.75     365
+```
+
+Y:
+
+```r
+resumen_variable(datos, "Profit")
+```
+
+Resultado:
+
+```text
+# A tibble: 1 × 2
+  promedio mediana
+     <dbl>   <dbl>
+1     61.5    48.5
+```
+
+Hemos pasado de una función específica a una herramienta que permite construir resúmenes de distintas variables.
+
+---
+
+## 9. Automatizamos el análisis con `for`
+
+Imaginemos que queremos analizar varias columnas.
+
+Podríamos escribir:
+
+```r
+resumen_variable(datos, "Sales")
+
+resumen_variable(datos, "Profit")
+```
+
+Pero ¿qué ocurre si queremos analizar diez o veinte indicadores?
+
+Podemos automatizar el proceso.
+
+### 9.1. Creamos un vector de nombres
+
+```r
+indicadores <- c("Sales", "Profit")
+```
+
+Tenemos un vector de caracteres:
+
+```text
+"Sales" "Profit"
+```
+
+Ahora utilizamos un bucle:
+
+```r
+for (variable in indicadores) {
+
+  print(variable)
+
+}
+```
+
+Resultado:
+
+```text
+[1] "Sales"
+[1] "Profit"
+```
+
+¿Qué hace `for`?
+
+Recorre los elementos del vector y asigna cada elemento al objeto `variable`.
+
+En la primera iteración:
+
+```r
+variable <- "Sales"
+```
+
+En la segunda:
+
+```r
+variable <- "Profit"
+```
+
+Las instrucciones que se encuentran dentro de las llaves se ejecutan en cada iteración.
+
+### 9.2. ¿Qué hace `cat()`?
+
+Podemos mejorar la presentación:
+
+```r
+for (variable in indicadores) {
+
+  cat("\nVariable:", variable, "\n")
+
+  print(
+    resumen_variable(datos, variable)
+  )
+
+}
+```
+
+Obtenemos:
+
+```text
+Variable: Sales
+
+# A tibble: 1 × 2
+  promedio mediana
+     <dbl>   <dbl>
+1   358.75     365
+
+Variable: Profit
+
+# A tibble: 1 × 2
+  promedio mediana
+     <dbl>   <dbl>
+1     61.5    48.5
+```
+
+La función `cat()` concatena y muestra contenido en la consola.
+
+Podemos comparar:
+
+```r
+print("Sales")
+```
+
+Resultado:
+
+```text
+[1] "Sales"
+```
+
+En cambio:
+
+```r
+cat("Sales")
+```
+
+Resultado:
+
+```text
+Sales
+```
+
+`print()` muestra la representación del objeto.
+
+`cat()` muestra su contenido como texto concatenado.
+
+### 9.3. El significado de `\n`
+
+En el ejemplo aparece:
+
+```r
+cat("\nVariable:", variable, "\n")
+```
+
+`\n` representa un salto de línea.
+
+Podemos comprobarlo:
+
+```r
+cat("Primera línea\nSegunda línea")
+```
+
+Resultado:
+
+```text
+Primera línea
+Segunda línea
+```
+
+Esto nos permite organizar la presentación de los resultados.
+
+### 9.4. Analizamos tres indicadores
+
+Agreguemos una columna:
+
+```r
+datos$Quantity <- c(1, 2, 3, 1, 2, 3, 1, 2)
+```
+
+Ahora tenemos:
+
+- Sales.
+- Profit.
+- Quantity.
+
+Creamos el vector:
+
+```r
+indicadores <- c(
+  "Sales",
+  "Profit",
+  "Quantity"
+)
+```
+
+Y ejecutamos:
+
+```r
+for (variable in indicadores) {
+
+  cat(
+    "\nAnalizando promedio y mediana:",
+    variable,
+    "\n"
+  )
+
+  print(
+    resumen_variable(datos, variable)
+  )
+
+}
+```
+
+Resultados obtenidos:
+
+| Variable | Promedio | Mediana |
+|---|---:|---:|
+| Sales | 358.75 | 365 |
+| Profit | 61.5 | 48.5 |
+| Quantity | 1.875 | 2 |
+
+Hemos automatizado el cálculo de los indicadores sin tener que escribir una llamada individual para cada columna.
+
+### 9.5. Una observación sobre el diseño de nuestras funciones
+
+En el bucle anterior no necesitamos repetir las tres comprobaciones de argumentos.
+
+¿Por qué?
+
+Porque `resumen_variable()` ya se encarga de validar los datos.
+
+Esto es importante desde el punto de vista de la programación.
+
+Cada función debería asumir una responsabilidad concreta.
+
+El bucle se encarga de recorrer los nombres.
+
+La función se encarga de calcular el resumen y comprobar los argumentos.
+
+Esta separación hace que nuestro código sea más sencillo de mantener y ampliar.
+
+---
+
+## 10. Conexión con Racket
+
+En Racket también podemos construir programas que utilizan información para seleccionar y manipular elementos.
+
+Una diferencia interesante es que Racket permite trabajar con símbolos y listas de manera explícita.
+
+Por ejemplo:
+
+```racket
+(define variable 'Sales)
+
+variable
+```
+
+Aquí `variable` contiene el símbolo `Sales`.
+
+En R:
+
+```r
+variable <- "Sales"
+```
+
+Estamos almacenando una cadena de caracteres.
+
+No son exactamente la misma representación.
+
+En Racket podríamos utilizar mecanismos de evaluación y manipulación de símbolos para construir programas.
+
+En R, dentro de dplyr, podemos utilizar:
+
+```r
+.data[[variable]]
+```
+
+para seleccionar una columna mediante una cadena de caracteres.
+
+La comparación es útil porque nos permite observar que un lenguaje puede ofrecer diferentes mecanismos para trabajar con nombres y estructuras.
+
+No necesitamos convertir cada problema de R en un problema de evaluación de expresiones.
+
+A veces, una selección dinámica mediante una cadena es suficiente.
+
+---
+
+## 11. ¿Qué nueva capacidad hemos adquirido?
+
+Al comenzar el capítulo teníamos una operación específica:
+
+```r
+mean(datos$Sales)
+```
+
+Ahora podemos escribir:
+
+```r
+promedio_variable(datos, "Sales")
+```
+
+O:
+
+```r
+promedio_variable(datos, "Profit")
+```
+
+Y podemos automatizar el análisis:
+
+```r
+indicadores <- c("Sales", "Profit", "Quantity")
+
+for (variable in indicadores) {
+
+  print(
+    resumen_variable(datos, variable)
+  )
+
+}
+```
+
+Esto representa un avance importante.
+
+Ya no estamos escribiendo instrucciones únicamente para una variable determinada.
+
+Estamos construyendo herramientas que reciben nombres de variables y utilizan esa información para realizar análisis.
+
+El nombre de una columna se ha convertido en un dato que nuestro programa puede manipular.
+
+Esta capacidad será fundamental cuando construyamos funciones más generales para Business Analytics.
+
+---
+
+## 12. Ejercicios
+
+Los siguientes ejercicios permiten practicar directamente los conceptos del capítulo.
+
+### Ejercicio 1. Acceder a una columna mediante `.data`
+
+Utiliza:
+
+```r
+variable <- "Sales"
+
+datos %>%
+  summarise(
+    promedio = mean(.data[[variable]])
+  )
+```
+
+Modifica el contenido de `variable` para que seleccione la columna `Profit`.
+
+Comprueba que el código sigue funcionando sin modificar la expresión de `summarise()`.
+
+### Ejercicio 2. Crear una función
+
+Construye una función llamada `promedio_variable()` que reciba:
+
+- `datos`
+- `variable`
+
+La función debe calcular el promedio de la columna indicada mediante `.data[[variable]]`.
+
+Pruébala con `"Sales"` y `"Profit"`.
+
+### Ejercicio 3. Incorporar la mediana
+
+Modifica tu función para que calcule simultáneamente:
+
+- El promedio.
+- La mediana.
+
+Utiliza `summarise()` y conserva la posibilidad de seleccionar dinámicamente la columna.
+
+### Ejercicio 4. Analizar varias variables
+
+Crea un vector:
+
+```r
+indicadores <- c("Sales", "Profit")
+```
+
+Utiliza un bucle `for` para aplicar tu función a cada variable.
+
+El resultado debe permitir identificar qué indicador estás analizando.
+
+### Ejercicio 5. Validar los argumentos
+
+Modifica tu función para comprobar:
+
+1. Que `variable` sea una cadena de caracteres.
+2. Que contenga un único nombre.
+3. Que la columna exista.
+4. Que la columna sea numérica.
+
+Utiliza `if` y `stop()` para controlar los errores.
+
+---
+
+## 13. Ejercicios resueltos
+
+A continuación presentamos las soluciones de los ejercicios.
+
+### Solución del ejercicio 1
+
+```r
+variable <- "Profit"
+
+datos %>%
+  summarise(
+    promedio = mean(.data[[variable]])
+  )
+```
+
+Resultado:
+
+```text
+promedio = 61.5
+```
+
+La expresión de `summarise()` no necesitó modificarse.
+
+Solamente cambiamos el contenido de `variable`.
+
+### Solución del ejercicio 2
+
+```r
+promedio_variable <- function(datos, variable) {
+
+  datos %>%
+    summarise(
+      promedio = mean(
+        .data[[variable]],
+        na.rm = TRUE
+      )
+    )
+
+}
+```
+
+Probamos:
+
+```r
+promedio_variable(datos, "Sales")
+
+promedio_variable(datos, "Profit")
+```
+
+Resultados:
+
+```text
+Sales  = 358.75
+
+Profit = 61.5
+```
+
+### Solución del ejercicio 3
+
+```r
+resumen_variable <- function(datos, variable) {
+
+  datos %>%
+    summarise(
+      promedio = mean(
+        .data[[variable]],
+        na.rm = TRUE
+      ),
+      mediana = median(
+        .data[[variable]],
+        na.rm = TRUE
+      )
+    )
+
+}
+```
+
+Probamos:
+
+```r
+resumen_variable(datos, "Sales")
+
+resumen_variable(datos, "Profit")
+```
+
+Resultados:
+
+```text
+Sales:
+promedio = 358.75
+mediana  = 365
+
+Profit:
+promedio = 61.5
+mediana  = 48.5
+```
+
+### Solución del ejercicio 4
+
+```r
+indicadores <- c("Sales", "Profit")
+
+for (variable in indicadores) {
+
+  cat(
+    "\nResumen de:",
+    variable,
+    "\n"
+  )
+
+  print(
+    resumen_variable(datos, variable)
+  )
+
+}
+```
+
+Resultados:
+
+```text
+Resumen de: Sales
+
+promedio = 358.75
+mediana  = 365
+
+Resumen de: Profit
+
+promedio = 61.5
+mediana  = 48.5
+```
+
+Observa que no necesitamos repetir las validaciones dentro del bucle porque nuestra función ya las realiza.
+
+### Solución del ejercicio 5
+
+Esta es una versión validada de nuestra función:
+
+```r
+promedio_variable <- function(datos, variable) {
+
+  if (!is.character(variable) ||
+      length(variable) != 1 ||
+      is.na(variable)) {
+
+    stop(
+      "variable debe ser un único nombre de columna."
+    )
+
+  }
+
+  if (!variable %in% names(datos)) {
+
+    stop(
+      "La variable solicitada no existe."
+    )
+
+  }
+
+  if (!is.numeric(datos[[variable]])) {
+
+    stop(
+      "La variable seleccionada debe ser numérica."
+    )
+
+  }
+
+  datos %>%
+    summarise(
+      promedio = mean(
+        .data[[variable]],
+        na.rm = TRUE
+      )
+    )
+
+}
+```
+
+Probamos:
+
+```r
+promedio_variable(datos, "Sales")
+
+promedio_variable(datos, "Profit")
+```
+
+Y también podemos experimentar con:
+
+```r
+# promedio_variable(datos, "Revenue")
+# promedio_variable(datos, "Category")
+```
+
+La función controla los argumentos antes de realizar el cálculo.
+
+---
+
+## 14. Cierre
+
+En este capítulo hemos descubierto que un nombre de variable puede convertirse en información que nuestro programa manipula.
+
+Hemos aprendido a:
+
+- Distinguir nombres, cadenas de caracteres y valores.
+- Comprender el data masking de dplyr.
+- Utilizar `.data` para seleccionar columnas.
+- Utilizar `.env` para acceder al entorno externo.
+- Inspeccionar los objetos mediante `typeof()` y `class()`.
+- Construir funciones que reciben nombres de columnas.
+- Validar argumentos mediante `if` y `stop()`.
+- Automatizar análisis mediante bucles `for`.
+
+Pero lo más importante es la capacidad que hemos adquirido.
+
+Podemos pasar de:
+
+```r
+mean(datos$Sales)
+```
+
+A:
+
+```r
+promedio_variable(datos, "Sales")
+```
+
+Y posteriormente:
+
+```r
+for (variable in indicadores) {
+
+  resumen_variable(datos, variable)
+
+}
+```
+
+Hemos comenzado a construir funciones que no dependen de una columna específica.
+
+**Ahora podemos utilizar información sobre las variables para construir análisis de manera programática.**
+
+En el próximo capítulo profundizaremos en la programación con `dplyr`.
+
+Comenzaremos a trabajar con funciones que reciben expresiones y nombres de columnas de manera más flexible.
+
+La pregunta que nos espera es:
+
+**¿Cómo podemos construir funciones que reciban instrucciones de análisis, en lugar de recibir solamente nombres de variables?**
+
+Ahí comenzaremos a explorar con mayor profundidad tidy evaluation y la relación entre las expresiones de R y los contextos de evaluación de dplyr.
+
