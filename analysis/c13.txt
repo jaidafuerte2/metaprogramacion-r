@@ -1,0 +1,748 @@
+---
+title: "13. Programar con dplyr"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| message: false
+ 
+library(tidyverse)
+library(rlang)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+options(scipen = 999)
+```
+
+
+# 1. El problema: queremos construir análisis reutilizables
+
+En el capítulo anterior aprendimos que podemos escribir funciones que reciben el nombre de una variable como texto.
+
+Por ejemplo:
+
+```{r}
+#library(tidyverse)
+#library(rlang)
+
+resumir_variable <- function(datos, variable) {
+
+  datos %>%
+    summarise(
+      promedio = mean(.data[[variable]], na.rm = TRUE)
+    )
+
+}
+```
+
+Podemos utilizarla de esta manera:
+
+```{r}
+resumir_variable(superstore, "Sales")
+```
+
+La ventaja es que podemos cambiar la variable sin modificar la función.
+
+Sin embargo, hay otra forma de utilizar `dplyr` que resulta mucho más natural:
+
+```r
+superstore %>%
+  group_by(Category) %>%
+  summarise(
+    ventas = sum(Sales),
+    utilidad = sum(Profit)
+  )
+```
+
+Aquí no escribimos `"Category"`, `"Sales"` ni `"Profit"` entre comillas.
+
+Escribimos directamente los nombres de las columnas.
+
+Ahora imaginemos que queremos convertir esta operación en una función reutilizable.
+
+Queremos poder escribir:
+
+```r
+resumir_por_grupo(superstore, Category, Sales)
+```
+
+Y después:
+
+```r
+resumir_por_grupo(superstore, Segment, Profit)
+```
+
+La función debería poder recibir diferentes nombres de columnas y utilizarlos dentro de `group_by()` y `summarise()`.
+
+Pero aparece un problema.
+
+## 1.1. ¿Por qué no funciona una función convencional?
+
+Probemos una primera versión:
+
+```{r}
+resumir_por_grupo_mal <- function(datos, grupo, variable) {
+
+  datos %>%
+    group_by(grupo) %>%
+    summarise(
+      promedio = mean(variable, na.rm = TRUE),
+      .groups = "drop"
+    )
+
+}
+```
+
+Intentemos ejecutarla:
+
+```r
+resumir_por_grupo_mal(
+  superstore,
+  Category,
+  Sales
+)
+```
+
+Esta función no realiza lo que esperamos.
+
+¿Por qué?
+
+Cuando escribimos `group_by(grupo)`, `dplyr` busca una columna llamada `grupo` dentro de los datos.
+
+Pero nuestra tabla contiene una columna llamada `Category`, no una columna llamada `grupo`.
+
+Algo parecido sucede con `variable`.
+
+El problema no está en `group_by()` ni en `summarise()`.
+
+El problema es que necesitamos transmitir a esas funciones las expresiones que recibimos como argumentos.
+
+En otras palabras, queremos que la expresión `Category` se utilice dentro de `group_by()` y que la expresión `Sales` se utilice dentro de `mean()`.
+
+Para conseguirlo necesitamos aprender a capturar e incorporar expresiones.
+
+# 2. La primera herramienta: capturar expresiones
+
+En capítulos anteriores aprendimos que R puede representar el código mediante objetos.
+
+También vimos que una función puede recibir argumentos que no se evalúan inmediatamente.
+
+Ahora vamos a aprovechar esas propiedades.
+
+La función `enquo()` de `rlang` permite capturar la expresión que recibe un argumento y conservar información sobre el entorno desde el que fue proporcionada.
+
+Probemos algo pequeño.
+
+```{r}
+capturar <- function(x) {
+
+  rlang::enquo(x)
+
+}
+```
+
+Llamemos a la función:
+
+```{r}
+resultado <- capturar(Sales)
+```
+
+Ahora inspeccionemos el objeto:
+
+```{r}
+resultado
+```
+
+También podemos examinar sus componentes conceptuales:
+
+```{r}
+rlang::quo_get_expr(resultado)
+```
+
+```{r}
+rlang::quo_get_env(resultado)
+```
+
+Observemos lo que sucede.
+
+No hemos obtenido el valor de la columna `Sales`.
+
+Hemos capturado la expresión `Sales` y conservado el entorno asociado a ella.
+
+Este objeto tiene un nombre particular: **quosure**.
+
+## 2.1. ¿Qué es una quosure?
+
+Una quosure combina dos elementos:
+
+- Una expresión.
+- Un entorno asociado a esa expresión.
+
+Podemos representarlo intuitivamente así:
+
+```text
+          QUOSURE
+       ______________
+      |              |
+      |  Expresión   |
+      |   Sales      |
+      |______________|
+      |              |
+      |   Entorno    |
+      |______________|
+```
+
+¿Por qué necesitamos conservar el entorno?
+
+Porque una expresión puede contener nombres que no pertenecen a las columnas de una tabla.
+
+Por ejemplo:
+
+```r
+descuento_minimo <- 0.10
+```
+
+Si posteriormente construimos una operación que utiliza ese nombre, necesitamos conservar el contexto en el que puede encontrarse su valor.
+
+La quosure conserva esa información.
+
+No es simplemente una expresión de R ni una fórmula estadística.
+
+Es una estructura que permite trabajar con expresiones sin perder el entorno asociado a ellas.
+
+## 2.2. Capturar los argumentos de una función
+
+Regresemos a nuestro problema.
+
+Queremos capturar los argumentos `grupo` y `variable`.
+
+Podemos hacerlo así:
+
+```{r}
+capturar_argumentos <- function(datos, grupo, variable) {
+
+  grupo_quo <- rlang::enquo(grupo)
+
+  variable_quo <- rlang::enquo(variable)
+
+  list(
+    grupo = grupo_quo,
+    variable = variable_quo
+  )
+
+}
+```
+
+Probemos:
+
+```{r}
+argumentos <- capturar_argumentos(
+  superstore,
+  Category,
+  Sales
+)
+```
+
+Examinemos las expresiones capturadas:
+
+```{r}
+rlang::quo_get_expr(argumentos$grupo)
+```
+
+```{r}
+rlang::quo_get_expr(argumentos$variable)
+```
+
+Hemos conseguido algo importante.
+
+Nuestra función puede recibir expresiones escritas directamente por el usuario y conservarlas como objetos.
+
+Todavía no hemos realizado ningún análisis.
+
+Solamente hemos aprendido a capturar las expresiones que necesitaremos.
+
+# 3. Incorporar expresiones: el operador !!
+
+Ya podemos capturar expresiones.
+
+Ahora necesitamos utilizarlas dentro de una operación de `dplyr`.
+
+Para ello utilizaremos el operador `!!`.
+
+En tidy evaluation, `!!` permite inyectar una expresión capturada dentro de otra expresión.
+
+Veamos cómo funciona en nuestro problema.
+
+## 3.1. Construir la función
+
+```{r}
+resumir_por_grupo <- function(datos, grupo, variable) {
+
+  grupo_quo <- rlang::enquo(grupo)
+
+  variable_quo <- rlang::enquo(variable)
+
+  datos %>%
+    group_by(!!grupo_quo) %>%
+    summarise(
+      promedio = mean(!!variable_quo, na.rm = TRUE),
+      .groups = "drop"
+    )
+
+}
+```
+
+Ahora ejecutemos:
+
+```{r}
+resumir_por_grupo(
+  superstore,
+  Category,
+  Sales
+)
+```
+
+Probemos otra combinación:
+
+```{r}
+resumir_por_grupo(
+  superstore,
+  Segment,
+  Profit
+)
+```
+
+Y una tercera:
+
+```{r}
+resumir_por_grupo(
+  superstore,
+  Category,
+  Discount
+)
+```
+
+Una sola función puede trabajar con diferentes variables.
+
+No necesitamos escribir una función distinta para cada análisis.
+
+## 3.2. ¿Qué significa realmente `!!`?
+
+Recordemos estas dos instrucciones:
+
+```r
+grupo_quo <- rlang::enquo(grupo)
+```
+
+```r
+group_by(!!grupo_quo)
+```
+
+La primera captura la expresión recibida.
+
+La segunda incorpora esa expresión en la operación de `dplyr`.
+
+Podemos pensar en el proceso de esta manera:
+
+```text
+El usuario escribe:
+
+resumir_por_grupo(superstore, Category, Sales)
+
+             |
+
+             v
+
+La función captura:
+
+grupo_quo    = Category
+variable_quo = Sales
+
+             |
+
+             v
+
+Incorpora las expresiones:
+
+group_by(Category)
+
+mean(Sales)
+
+             |
+
+             v
+
+dplyr ejecuta el análisis
+```
+
+El operador `!!` no significa que R esté ejecutando dos veces una expresión.
+
+Su función aquí es inyectar una expresión en el contexto de tidy evaluation.
+
+Esta distinción es importante: capturar una expresión e incorporarla a otra operación son dos pasos conceptualmente diferentes.
+
+# 4. Una forma más sencilla: {{}}
+
+Nuestra función funciona.
+
+Sin embargo, debemos escribir varias instrucciones:
+
+```r
+grupo_quo <- rlang::enquo(grupo)
+
+variable_quo <- rlang::enquo(variable)
+```
+
+Y posteriormente utilizar:
+
+```r
+!!grupo_quo
+
+!!variable_quo
+```
+
+¿Podemos simplificar todo esto?
+
+Sí.
+
+`rlang` y `dplyr` permiten utilizar una sintaxis conocida como *embrace*, representada mediante `{{ }}`.
+
+Esta sintaxis permite capturar e inyectar un argumento directamente en una operación que utiliza tidy evaluation.
+
+Veamos nuestra función nuevamente.
+
+```{r}
+resumir_por_grupo_simple <- function(datos, grupo, variable) {
+
+  datos %>%
+    group_by({{ grupo }}) %>%
+    summarise(
+      promedio = mean({{ variable }}, na.rm = TRUE),
+      .groups = "drop"
+    )
+
+}
+```
+
+Probemos:
+
+```{r}
+resumir_por_grupo_simple(
+  superstore,
+  Category,
+  Sales
+)
+```
+
+```{r}
+resumir_por_grupo_simple(
+  superstore,
+  Segment,
+  Profit
+)
+```
+
+Hemos conseguido el mismo tipo de interfaz que teníamos antes, pero con menos código.
+
+## 4.1. ¿Qué relación existe entre ambas versiones?
+
+Comparemos:
+
+**Versión con `enquo()` y `!!`:**
+
+```r
+resumir_por_grupo <- function(datos, grupo, variable) {
+
+  grupo_quo <- rlang::enquo(grupo)
+  variable_quo <- rlang::enquo(variable)
+
+  datos %>%
+    group_by(!!grupo_quo) %>%
+    summarise(
+      promedio = mean(!!variable_quo, na.rm = TRUE),
+      .groups = "drop"
+    )
+
+}
+```
+
+**Versión con `{{ }}`:**
+
+```r
+resumir_por_grupo_simple <- function(datos, grupo, variable) {
+
+  datos %>%
+    group_by({{ grupo }}) %>%
+    summarise(
+      promedio = mean({{ variable }}, na.rm = TRUE),
+      .groups = "drop"
+    )
+
+}
+```
+
+Ambas permiten construir una función que recibe nombres de columnas como expresiones.
+
+La segunda versión es más compacta.
+
+La primera permite observar explícitamente los pasos de captura e inyección.
+
+Por eso vale la pena aprender ambas.
+
+No necesitamos utilizar `enquo()` y `!!` en todas nuestras funciones. Cuando simplemente queremos recibir argumentos y utilizarlos en operaciones de tidy evaluation, `{{ }}` suele ser suficiente.
+
+# 5. De una función a una herramienta de análisis
+
+Hasta ahora hemos construido una función que calcula promedios por grupo.
+
+Pero el verdadero interés de este aprendizaje es que podemos construir herramientas reutilizables para responder preguntas de negocio.
+
+Vamos a ampliar ligeramente nuestra función.
+
+## 5.1. Calcular promedios y sumas
+
+Queremos obtener dos indicadores para cada grupo:
+
+- El promedio de una variable.
+- La suma de esa misma variable.
+
+Construyamos la función:
+
+```{r}
+resumir_por_grupo_completo <- function(datos, grupo, variable) {
+
+  datos %>%
+    group_by({{ grupo }}) %>%
+    summarise(
+      promedio = mean({{ variable }}, na.rm = TRUE),
+      total = sum({{ variable }}, na.rm = TRUE),
+      .groups = "drop"
+    )
+
+}
+```
+
+Probemos con las ventas:
+
+```{r}
+resumir_por_grupo_completo(
+  superstore,
+  Category,
+  Sales
+)
+```
+
+Ahora con las ganancias:
+
+```{r}
+resumir_por_grupo_completo(
+  superstore,
+  Segment,
+  Profit
+)
+```
+
+Y finalmente con los descuentos:
+
+```{r}
+resumir_por_grupo_completo(
+  superstore,
+  Category,
+  Discount
+)
+```
+
+Observemos la capacidad que hemos adquirido.
+
+La función no necesita conocer previamente qué variable utilizaremos.
+
+Tampoco necesita conocer cuáles son los grupos.
+
+Recibe las expresiones y las incorpora a las operaciones de análisis.
+
+## 5.2. Una pequeña colección de análisis
+
+Podemos utilizar nuestra función varias veces:
+
+```{r}
+ventas_categoria <- resumir_por_grupo_completo(
+  superstore,
+  Category,
+  Sales
+)
+
+utilidad_segmento <- resumir_por_grupo_completo(
+  superstore,
+  Segment,
+  Profit
+)
+
+descuento_categoria <- resumir_por_grupo_completo(
+  superstore,
+  Category,
+  Discount
+)
+```
+
+Ahora tenemos tres resultados construidos mediante la misma función.
+
+Esta es una de las ventajas más importantes de la programación con dplyr: podemos separar la lógica del análisis de las variables concretas que queremos estudiar.
+
+# 6. Conexión con Racket
+
+En Racket hemos trabajado con expresiones como estructuras que pueden manipularse y utilizarse para construir otras expresiones.
+
+Por ejemplo, conocemos la idea de construir código a partir de listas y utilizar mecanismos de evaluación.
+
+En R, durante los capítulos anteriores, hemos aprendido a:
+
+- Capturar expresiones.
+- Inspeccionar su estructura.
+- Construir llamadas.
+- Evaluar código.
+
+Ahora estamos utilizando esas ideas dentro de un sistema especializado para trabajar con datos.
+
+Existe una semejanza conceptual importante:
+
+En ambos casos podemos trabajar con expresiones en lugar de limitarnos a trabajar con sus resultados.
+
+Sin embargo, debemos distinguir los mecanismos.
+
+`enquo()` captura una expresión y su entorno.
+
+`!!` permite inyectar esa expresión dentro de una operación de tidy evaluation.
+
+`{{ }}` ofrece una interfaz compacta para capturar e inyectar argumentos en funciones que utilizan tidy evaluation.
+
+Esto no significa que `dplyr` esté utilizando macros de Racket.
+
+`dplyr` utiliza los mecanismos de evaluación no estándar de R y las herramientas de tidy evaluation proporcionadas por `rlang`.
+
+La conexión con Racket nos ayuda a comprender la idea general: podemos trabajar programáticamente con expresiones.
+
+Pero cada lenguaje implementa esa capacidad mediante mecanismos propios.
+
+# 7. ¿Qué hemos aprendido?
+
+Al comenzar el capítulo teníamos una función que necesitaba recibir nombres de columnas como texto.
+
+```r
+resumir_variable(superstore, "Sales")
+```
+
+Ahora podemos escribir:
+
+```r
+resumir_por_grupo_simple(
+  superstore,
+  Category,
+  Sales
+)
+```
+
+La diferencia parece pequeña, pero representa un cambio importante.
+
+Ya no estamos limitados a recibir nombres de columnas como cadenas de caracteres.
+
+Podemos recibir expresiones de R, capturarlas, conservar su entorno e incorporarlas a operaciones de análisis.
+
+Hemos aprendido tres herramientas:
+
+| Herramienta | Función |
+|---|---|
+| `enquo()` | Capturar una expresión y su entorno |
+| `!!` | Inyectar una expresión |
+| `{{ }}` | Capturar e inyectar un argumento de forma compacta |
+
+También hemos visto que estas herramientas permiten construir funciones reutilizables para Business Analytics.
+
+No estamos creando una función para calcular un promedio específico.
+
+Estamos creando una función capaz de construir diferentes análisis según las expresiones que recibe.
+
+# 8. Ejercicios
+
+Los siguientes ejercicios buscan que modifiques y experimentes con el código del capítulo.
+
+No necesitas construir herramientas complejas.
+
+## Ejercicio 1. Cambiar la operación
+
+Utiliza la función `resumir_por_grupo_simple()` para calcular:
+
+- Ventas promedio por categoría.
+- Ganancia promedio por segmento.
+
+Después cambia la función para calcular la suma en lugar del promedio.
+
+## Ejercicio 2. Experimentar con otras variables
+
+Utiliza la función `resumir_por_grupo_completo()` con las siguientes combinaciones:
+
+- `Category` y `Quantity`.
+- `Segment` y `Discount`.
+- `Category` y `Profit`.
+
+Observa cómo cambia el resultado sin modificar la función.
+
+## Ejercicio 3. Construir una función de conteo
+
+Crea una función llamada `contar_por_grupo()` que reciba:
+
+- Una tabla.
+- Una variable de agrupación.
+
+Debe utilizar `group_by()` y `summarise()` para contar las observaciones de cada grupo.
+
+Pista: puedes utilizar `n()`.
+
+Por ejemplo, queremos poder escribir:
+
+```r
+contar_por_grupo(superstore, Category)
+```
+
+## Ejercicio 4. Comparar las dos estrategias
+
+Escribe dos versiones de `contar_por_grupo()`:
+
+1. Una que utilice `enquo()` y `!!`.
+2. Otra que utilice `{{ }}`.
+
+Comprueba que ambas producen el mismo tipo de resultado.
+
+# 9. Cierre: las funciones pueden construir análisis
+
+En este capítulo hemos dado un paso más en nuestro recorrido.
+
+En el capítulo 12 aprendimos a seleccionar variables mediante nombres almacenados como texto.
+
+Ahora hemos aprendido a recibir expresiones directamente, capturarlas e incorporarlas a operaciones de `dplyr`.
+
+Esta nueva capacidad nos permite construir funciones que no dependen de una variable específica, sino que pueden adaptar sus operaciones según las expresiones que reciben.
+
+Hemos pasado de escribir análisis individuales a construir funciones capaces de generar diferentes análisis.
+
+Pero todavía podemos avanzar.
+
+Hasta ahora hemos construido operaciones de resumen. ¿Qué sucede cuando queremos construir gráficos o combinar varias operaciones en un pipeline?
+
+En el siguiente capítulo abordaremos ese problema.
+
+Aprenderemos a utilizar nuestras nuevas herramientas para construir gráficos con `ggplot2` y pipelines de análisis que puedan adaptarse a diferentes preguntas de negocio.
+
+La idea sigue siendo la misma:
+
+**No queremos escribir un análisis diferente para cada pregunta. Queremos construir herramientas capaces de generar diferentes análisis.**

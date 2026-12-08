@@ -47,7 +47,7 @@ website:
         contents:
         - analysis/c11.qmd
         - analysis/c12.qmd
-        #- analysis/c18.qmd
+        - analysis/c13.qmd
         #- analysis/c19.qmd
         #- analysis/c20.qmd
       #- section: "PARTE IV — ABSTRACCIÓN DE DATOS."

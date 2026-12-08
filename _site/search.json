@@ -2983,7 +2983,7 @@
     "href": "analysis/c12.html#ejercicios-resueltos",
     "title": "12. Cuando los nombres de las variables también son datos",
     "section": "13. Ejercicios resueltos",
-    "text": "13. Ejercicios resueltos\nA continuación presentamos las soluciones de los ejercicios, incorporando las observaciones y correcciones realizadas durante la experimentación.\n\nSolución del ejercicio 1\nvariable &lt;- \"Profit\"\n\ndatos %&gt;%\n  summarise(\n    promedio = mean(.data[[variable]])\n  )\nResultado:\npromedio = 61.5\nLa expresión de summarise() no necesitó modificarse.\nSolamente cambiamos el contenido de variable.\n\n\nSolución del ejercicio 2\npromedio_variable &lt;- function(datos, variable) {\n\n  datos %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      )\n    )\n\n}\nProbamos:\npromedio_variable(datos, \"Sales\")\n\npromedio_variable(datos, \"Profit\")\nResultados:\nSales  = 358.75\n\nProfit = 61.5\n\n\nSolución del ejercicio 3\nresumen_variable &lt;- function(datos, variable) {\n\n  datos %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      ),\n      mediana = median(\n        .data[[variable]],\n        na.rm = TRUE\n      )\n    )\n\n}\nProbamos:\nresumen_variable(datos, \"Sales\")\n\nresumen_variable(datos, \"Profit\")\nResultados:\nSales:\npromedio = 358.75\nmediana  = 365\n\nProfit:\npromedio = 61.5\nmediana  = 48.5\n\n\nSolución del ejercicio 4\nindicadores &lt;- c(\"Sales\", \"Profit\")\n\nfor (variable in indicadores) {\n\n  cat(\n    \"\\nResumen de:\",\n    variable,\n    \"\\n\"\n  )\n\n  print(\n    resumen_variable(datos, variable)\n  )\n\n}\nResultados:\nResumen de: Sales\n\npromedio = 358.75\nmediana  = 365\n\nResumen de: Profit\n\npromedio = 61.5\nmediana  = 48.5\nObserva que no necesitamos repetir las validaciones dentro del bucle porque nuestra función ya las realiza.\n\n\nSolución del ejercicio 5\nEsta es una versión validada de nuestra función:\npromedio_variable &lt;- function(datos, variable) {\n\n  if (!is.character(variable) ||\n      length(variable) != 1 ||\n      is.na(variable)) {\n\n    stop(\n      \"variable debe ser un único nombre de columna.\"\n    )\n\n  }\n\n  if (!variable %in% names(datos)) {\n\n    stop(\n      \"La variable solicitada no existe.\"\n    )\n\n  }\n\n  if (!is.numeric(datos[[variable]])) {\n\n    stop(\n      \"La variable seleccionada debe ser numérica.\"\n    )\n\n  }\n\n  datos %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      )\n    )\n\n}\nProbamos:\npromedio_variable(datos, \"Sales\")\n\npromedio_variable(datos, \"Profit\")\nY también podemos experimentar con:\n# promedio_variable(datos, \"Revenue\")\n# promedio_variable(datos, \"Category\")\nLa función controla los argumentos antes de realizar el cálculo.",
+    "text": "13. Ejercicios resueltos\nA continuación presentamos las soluciones de los ejercicios.\n\nSolución del ejercicio 1\nvariable &lt;- \"Profit\"\n\ndatos %&gt;%\n  summarise(\n    promedio = mean(.data[[variable]])\n  )\nResultado:\npromedio = 61.5\nLa expresión de summarise() no necesitó modificarse.\nSolamente cambiamos el contenido de variable.\n\n\nSolución del ejercicio 2\npromedio_variable &lt;- function(datos, variable) {\n\n  datos %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      )\n    )\n\n}\nProbamos:\npromedio_variable(datos, \"Sales\")\n\npromedio_variable(datos, \"Profit\")\nResultados:\nSales  = 358.75\n\nProfit = 61.5\n\n\nSolución del ejercicio 3\nresumen_variable &lt;- function(datos, variable) {\n\n  datos %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      ),\n      mediana = median(\n        .data[[variable]],\n        na.rm = TRUE\n      )\n    )\n\n}\nProbamos:\nresumen_variable(datos, \"Sales\")\n\nresumen_variable(datos, \"Profit\")\nResultados:\nSales:\npromedio = 358.75\nmediana  = 365\n\nProfit:\npromedio = 61.5\nmediana  = 48.5\n\n\nSolución del ejercicio 4\nindicadores &lt;- c(\"Sales\", \"Profit\")\n\nfor (variable in indicadores) {\n\n  cat(\n    \"\\nResumen de:\",\n    variable,\n    \"\\n\"\n  )\n\n  print(\n    resumen_variable(datos, variable)\n  )\n\n}\nResultados:\nResumen de: Sales\n\npromedio = 358.75\nmediana  = 365\n\nResumen de: Profit\n\npromedio = 61.5\nmediana  = 48.5\nObserva que no necesitamos repetir las validaciones dentro del bucle porque nuestra función ya las realiza.\n\n\nSolución del ejercicio 5\nEsta es una versión validada de nuestra función:\npromedio_variable &lt;- function(datos, variable) {\n\n  if (!is.character(variable) ||\n      length(variable) != 1 ||\n      is.na(variable)) {\n\n    stop(\n      \"variable debe ser un único nombre de columna.\"\n    )\n\n  }\n\n  if (!variable %in% names(datos)) {\n\n    stop(\n      \"La variable solicitada no existe.\"\n    )\n\n  }\n\n  if (!is.numeric(datos[[variable]])) {\n\n    stop(\n      \"La variable seleccionada debe ser numérica.\"\n    )\n\n  }\n\n  datos %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      )\n    )\n\n}\nProbamos:\npromedio_variable(datos, \"Sales\")\n\npromedio_variable(datos, \"Profit\")\nY también podemos experimentar con:\n# promedio_variable(datos, \"Revenue\")\n# promedio_variable(datos, \"Category\")\nLa función controla los argumentos antes de realizar el cálculo.",
     "crumbs": [
       "Inicio",
       "PARTE III — CONSTRUIR ANÁLISIS.",
@@ -3000,6 +3000,246 @@
       "Inicio",
       "PARTE III — CONSTRUIR ANÁLISIS.",
       "12. Cuando los nombres de las variables también son datos"
+    ]
+  },
+  {
+    "objectID": "analysis/c13.html",
+    "href": "analysis/c13.html",
+    "title": "13. Programar con dplyr",
+    "section": "",
+    "text": "Hasta ahora hemos aprendido a utilizar funciones de R para analizar datos.\nPor ejemplo, podemos calcular las ventas promedio:\nsuperstore %&gt;%\n  summarise(\n    promedio = mean(Sales)\n  )\nTambién podemos agrupar los datos y calcular indicadores:\nsuperstore %&gt;%\n  group_by(Category) %&gt;%\n  summarise(\n    ventas = sum(Sales),\n    utilidad = sum(Profit)\n  )\nAmbas operaciones funcionan perfectamente.\nSin embargo, aparece una pregunta:\n¿Podemos construir una función que permita elegir qué variable utilizar para agrupar y qué variable queremos analizar?\nPor ejemplo, nos gustaría escribir:\nresumir_por_grupo(\n  superstore,\n  Category,\n  Sales\n)\nY obtener las ventas promedio por categoría.\nDespués:\nresumir_por_grupo(\n  superstore,\n  Segment,\n  Profit\n)\nY obtener las ganancias promedio por segmento.\nLa función debería realizar ambas operaciones sin que tengamos que modificar su código.\nEste es el problema que resolveremos en este capítulo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "13. Programar con dplyr"
+    ]
+  },
+  {
+    "objectID": "analysis/c13.html#por-qué-no-funciona-una-función-convencional",
+    "href": "analysis/c13.html#por-qué-no-funciona-una-función-convencional",
+    "title": "13. Programar con dplyr",
+    "section": "1.1. ¿Por qué no funciona una función convencional?",
+    "text": "1.1. ¿Por qué no funciona una función convencional?\nProbemos una primera versión:\n\nresumir_por_grupo_mal &lt;- function(datos, grupo, variable) {\n\n  datos %&gt;%\n    group_by(grupo) %&gt;%\n    summarise(\n      promedio = mean(variable, na.rm = TRUE),\n      .groups = \"drop\"\n    )\n\n}\n\nIntentemos ejecutarla:\nresumir_por_grupo_mal(\n  superstore,\n  Category,\n  Sales\n)\nEsta función no realiza lo que esperamos.\n¿Por qué?\nCuando escribimos group_by(grupo), dplyr busca una columna llamada grupo dentro de los datos.\nPero nuestra tabla contiene una columna llamada Category, no una columna llamada grupo.\nAlgo parecido sucede con variable.\nEl problema no está en group_by() ni en summarise().\nEl problema es que necesitamos transmitir a esas funciones las expresiones que recibimos como argumentos.\nEn otras palabras, queremos que la expresión Category se utilice dentro de group_by() y que la expresión Sales se utilice dentro de mean().\nPara conseguirlo necesitamos aprender a capturar e incorporar expresiones."
+  },
+  {
+    "objectID": "analysis/c13.html#qué-es-una-quosure",
+    "href": "analysis/c13.html#qué-es-una-quosure",
+    "title": "13. Programar con dplyr",
+    "section": "2.1. ¿Qué es una quosure?",
+    "text": "2.1. ¿Qué es una quosure?\nUna quosure combina dos elementos:\n\nUna expresión.\nUn entorno asociado a esa expresión.\n\nPodemos representarlo intuitivamente así:\n          QUOSURE\n       ______________\n      |              |\n      |  Expresión   |\n      |   Sales      |\n      |______________|\n      |              |\n      |   Entorno    |\n      |______________|\n¿Por qué necesitamos conservar el entorno?\nPorque una expresión puede contener nombres que no pertenecen a las columnas de una tabla.\nPor ejemplo:\ndescuento_minimo &lt;- 0.10\nSi posteriormente construimos una operación que utiliza ese nombre, necesitamos conservar el contexto en el que puede encontrarse su valor.\nLa quosure conserva esa información.\nNo es simplemente una expresión de R ni una fórmula estadística.\nEs una estructura que permite trabajar con expresiones sin perder el entorno asociado a ellas."
+  },
+  {
+    "objectID": "analysis/c13.html#capturar-los-argumentos-de-una-función",
+    "href": "analysis/c13.html#capturar-los-argumentos-de-una-función",
+    "title": "13. Programar con dplyr",
+    "section": "2.2. Capturar los argumentos de una función",
+    "text": "2.2. Capturar los argumentos de una función\nRegresemos a nuestro problema.\nQueremos capturar los argumentos grupo y variable.\nPodemos hacerlo así:\n\ncapturar_argumentos &lt;- function(datos, grupo, variable) {\n\n  grupo_quo &lt;- rlang::enquo(grupo)\n\n  variable_quo &lt;- rlang::enquo(variable)\n\n  list(\n    grupo = grupo_quo,\n    variable = variable_quo\n  )\n\n}\n\nProbemos:\n\nargumentos &lt;- capturar_argumentos(\n  superstore,\n  Category,\n  Sales\n)\n\nExaminemos las expresiones capturadas:\n\nrlang::quo_get_expr(argumentos$grupo)\n\nCategory\n\n\n\nrlang::quo_get_expr(argumentos$variable)\n\nSales\n\n\nHemos conseguido algo importante.\nNuestra función puede recibir expresiones escritas directamente por el usuario y conservarlas como objetos.\nTodavía no hemos realizado ningún análisis.\nSolamente hemos aprendido a capturar las expresiones que necesitaremos."
+  },
+  {
+    "objectID": "analysis/c13.html#construir-la-función",
+    "href": "analysis/c13.html#construir-la-función",
+    "title": "13. Programar con dplyr",
+    "section": "3.1. Construir la función",
+    "text": "3.1. Construir la función\n\nresumir_por_grupo &lt;- function(datos, grupo, variable) {\n\n  grupo_quo &lt;- rlang::enquo(grupo)\n\n  variable_quo &lt;- rlang::enquo(variable)\n\n  datos %&gt;%\n    group_by(!!grupo_quo) %&gt;%\n    summarise(\n      promedio = mean(!!variable_quo, na.rm = TRUE),\n      .groups = \"drop\"\n    )\n\n}\n\nAhora ejecutemos:\n\nresumir_por_grupo(\n  superstore,\n  Category,\n  Sales\n)\n\n# A tibble: 3 × 2\n  Category        promedio\n  &lt;chr&gt;              &lt;dbl&gt;\n1 Furniture           350.\n2 Office Supplies     119.\n3 Technology          453.\n\n\nProbemos otra combinación:\n\nresumir_por_grupo(\n  superstore,\n  Segment,\n  Profit\n)\n\n# A tibble: 3 × 2\n  Segment     promedio\n  &lt;chr&gt;          &lt;dbl&gt;\n1 Consumer        25.8\n2 Corporate       30.5\n3 Home Office     33.8\n\n\nY una tercera:\n\nresumir_por_grupo(\n  superstore,\n  Category,\n  Discount\n)\n\n# A tibble: 3 × 2\n  Category        promedio\n  &lt;chr&gt;              &lt;dbl&gt;\n1 Furniture          0.174\n2 Office Supplies    0.157\n3 Technology         0.132\n\n\nUna sola función puede trabajar con diferentes variables.\nNo necesitamos escribir una función distinta para cada análisis."
+  },
+  {
+    "objectID": "analysis/c13.html#qué-significa-realmente",
+    "href": "analysis/c13.html#qué-significa-realmente",
+    "title": "13. Programar con dplyr",
+    "section": "3.2. ¿Qué significa realmente !!?",
+    "text": "3.2. ¿Qué significa realmente !!?\nRecordemos estas dos instrucciones:\ngrupo_quo &lt;- rlang::enquo(grupo)\ngroup_by(!!grupo_quo)\nLa primera captura la expresión recibida.\nLa segunda incorpora esa expresión en la operación de dplyr.\nPodemos pensar en el proceso de esta manera:\nEl usuario escribe:\n\nresumir_por_grupo(superstore, Category, Sales)\n\n             |\n\n             v\n\nLa función captura:\n\ngrupo_quo    = Category\nvariable_quo = Sales\n\n             |\n\n             v\n\nIncorpora las expresiones:\n\ngroup_by(Category)\n\nmean(Sales)\n\n             |\n\n             v\n\ndplyr ejecuta el análisis\nEl operador !! no significa que R esté ejecutando dos veces una expresión.\nSu función aquí es inyectar una expresión en el contexto de tidy evaluation.\nEsta distinción es importante: capturar una expresión e incorporarla a otra operación son dos pasos conceptualmente diferentes."
+  },
+  {
+    "objectID": "analysis/c13.html#qué-relación-existe-entre-ambas-versiones",
+    "href": "analysis/c13.html#qué-relación-existe-entre-ambas-versiones",
+    "title": "13. Programar con dplyr",
+    "section": "4.1. ¿Qué relación existe entre ambas versiones?",
+    "text": "4.1. ¿Qué relación existe entre ambas versiones?\nComparemos:\nVersión con enquo() y !!:\nresumir_por_grupo &lt;- function(datos, grupo, variable) {\n\n  grupo_quo &lt;- rlang::enquo(grupo)\n  variable_quo &lt;- rlang::enquo(variable)\n\n  datos %&gt;%\n    group_by(!!grupo_quo) %&gt;%\n    summarise(\n      promedio = mean(!!variable_quo, na.rm = TRUE),\n      .groups = \"drop\"\n    )\n\n}\nVersión con { }:\nresumir_por_grupo_simple &lt;- function(datos, grupo, variable) {\n\n  datos %&gt;%\n    group_by({{ grupo }}) %&gt;%\n    summarise(\n      promedio = mean({{ variable }}, na.rm = TRUE),\n      .groups = \"drop\"\n    )\n\n}\nAmbas permiten construir una función que recibe nombres de columnas como expresiones.\nLa segunda versión es más compacta.\nLa primera permite observar explícitamente los pasos de captura e inyección.\nPor eso vale la pena aprender ambas.\nNo necesitamos utilizar enquo() y !! en todas nuestras funciones. Cuando simplemente queremos recibir argumentos y utilizarlos en operaciones de tidy evaluation, { } suele ser suficiente."
+  },
+  {
+    "objectID": "analysis/c13.html#calcular-promedios-y-sumas",
+    "href": "analysis/c13.html#calcular-promedios-y-sumas",
+    "title": "13. Programar con dplyr",
+    "section": "5.1. Calcular promedios y sumas",
+    "text": "5.1. Calcular promedios y sumas\nQueremos obtener dos indicadores para cada grupo:\n\nEl promedio de una variable.\nLa suma de esa misma variable.\n\nConstruyamos la función:\n\nresumir_por_grupo_completo &lt;- function(datos, grupo, variable) {\n\n  datos %&gt;%\n    group_by({{ grupo }}) %&gt;%\n    summarise(\n      promedio = mean({{ variable }}, na.rm = TRUE),\n      total = sum({{ variable }}, na.rm = TRUE),\n      .groups = \"drop\"\n    )\n\n}\n\nProbemos con las ventas:\n\nresumir_por_grupo_completo(\n  superstore,\n  Category,\n  Sales\n)\n\n# A tibble: 3 × 3\n  Category        promedio   total\n  &lt;chr&gt;              &lt;dbl&gt;   &lt;dbl&gt;\n1 Furniture           350. 742000.\n2 Office Supplies     119. 719047.\n3 Technology          453. 836154.\n\n\nAhora con las ganancias:\n\nresumir_por_grupo_completo(\n  superstore,\n  Segment,\n  Profit\n)\n\n# A tibble: 3 × 3\n  Segment     promedio   total\n  &lt;chr&gt;          &lt;dbl&gt;   &lt;dbl&gt;\n1 Consumer        25.8 134119.\n2 Corporate       30.5  91979.\n3 Home Office     33.8  60299.\n\n\nY finalmente con los descuentos:\n\nresumir_por_grupo_completo(\n  superstore,\n  Category,\n  Discount\n)\n\n# A tibble: 3 × 3\n  Category        promedio total\n  &lt;chr&gt;              &lt;dbl&gt; &lt;dbl&gt;\n1 Furniture          0.174  369.\n2 Office Supplies    0.157  948.\n3 Technology         0.132  244.\n\n\nObservemos la capacidad que hemos adquirido.\nLa función no necesita conocer previamente qué variable utilizaremos.\nTampoco necesita conocer cuáles son los grupos.\nRecibe las expresiones y las incorpora a las operaciones de análisis."
+  },
+  {
+    "objectID": "analysis/c13.html#una-pequeña-colección-de-análisis",
+    "href": "analysis/c13.html#una-pequeña-colección-de-análisis",
+    "title": "13. Programar con dplyr",
+    "section": "5.2. Una pequeña colección de análisis",
+    "text": "5.2. Una pequeña colección de análisis\nPodemos utilizar nuestra función varias veces:\n\nventas_categoria &lt;- resumir_por_grupo_completo(\n  superstore,\n  Category,\n  Sales\n)\n\nutilidad_segmento &lt;- resumir_por_grupo_completo(\n  superstore,\n  Segment,\n  Profit\n)\n\ndescuento_categoria &lt;- resumir_por_grupo_completo(\n  superstore,\n  Category,\n  Discount\n)\n\nAhora tenemos tres resultados construidos mediante la misma función.\nEsta es una de las ventajas más importantes de la programación con dplyr: podemos separar la lógica del análisis de las variables concretas que queremos estudiar."
+  },
+  {
+    "objectID": "analysis/c13.html#ejercicio-1.-cambiar-la-operación",
+    "href": "analysis/c13.html#ejercicio-1.-cambiar-la-operación",
+    "title": "13. Programar con dplyr",
+    "section": "Ejercicio 1. Cambiar la operación",
+    "text": "Ejercicio 1. Cambiar la operación\nUtiliza la función resumir_por_grupo_simple() para calcular:\n\nVentas promedio por categoría.\nGanancia promedio por segmento.\n\nDespués cambia la función para calcular la suma en lugar del promedio."
+  },
+  {
+    "objectID": "analysis/c13.html#ejercicio-2.-experimentar-con-otras-variables",
+    "href": "analysis/c13.html#ejercicio-2.-experimentar-con-otras-variables",
+    "title": "13. Programar con dplyr",
+    "section": "Ejercicio 2. Experimentar con otras variables",
+    "text": "Ejercicio 2. Experimentar con otras variables\nUtiliza la función resumir_por_grupo_completo() con las siguientes combinaciones:\n\nCategory y Quantity.\nSegment y Discount.\nCategory y Profit.\n\nObserva cómo cambia el resultado sin modificar la función."
+  },
+  {
+    "objectID": "analysis/c13.html#ejercicio-3.-construir-una-función-de-conteo",
+    "href": "analysis/c13.html#ejercicio-3.-construir-una-función-de-conteo",
+    "title": "13. Programar con dplyr",
+    "section": "Ejercicio 3. Construir una función de conteo",
+    "text": "Ejercicio 3. Construir una función de conteo\nCrea una función llamada contar_por_grupo() que reciba:\n\nUna tabla.\nUna variable de agrupación.\n\nDebe utilizar group_by() y summarise() para contar las observaciones de cada grupo.\nPista: puedes utilizar n().\nPor ejemplo, queremos poder escribir:\ncontar_por_grupo(superstore, Category)"
+  },
+  {
+    "objectID": "analysis/c13.html#ejercicio-4.-comparar-las-dos-estrategias",
+    "href": "analysis/c13.html#ejercicio-4.-comparar-las-dos-estrategias",
+    "title": "13. Programar con dplyr",
+    "section": "Ejercicio 4. Comparar las dos estrategias",
+    "text": "Ejercicio 4. Comparar las dos estrategias\nEscribe dos versiones de contar_por_grupo():\n\nUna que utilice enquo() y !!.\nOtra que utilice { }.\n\nComprueba que ambas producen el mismo tipo de resultado."
+  },
+  {
+    "objectID": "analysis/c13.html#el-problema",
+    "href": "analysis/c13.html#el-problema",
+    "title": "13. Programar con dplyr",
+    "section": "",
+    "text": "Hasta ahora hemos aprendido a utilizar funciones de R para analizar datos.\nPor ejemplo, podemos calcular las ventas promedio:\nsuperstore %&gt;%\n  summarise(\n    promedio = mean(Sales)\n  )\nTambién podemos agrupar los datos y calcular indicadores:\nsuperstore %&gt;%\n  group_by(Category) %&gt;%\n  summarise(\n    ventas = sum(Sales),\n    utilidad = sum(Profit)\n  )\nAmbas operaciones funcionan perfectamente.\nSin embargo, aparece una pregunta:\n¿Podemos construir una función que permita elegir qué variable utilizar para agrupar y qué variable queremos analizar?\nPor ejemplo, nos gustaría escribir:\nresumir_por_grupo(\n  superstore,\n  Category,\n  Sales\n)\nY obtener las ventas promedio por categoría.\nDespués:\nresumir_por_grupo(\n  superstore,\n  Segment,\n  Profit\n)\nY obtener las ganancias promedio por segmento.\nLa función debería realizar ambas operaciones sin que tengamos que modificar su código.\nEste es el problema que resolveremos en este capítulo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "13. Programar con dplyr"
+    ]
+  },
+  {
+    "objectID": "analysis/c13.html#el-primer-intento-una-función-que-no-funciona",
+    "href": "analysis/c13.html#el-primer-intento-una-función-que-no-funciona",
+    "title": "13. Programar con dplyr",
+    "section": "2. El primer intento: una función que no funciona",
+    "text": "2. El primer intento: una función que no funciona\nComencemos con una función sencilla:\nresumir_por_grupo_mal &lt;- function(datos, grupo, variable) {\n\n  datos %&gt;%\n    group_by(grupo) %&gt;%\n    summarise(\n      promedio = mean(variable, na.rm = TRUE),\n      .groups = \"drop\"\n    )\n\n}\nIntentemos ejecutarla:\nresumir_por_grupo_mal(\n  superstore,\n  Category,\n  Sales\n)\nLa función produce un error.\n¿Por qué?\nEl problema está en esta parte:\ngroup_by(grupo)\nDentro de nuestra función, grupo es el nombre de un argumento.\nPero nosotros queremos utilizar la columna Category del dataframe.\nR y dplyr no interpretan automáticamente que el argumento grupo debe representar el nombre de una columna.\nTenemos que indicar explícitamente qué queremos hacer con ese argumento.\nPara comprender cómo resolverlo, necesitamos introducir algunas herramientas.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "13. Programar con dplyr"
+    ]
+  },
+  {
+    "objectID": "analysis/c13.html#primera-solución-utilizar-nombres-de-columnas-como-datos",
+    "href": "analysis/c13.html#primera-solución-utilizar-nombres-de-columnas-como-datos",
+    "title": "13. Programar con dplyr",
+    "section": "3. Primera solución: utilizar nombres de columnas como datos",
+    "text": "3. Primera solución: utilizar nombres de columnas como datos\nExiste una forma sencilla de resolver el problema cuando recibimos los nombres de las columnas como cadenas de caracteres.\nPor ejemplo:\nresumir_variable &lt;- function(datos, variable) {\n\n  datos %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      )\n    )\n\n}\nProbemos:\nresumir_variable(superstore, \"Sales\")\nObtenemos:\nA tibble: 1 × 1\n\n  promedio\n     229.858\nAhora podemos cambiar la variable:\nresumir_variable(superstore, \"Profit\")\nLa función sigue funcionando.\n\n3.1. ¿Qué significa .data[[variable]]?\nLa expresión:\n.data[[variable]]\npermite acceder a una columna del dataframe utilizando el nombre de esa columna almacenado en un objeto.\nPor ejemplo:\nvariable &lt;- \"Sales\"\n\nsuperstore[[variable]]\nObtiene la columna Sales.\nDentro de dplyr utilizamos .data para indicar que queremos acceder a una columna de los datos, no a un objeto cualquiera del entorno de R.\nEs una herramienta especialmente útil cuando recibimos nombres de columnas como cadenas de caracteres.\n\n\n3.2. Agrupar utilizando nombres de columnas\nPodemos aplicar la misma idea a la agrupación:\nresumir_por_grupo_caracteres &lt;- function(\n  datos,\n  grupo,\n  variable\n) {\n\n  datos %&gt;%\n    group_by(.data[[grupo]]) %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      ),\n      .groups = \"drop\"\n    )\n\n}\nAhora podemos escribir:\nresumir_por_grupo_caracteres(\n  superstore,\n  \"Category\",\n  \"Sales\"\n)\nY también:\nresumir_por_grupo_caracteres(\n  superstore,\n  \"Segment\",\n  \"Profit\"\n)\nHemos conseguido construir una función reutilizable.\nSin embargo, debemos escribir los nombres de las columnas entre comillas.\n¿Podemos conseguir una interfaz más natural?\nNos gustaría poder escribir directamente:\nresumir_por_grupo(\n  superstore,\n  Category,\n  Sales\n)\nPara conseguirlo necesitamos comprender cómo dplyr trabaja con expresiones.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "13. Programar con dplyr"
+    ]
+  },
+  {
+    "objectID": "analysis/c13.html#capturar-expresiones-con-enquo",
+    "href": "analysis/c13.html#capturar-expresiones-con-enquo",
+    "title": "13. Programar con dplyr",
+    "section": "4. Capturar expresiones con enquo()",
+    "text": "4. Capturar expresiones con enquo()\nRecordemos algo que aprendimos en los capítulos anteriores.\nEn R, cuando llamamos a una función, sus argumentos se reciben mediante promesas (promises).\nUna promesa conserva información sobre:\n\nLa expresión proporcionada.\nEl entorno donde debe evaluarse.\nEl resultado, una vez que se evalúa.\n\nEsto permite que algunas funciones trabajen con la expresión original sin evaluarla inmediatamente.\nEl paquete rlang proporciona una herramienta para aprovechar este comportamiento:\nrlang::enquo()\nVeamos un experimento.\ncapturar &lt;- function(x) {\n\n  rlang::enquo(x)\n\n}\nEjecutamos:\nresultado &lt;- capturar(Sales)\n\nresultado\nObtenemos una salida semejante a:\n&lt;quosure&gt;\nexpr: ^Sales\nenv: global\n¿Qué acabamos de obtener?\nUna quosure.\nUna quosure conserva dos elementos:\n\nLa expresión que recibió.\nEl entorno asociado a esa expresión.\n\nPodemos inspeccionar ambos componentes.\nrlang::quo_get_expr(resultado)\nResultado:\nSales\nY:\nrlang::quo_get_env(resultado)\nResultado:\n&lt;environment: R_GlobalEnv&gt;\nLa expresión es Sales y el entorno es el entorno global.\n\n4.1. ¿Por qué enquo() necesita una función?\nProbemos:\n# rlang::enquo(\"Sales\")\nEsta llamada directa produce un error.\nLa razón es que enquo() está diseñada para capturar argumentos recibidos por una función.\nPor eso utilizamos:\ncapturar(\"Sales\")\nEn este caso sí funciona.\nLa expresión capturada es una cadena de caracteres:\n\"Sales\"\nObservemos la diferencia:\ncapturar(Sales)\n\ncapturar(\"Sales\")\nLa primera llamada captura un símbolo.\nLa segunda captura una cadena de caracteres.\nNo son expresiones equivalentes.\n\n\n4.2. El entorno de una quosure\nProbemos algo más interesante:\nfuncion_externa &lt;- function() {\n\n  variable_local &lt;- 100\n\n  capturar(variable_local)\n\n}\n\nresultado_local &lt;- funcion_externa()\nInspeccionemos:\nrlang::quo_get_expr(resultado_local)\nResultado:\nvariable_local\nAhora:\nrlang::quo_get_env(resultado_local)\nObtendremos el entorno local donde se proporcionó la expresión.\nAunque funcion_externa() ya terminó, ese entorno sigue disponible porque la quosure conserva una referencia a él.\nPodemos comprobarlo:\nrlang::eval_tidy(resultado_local)\nResultado:\n100\nEsto nos permite establecer una regla:\nEl entorno de una quosure depende del lugar desde donde se proporcionó la expresión capturada.\nNo depende simplemente del lugar donde escribimos enquo().",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "13. Programar con dplyr"
+    ]
+  },
+  {
+    "objectID": "analysis/c13.html#closure-y-quosure-una-conexión-con-racket",
+    "href": "analysis/c13.html#closure-y-quosure-una-conexión-con-racket",
+    "title": "13. Programar con dplyr",
+    "section": "5. Closure y quosure: una conexión con Racket",
+    "text": "5. Closure y quosure: una conexión con Racket\nRecordemos los closures de Racket:\n(define (crear-contador inicial)\n  (let ([contador inicial])\n    (lambda ()\n      (set! contador (+ contador 1))\n      contador)))\nCreamos un contador:\n(define contador-a (crear-contador 10))\nAl ejecutarlo:\n(contador-a) ; 11\n(contador-a) ; 12\n(contador-a) ; 13\nLa función conserva acceso al entorno léxico donde fue creada.\nUna closure combina una función con el entorno que necesita para funcionar.\nUna quosure también conserva código y un entorno, pero no es una función ejecutable.\n\n\n\n\n\n\n\n\nCaracterística\nClosure\nQuosure\n\n\n\n\nConserva código\nSí\nSí\n\n\nConserva entorno\nSí\nSí\n\n\nEs una función\nSí\nNo\n\n\nTiene argumentos formales\nSí\nNo\n\n\nSe invoca directamente\nSí\nNo\n\n\nFinalidad\nEjecutar una función conservando su entorno\nRepresentar una expresión conservando su entorno\n\n\n\nTambién existe una conexión interesante con los syntax objects de Racket.\nEstos conservan información sintáctica y contexto léxico, por lo que conceptualmente se acercan a las quosures.\nSin embargo, no son equivalentes:\n\nUna quosure conserva una expresión R y un environment.\nUn syntax object conserva información sintáctica y de scopes del sistema de macros de Racket.\n\nLa idea importante es que podemos trabajar con código sin perder la información contextual necesaria para interpretarlo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "13. Programar con dplyr"
+    ]
+  },
+  {
+    "objectID": "analysis/c13.html#construir-nuestra-primera-función-con-tidy-evaluation",
+    "href": "analysis/c13.html#construir-nuestra-primera-función-con-tidy-evaluation",
+    "title": "13. Programar con dplyr",
+    "section": "6. Construir nuestra primera función con tidy evaluation",
+    "text": "6. Construir nuestra primera función con tidy evaluation\nYa tenemos las herramientas necesarias.\nVamos a capturar los argumentos grupo y variable.\ncapturar_argumentos &lt;- function(datos, grupo, variable) {\n\n  grupo_quo &lt;- rlang::enquo(grupo)\n\n  variable_quo &lt;- rlang::enquo(variable)\n\n  list(\n    grupo = grupo_quo,\n    variable = variable_quo\n  )\n\n}\nProbemos:\nargumentos &lt;- capturar_argumentos(\n  superstore,\n  Category,\n  Sales\n)\nPodemos inspeccionar:\nrlang::quo_get_expr(argumentos$grupo)\n\nrlang::quo_get_expr(argumentos$variable)\nResultados:\nCategory\n\nSales\n¿Por qué no capturamos también datos?\nPorque necesitamos recibir el dataframe como objeto.\nEn cambio, necesitamos conservar las expresiones de grupo y variable para utilizarlas posteriormente en operaciones de dplyr.\nPodemos resumirlo así:\n\n\n\nArgumento\nQué necesitamos\nTratamiento\n\n\n\n\ndatos\nEl dataframe\nEvaluación normal\n\n\ngrupo\nLa expresión de agrupación\nenquo()\n\n\nvariable\nLa expresión que analizaremos\nenquo()\n\n\n\n\n6.1. ¿Qué sucede si intentamos extraer una expresión inexistente?\nNuestra lista contiene:\nnames(argumentos)\nResultado:\n\"grupo\" \"variable\"\nPor tanto:\nargumentos$datos\ndevuelve:\nNULL\nY:\nrlang::quo_get_expr(argumentos$datos)\nproduce un error porque estamos intentando extraer una expresión de un objeto que no es una quosure.\nEsta pequeña comprobación nos recuerda que debemos conocer la estructura y clase de los objetos que estamos manipulando.\n\n\n6.2. Guardar también el dataframe\nPodemos modificar nuestra función:\ncapturar_argumentos2 &lt;- function(datos, grupo, variable) {\n\n  grupo_quo &lt;- rlang::enquo(grupo)\n\n  variable_quo &lt;- rlang::enquo(variable)\n\n  list(\n    grupo = grupo_quo,\n    variable = variable_quo,\n    datos = datos\n  )\n\n}\nAhora:\nargumentos2 &lt;- capturar_argumentos2(\n  superstore,\n  Category,\n  Sales\n)\nPodemos acceder a:\nargumentos2$grupo\n\nargumentos2$variable\n\nargumentos2$datos\nObserva que los elementos tienen clases diferentes:\nclass(argumentos2$grupo)\n\nclass(argumentos2$datos)\nEl primero es una quosure y el segundo es un dataframe.\nUna lista puede contener objetos de diferentes clases.\nEsto será útil cuando empecemos a construir especificaciones de análisis.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "13. Programar con dplyr"
+    ]
+  },
+  {
+    "objectID": "analysis/c13.html#qué-hacen-y",
+    "href": "analysis/c13.html#qué-hacen-y",
+    "title": "13. Programar con dplyr",
+    "section": "7. ¿Qué hacen !! y {{ }}?",
+    "text": "7. ¿Qué hacen !! y {{ }}?\nAhora necesitamos resolver un problema.\nTenemos las expresiones capturadas:\ngrupo_quo &lt;- rlang::enquo(grupo)\n\nvariable_quo &lt;- rlang::enquo(variable)\n¿Cómo las incorporamos dentro de una operación de dplyr?\nAquí aparece el operador:\n!!\nSu finalidad es inyectar una expresión dentro de un contexto de tidy evaluation.\nPor ejemplo:\ndatos %&gt;%\n  group_by(!!grupo_quo)\nEl operador !! indica que queremos incorporar la expresión contenida en grupo_quo.\nNo debemos confundirlo con un operador que funcione en cualquier lugar de R.\nPor ejemplo:\nlist(\n  grupo = !!grupo_quo\n)\nno funciona como esperamos.\n¿Por qué?\nPorque list() pertenece a R base y no proporciona un contexto de quasiquotation.\nEn cambio, group_by() sí trabaja con tidy evaluation.\nPor eso !! puede utilizarse dentro de esa operación.\nSi queremos guardar la expresión, podemos conservar directamente la quosure:\nlist(\n  grupo = grupo_quo\n)\nSi queremos extraer únicamente su expresión:\nrlang::quo_get_expr(grupo_quo)\nSon operaciones diferentes.\n\n7.1. El operador {{ }}\nExiste otra forma de trabajar con estos argumentos:\n{{ grupo }}\nEste mecanismo se denomina embrace o abrazo en tidy evaluation.\nPermite capturar e inyectar un argumento directamente dentro de una función que utiliza tidy evaluation.\nVeamos nuestra función:\nresumir_por_grupo_simple &lt;- function(datos, grupo, variable) {\n\n  datos %&gt;%\n    group_by({{ grupo }}) %&gt;%\n    summarise(\n      promedio = mean(\n        {{ variable }},\n        na.rm = TRUE\n      ),\n      .groups = \"drop\"\n    )\n\n}\nAhora ejecutamos:\nresumir_por_grupo_simple(\n  superstore,\n  Category,\n  Sales\n)\nY obtenemos:\nA tibble: 3 × 2\n\nCategory         promedio\n\nFurniture        349.8349\nOffice Supplies  119.3241\nTechnology       452.7093\nProbemos otra combinación:\nresumir_por_grupo_simple(\n  superstore,\n  Segment,\n  Profit\n)\nResultado:\nA tibble: 3 × 2\n\nSegment          promedio\n\nConsumer         25.83687\nCorporate        30.45667\nHome Office      33.81866\n¡Nuestra función funciona!\nPodemos cambiar las columnas sin modificar su definición.\n\n¿Cuál es la relación entre !! y {{ }}?\nPodemos construir dos versiones de una misma función.\nPrimera versión:\nresumir_por_grupo &lt;- function(datos, grupo, variable) {\n\n  grupo_quo &lt;- rlang::enquo(grupo)\n\n  variable_quo &lt;- rlang::enquo(variable)\n\n  datos %&gt;%\n    group_by(!!grupo_quo) %&gt;%\n    summarise(\n      promedio = mean(\n        !!variable_quo,\n        na.rm = TRUE\n      ),\n      .groups = \"drop\"\n    )\n\n}\nSegunda versión:\nresumir_por_grupo_simple &lt;- function(datos, grupo, variable) {\n\n  datos %&gt;%\n    group_by({{ grupo }}) %&gt;%\n    summarise(\n      promedio = mean(\n        {{ variable }},\n        na.rm = TRUE\n      ),\n      .groups = \"drop\"\n    )\n\n}\nAmbas realizan el mismo análisis.\nLa primera hace explícita la captura y la inyección.\nLa segunda utiliza una sintaxis más compacta.\nPara funciones sencillas como esta, normalmente preferiremos { }.\nUtilizaremos enquo() y !! cuando necesitemos conservar, inspeccionar o reutilizar las expresiones.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "13. Programar con dplyr"
+    ]
+  },
+  {
+    "objectID": "analysis/c13.html#aplicación-a-business-analytics",
+    "href": "analysis/c13.html#aplicación-a-business-analytics",
+    "title": "13. Programar con dplyr",
+    "section": "8. Aplicación a Business Analytics",
+    "text": "8. Aplicación a Business Analytics\nAhora que comprendemos el mecanismo, vamos a utilizarlo para construir pequeñas herramientas de análisis.\nNuestro objetivo es que las funciones permitan responder preguntas diferentes sin modificar su código.\n\n8.1. Calcular promedio y total\nConstruyamos una función que calcule ambos indicadores:\nresumir_por_grupo_completo &lt;- function(datos, grupo, variable) {\n\n  datos %&gt;%\n    group_by({{ grupo }}) %&gt;%\n    summarise(\n      promedio = mean(\n        {{ variable }},\n        na.rm = TRUE\n      ),\n      total = sum(\n        {{ variable }},\n        na.rm = TRUE\n      ),\n      .groups = \"drop\"\n    )\n\n}\nProbemos las ventas por categoría:\nresumir_por_grupo_completo(\n  superstore,\n  Category,\n  Sales\n)\nResultados:\n\n\n\nCategory\npromedio\ntotal\n\n\n\n\nFurniture\n349.8349\n741999.8\n\n\nOffice Supplies\n119.3241\n719047.0\n\n\nTechnology\n452.7093\n836154.0\n\n\n\nAhora las ganancias por segmento:\nresumir_por_grupo_completo(\n  superstore,\n  Segment,\n  Profit\n)\nResultados:\n\n\n\nSegment\npromedio\ntotal\n\n\n\n\nConsumer\n25.83687\n134119.21\n\n\nCorporate\n30.45667\n91979.13\n\n\nHome Office\n33.81866\n60298.68\n\n\n\nLa función permanece igual.\nÚnicamente cambian los argumentos.\n\n\n8.2. Experimentar con otras variables\nProbemos:\nresumir_por_grupo_completo(\n  superstore,\n  Category,\n  Quantity\n)\nResultados:\n\n\n\nCategory\npromedio\ntotal\n\n\n\n\nFurniture\n3.785007\n8028\n\n\nOffice Supplies\n3.801195\n22906\n\n\nTechnology\n3.756903\n6939\n\n\n\nAhora:\nresumir_por_grupo_completo(\n  superstore,\n  Segment,\n  Discount\n)\nResultados:\n\n\n\nSegment\npromedio\ntotal\n\n\n\n\nConsumer\n0.1581410\n820.91\n\n\nCorporate\n0.1582285\n477.85\n\n\nHome Office\n0.1471284\n262.33\n\n\n\nFinalmente:\nresumir_por_grupo_completo(\n  superstore,\n  Category,\n  Profit\n)\nResultados:\n\n\n\nCategory\npromedio\ntotal\n\n\n\n\nFurniture\n8.699327\n18451.27\n\n\nOffice Supplies\n20.327050\n122490.80\n\n\nTechnology\n78.752002\n145454.95\n\n\n\nObservemos lo que acabamos de conseguir.\nCon una sola función podemos estudiar ventas, ganancias, cantidades y descuentos.\nPodemos cambiar las variables sin modificar las operaciones internas.\nEsta es una de las ventajas de la programación con dplyr.\n\n\n8.3. Construir una función de conteo\nPodemos utilizar el mismo mecanismo para contar observaciones.\ncontar_por_grupo &lt;- function(datos, grupo) {\n\n  datos %&gt;%\n    group_by({{ grupo }}) %&gt;%\n    summarise(\n      n = n(),\n      .groups = \"drop\"\n    )\n\n}\nProbemos:\ncontar_por_grupo(superstore, Category)\nResultado:\n\n\n\nCategory\nn\n\n\n\n\nFurniture\n2121\n\n\nOffice Supplies\n6026\n\n\nTechnology\n1847\n\n\n\nY:\ncontar_por_grupo(superstore, Segment)\nResultado:\n\n\n\nSegment\nn\n\n\n\n\nConsumer\n5191\n\n\nCorporate\n3020\n\n\nHome Office\n1783\n\n\n\nLa función no necesita saber previamente qué variables vamos a utilizar.\nEl usuario proporciona la variable de agrupación y dplyr realiza el trabajo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "13. Programar con dplyr"
+    ]
+  },
+  {
+    "objectID": "analysis/c13.html#una-primera-especificación-de-análisis",
+    "href": "analysis/c13.html#una-primera-especificación-de-análisis",
+    "title": "13. Programar con dplyr",
+    "section": "9. Una primera especificación de análisis",
+    "text": "9. Una primera especificación de análisis\nHasta ahora nuestras funciones reciben directamente los argumentos y ejecutan el análisis.\nPero podemos dar un pequeño paso adicional.\n¿Qué sucede si queremos guardar la descripción del análisis para ejecutarlo posteriormente?\nPodemos construir una lista que contenga:\n\nEl dataframe.\nLa expresión de agrupación.\nLa expresión de análisis.\n\ncrear_especificacion &lt;- function(datos, grupo, variable) {\n\n  list(\n    datos = datos,\n    grupo = rlang::enquo(grupo),\n    variable = rlang::enquo(variable)\n  )\n\n}\nCreamos una especificación:\nespecificacion &lt;- crear_especificacion(\n  superstore,\n  Category,\n  Sales\n)\nInspeccionemos sus componentes:\n# La tabla\nhead(especificacion$datos)\n\n# La expresión de agrupación\nrlang::quo_get_expr(especificacion$grupo)\n\n# La expresión de análisis\nrlang::quo_get_expr(especificacion$variable)\n\n# El entorno de la expresión\nrlang::quo_get_env(especificacion$grupo)\nLa especificación conserva los elementos necesarios para describir nuestro análisis.\nAhora podemos construir otra función que interprete esa especificación:\nanalizar_especificacion &lt;- function(especificacion) {\n\n  datos &lt;- especificacion$datos\n\n  grupo &lt;- especificacion$grupo\n\n  variable &lt;- especificacion$variable\n\n  datos %&gt;%\n    group_by(!!grupo) %&gt;%\n    summarise(\n      promedio = mean(\n        !!variable,\n        na.rm = TRUE\n      ),\n      .groups = \"drop\"\n    )\n\n}\nEjecutamos:\nanalizar_especificacion(especificacion)\nObtenemos nuevamente las ventas promedio por categoría.\n¿Qué hemos conseguido?\nHemos separado dos responsabilidades:\n\nCrear una especificación que describe el análisis.\nInterpretar esa especificación y ejecutar el análisis.\n\nTodavía no estamos construyendo un DSL.\nSin embargo, estamos dando un primer paso hacia una arquitectura en la que podemos describir análisis y ejecutarlos posteriormente.\nEsta idea será fundamental en los capítulos siguientes.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "13. Programar con dplyr"
+    ]
+  },
+  {
+    "objectID": "analysis/c13.html#conexión-con-racket",
+    "href": "analysis/c13.html#conexión-con-racket",
+    "title": "13. Programar con dplyr",
+    "section": "10. Conexión con Racket",
+    "text": "10. Conexión con Racket\nEn Racket hemos aprendido que podemos trabajar directamente con estructuras que representan código.\nPor ejemplo, podemos construir expresiones y posteriormente evaluarlas.\nEn R también podemos capturar expresiones, inspeccionarlas y utilizarlas para construir operaciones analíticas.\nSin embargo, existe una diferencia importante.\nRacket dispone de un sistema de macros que permite transformar estructuras sintácticas durante la expansión del código.\nEn cambio, dplyr proporciona un sistema especializado de evaluación no estándar y tidy evaluation para trabajar con datos y expresiones.\nNo necesitamos macros de Racket para utilizar tidy evaluation.\nLo que nos interesa es la conexión conceptual:\nAmbos lenguajes permiten ir más allá de ejecutar instrucciones escritas directamente por el programador.\nPodemos trabajar con representaciones del código y utilizarlas para construir comportamientos más generales.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "13. Programar con dplyr"
+    ]
+  },
+  {
+    "objectID": "analysis/c13.html#lo-que-aprendimos",
+    "href": "analysis/c13.html#lo-que-aprendimos",
+    "title": "13. Programar con dplyr",
+    "section": "11. Lo que aprendimos",
+    "text": "11. Lo que aprendimos\nEn este capítulo hemos descubierto que podemos construir funciones que utilizan expresiones como argumentos.\nHemos aprendido a distinguir entre:\n\nNombres de columnas proporcionados como cadenas de caracteres.\nExpresiones capturadas mediante enquo().\nQuosures que conservan expresiones y entornos.\nInyección de expresiones mediante !!.\nEl mecanismo { } para capturar e inyectar argumentos directamente en funciones que utilizan tidy evaluation.\n\nTambién hemos construido funciones que permiten:\n\nCalcular promedios por grupo.\nCalcular totales por grupo.\nContar observaciones.\nCrear especificaciones de análisis.\nEjecutar análisis a partir de esas especificaciones.\n\nLa nueva capacidad adquirida es importante:\nPodemos construir funciones que no dependen de nombres de columnas específicos, sino que reciben expresiones y las utilizan para construir operaciones analíticas.\nEn el siguiente capítulo avanzaremos hacia la construcción de gráficos y pipelines programáticos.\nLa idea será extender lo aprendido: no solamente queremos construir resúmenes dinámicos, sino también generar diferentes componentes de un análisis.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "13. Programar con dplyr"
+    ]
+  },
+  {
+    "objectID": "analysis/c13.html#ejercicios",
+    "href": "analysis/c13.html#ejercicios",
+    "title": "13. Programar con dplyr",
+    "section": "12. Ejercicios",
+    "text": "12. Ejercicios\nLos siguientes ejercicios utilizan el dataframe superstore y las funciones construidas durante el capítulo.\n\nEjercicio 1. Cambiar la operación\nUtiliza resumir_por_grupo_simple() para calcular:\n\nVentas promedio por categoría.\nGanancia promedio por segmento.\n\nDespués modifica la función para calcular la suma en lugar del promedio.\nSolución\nPrimero, los promedios:\nresumir_por_grupo_simple(\n  superstore,\n  Category,\n  Sales\n)\n\nresumir_por_grupo_simple(\n  superstore,\n  Segment,\n  Profit\n)\nResultados:\n\n\n\nCategory\npromedio\n\n\n\n\nFurniture\n349.8349\n\n\nOffice Supplies\n119.3241\n\n\nTechnology\n452.7093\n\n\n\n\n\n\nSegment\npromedio\n\n\n\n\nConsumer\n25.83687\n\n\nCorporate\n30.45667\n\n\nHome Office\n33.81866\n\n\n\nAhora modificamos la función:\nresumir_por_grupo_simple &lt;- function(datos, grupo, variable) {\n\n  datos %&gt;%\n    group_by({{ grupo }}) %&gt;%\n    summarise(\n      total = sum(\n        {{ variable }},\n        na.rm = TRUE\n      ),\n      .groups = \"drop\"\n    )\n\n}\nProbamos:\nresumir_por_grupo_simple(\n  superstore,\n  Category,\n  Sales\n)\n\nresumir_por_grupo_simple(\n  superstore,\n  Segment,\n  Profit\n)\nResultados:\n\n\n\nCategory\ntotal\n\n\n\n\nFurniture\n741999.8\n\n\nOffice Supplies\n719047.0\n\n\nTechnology\n836154.0\n\n\n\n\n\n\nSegment\ntotal\n\n\n\n\nConsumer\n134119.21\n\n\nCorporate\n91979.13\n\n\nHome Office\n60298.68\n\n\n\n\n\nEjercicio 2. Experimentar con otras variables\nUtiliza resumir_por_grupo_completo() con las siguientes combinaciones:\n\nCategory y Quantity.\nSegment y Discount.\nCategory y Profit.\n\nObserva cómo cambia el resultado sin modificar la función.\nSolución\nresumir_por_grupo_completo(\n  superstore,\n  Category,\n  Quantity\n)\n\nresumir_por_grupo_completo(\n  superstore,\n  Segment,\n  Discount\n)\n\nresumir_por_grupo_completo(\n  superstore,\n  Category,\n  Profit\n)\nResultados:\nCantidad por categoría\n\n\n\nCategory\npromedio\ntotal\n\n\n\n\nFurniture\n3.785007\n8028\n\n\nOffice Supplies\n3.801195\n22906\n\n\nTechnology\n3.756903\n6939\n\n\n\nDescuento por segmento\n\n\n\nSegment\npromedio\ntotal\n\n\n\n\nConsumer\n0.1581410\n820.91\n\n\nCorporate\n0.1582285\n477.85\n\n\nHome Office\n0.1471284\n262.33\n\n\n\nGanancia por categoría\n\n\n\nCategory\npromedio\ntotal\n\n\n\n\nFurniture\n8.699327\n18451.27\n\n\nOffice Supplies\n20.327050\n122490.80\n\n\nTechnology\n78.752002\n145454.95\n\n\n\n\n\nEjercicio 3. Construir una función de conteo\nCrea una función llamada contar_por_grupo() que reciba:\n\nUna tabla.\nUna variable de agrupación.\n\nDebe utilizar group_by() y summarise() para contar las observaciones de cada grupo.\nPista: puedes utilizar n().\nSolución\ncontar_por_grupo &lt;- function(datos, grupo) {\n\n  datos %&gt;%\n    group_by({{ grupo }}) %&gt;%\n    summarise(\n      n = n(),\n      .groups = \"drop\"\n    )\n\n}\nProbamos:\ncontar_por_grupo(\n  superstore,\n  Category\n)\n\ncontar_por_grupo(\n  superstore,\n  Segment\n)\nResultados:\n\n\n\nCategory\nn\n\n\n\n\nFurniture\n2121\n\n\nOffice Supplies\n6026\n\n\nTechnology\n1847\n\n\n\n\n\n\nSegment\nn\n\n\n\n\nConsumer\n5191\n\n\nCorporate\n3020\n\n\nHome Office\n1783\n\n\n\n\n\nEjercicio 4. Comparar las dos estrategias\nEscribe dos versiones de contar_por_grupo():\n\nUna que utilice enquo() y !!.\nOtra que utilice { }.\n\nComprueba que ambas producen el mismo tipo de resultado.\nSolución\nPrimera versión:\ncontar_por_grupo_enquo &lt;- function(datos, grupo) {\n\n  grupo_quo &lt;- rlang::enquo(grupo)\n\n  datos %&gt;%\n    group_by(!!grupo_quo) %&gt;%\n    summarise(\n      n = n(),\n      .groups = \"drop\"\n    )\n\n}\nSegunda versión:\ncontar_por_grupo_abrazo &lt;- function(datos, grupo) {\n\n  datos %&gt;%\n    group_by({{ grupo }}) %&gt;%\n    summarise(\n      n = n(),\n      .groups = \"drop\"\n    )\n\n}\nProbamos ambas:\ncontar_por_grupo_enquo(\n  superstore,\n  Category\n)\n\ncontar_por_grupo_abrazo(\n  superstore,\n  Category\n)\nTambién:\ncontar_por_grupo_enquo(\n  superstore,\n  Segment\n)\n\ncontar_por_grupo_abrazo(\n  superstore,\n  Segment\n)\nAmbas versiones producen los mismos resultados:\n\n\n\nCategory\nn\n\n\n\n\nFurniture\n2121\n\n\nOffice Supplies\n6026\n\n\nTechnology\n1847\n\n\n\n\n\n\nSegment\nn\n\n\n\n\nConsumer\n5191\n\n\nCorporate\n3020\n\n\nHome Office\n1783\n\n\n\nLa diferencia es que enquo() y !! hacen explícitos los pasos de captura e inyección, mientras que { } proporciona una sintaxis más compacta.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "13. Programar con dplyr"
     ]
   }
 ]
