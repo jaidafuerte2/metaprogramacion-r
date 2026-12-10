@@ -1,0 +1,934 @@
+---
+title: "14. Construir gráficos y pipelines"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| message: false
+#| echo: false
+ 
+library(tidyverse)
+library(dplyr)
+library(ggplot2)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+options(scipen = 999)
+```
+
+## 14.1. Del cálculo a la construcción de análisis
+
+Hasta ahora hemos aprendido a construir funciones que reciben datos, seleccionan variables y realizan operaciones. También hemos aprendido a utilizar nombres de columnas como datos mediante `.data[[variable]]`.
+
+Ahora vamos a combinar esas capacidades.
+
+En un análisis de Business Analytics, rara vez basta con calcular un indicador. Normalmente necesitamos realizar varias operaciones consecutivas:
+
+1. Agrupar los datos.
+2. Calcular un resumen.
+3. Ordenar los resultados.
+4. Representarlos gráficamente.
+
+Por ejemplo, queremos conocer las ventas totales por categoría y construir un gráfico que permita comparar los resultados.
+
+Podríamos escribir directamente:
+
+```{r}
+analisis_categoria <- superstore %>%
+  group_by(Category) %>%
+  summarise(
+    ventas = sum(Sales, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+ggplot(
+  analisis_categoria,
+  aes(x = Category, y = ventas)
+) +
+  geom_col()
+```
+
+El código funciona. Sin embargo, si mañana queremos analizar las ventas por segmento o las ganancias por subcategoría, tendremos que modificar varias partes del programa.
+
+La pregunta es:
+
+**¿Podemos construir funciones que reciban los nombres de las variables y reutilicen estas operaciones con diferentes datos?**
+
+Vamos a experimentarlo.
+
+## 14.2. Construir una función para resumir datos
+
+Comencemos con una función que agrupe los datos y calcule la suma de una variable numérica.
+
+```{r}
+crear_pipeline <- function(datos, grupo, variable) {
+
+  datos %>%
+    group_by(.data[[grupo]]) %>%
+    summarise(
+      total = sum(.data[[variable]], na.rm = TRUE),
+      .groups = "drop"
+    ) %>%
+    arrange(desc(total))
+
+}
+```
+
+Probemos la función con las ventas por categoría:
+
+```{r}
+ventas_categoria <- crear_pipeline(
+  superstore,
+  "Category",
+  "Sales"
+)
+
+ventas_categoria
+```
+
+El resultado obtenido fue:
+
+| Category | total |
+|:--|--:|
+| Technology | 836154.0 |
+| Furniture | 741999.8 |
+| Office Supplies | 719047.0 |
+
+Ahora cambiemos los argumentos:
+
+```{r}
+utilidad_categoria <- crear_pipeline(
+  superstore,
+  "Category",
+  "Profit"
+)
+
+utilidad_categoria
+```
+
+Resultado:
+
+| Category | total |
+|:--|--:|
+| Technology | 145454.95 |
+| Office Supplies | 122490.80 |
+| Furniture | 18451.27 |
+
+También podemos modificar la variable de agrupación:
+
+```{r}
+ventas_segmento <- crear_pipeline(
+  superstore,
+  "Segment",
+  "Sales"
+)
+
+ventas_segmento
+```
+
+Resultado:
+
+| Segment | total |
+|:--|--:|
+| Consumer | 1161401.3 |
+| Corporate | 706146.4 |
+| Home Office | 429653.1 |
+
+La función no necesita conocer de antemano si trabajará con `Category`, `Segment` o cualquier otra columna. Recibe los nombres como argumentos y los utiliza para seleccionar las variables correspondientes.
+
+### ¿Qué está ocurriendo?
+
+Recordemos esta expresión:
+
+```r
+.data[[grupo]]
+```
+
+El argumento `grupo` contiene un nombre de columna como texto. `.data[[grupo]]` permite utilizar ese nombre para seleccionar la columna correspondiente dentro del contexto de los datos.
+
+Lo mismo sucede con:
+
+```r
+.data[[variable]]
+```
+
+Así podemos construir una función reutilizable sin escribir una versión diferente para cada columna.
+
+La función ejecuta siempre la misma secuencia de operaciones, pero los argumentos determinan qué variables participan en ella.
+
+## 14.3. Construir gráficos mediante argumentos
+
+Ahora necesitamos una función que construya un gráfico a partir de los datos resumidos.
+
+Primero recordemos una construcción directa:
+
+```{r}
+ggplot(
+  ventas_categoria,
+  aes(x = Category, y = total)
+) +
+  geom_col()
+```
+
+Podemos generalizarla mediante dos argumentos:
+
+- `variable_x`: nombre de la variable que aparecerá en el eje horizontal.
+- `variable_y`: nombre de la variable que aparecerá en el eje vertical.
+
+Construyamos la función:
+
+```{r}
+crear_grafico <- function(datos, variable_x, variable_y) {
+
+  ggplot(
+    datos,
+    aes(
+      x = .data[[variable_x]],
+      y = .data[[variable_y]]
+    )
+  ) +
+    geom_col() +
+    labs(
+      title = paste(
+        variable_y,
+        "por",
+        variable_x
+      ),
+      x = variable_x,
+      y = variable_y
+    ) +
+    coord_flip() + # girar el gráfico a horizontal
+    theme_minimal()
+
+}
+```
+
+Probemos la función:
+
+```{r}
+crear_grafico(
+  ventas_categoria,
+  "Category",
+  "total"
+)
+```
+
+Ahora podemos construir un gráfico para las ventas por segmento:
+
+```{r}
+crear_grafico(
+  ventas_segmento,
+  "Segment",
+  "total"
+)
+```
+
+Y otro para las ganancias por categoría:
+
+```{r}
+crear_grafico(
+  utilidad_categoria,
+  "Category",
+  "total"
+)
+```
+
+La misma función permite construir gráficos diferentes. No necesitamos escribir nuevamente toda la estructura de `ggplot()`.
+
+### ¿Qué hace `paste()`?
+
+Dentro de nuestra función aparece:
+
+```r
+paste(
+  variable_y,
+  "por",
+  variable_x
+)
+```
+
+`paste()` es una función de R que une varios elementos para construir una cadena de caracteres. Por defecto, los separa mediante un espacio.
+
+Por ejemplo:
+
+```{r}
+paste(
+  "Ventas",
+  "por",
+  "categoría"
+)
+```
+
+Resultado:
+
+```text
+"Ventas por categoría"
+```
+
+También podemos cambiar el separador:
+
+```{r}
+paste(
+  "Ventas",
+  "por",
+  "categoría",
+  sep = "_"
+)
+```
+
+Resultado:
+
+```text
+"Ventas_por_categoría"
+```
+
+Y si no queremos ningún separador, podemos utilizar `paste0()`:
+
+```{r}
+paste0("Ventas", "por", "categoría")
+```
+
+Resultado:
+
+```text
+"Ventasporcategoría"
+```
+
+En nuestra función, `paste()` construye automáticamente un título a partir de los argumentos recibidos.
+
+## 14.4. Inspeccionar el gráfico que construimos
+
+Hasta ahora hemos observado los gráficos como representaciones visuales. Pero hay otra posibilidad: inspeccionar el objeto que los contiene.
+
+En ggplot2, un gráfico no es solamente una imagen. Es un objeto que conserva información sobre los datos, las estéticas, las capas, las escalas y otros componentes necesarios para construir la representación.
+
+Veamos:
+
+```{r}
+grafico <- crear_grafico(
+  ventas_categoria,
+  "Category",
+  "total"
+)
+
+class(grafico)
+```
+
+El resultado identifica al objeto como un gráfico de ggplot2.
+
+Podemos inspeccionar uno de sus componentes:
+
+```{r}
+grafico$mapping
+```
+
+Resultado:
+
+```text
+Aesthetic mapping:
+* `x` -> `.data[["Category"]]`
+* `y` -> `.data[["total"]]`
+```
+
+¿Qué significa?
+
+- `x` indica qué expresión se utilizará para construir el eje horizontal.
+- `y` indica qué expresión se utilizará para construir el eje vertical.
+
+En nuestro caso, el eje horizontal utilizará la columna `Category` y el eje vertical utilizará la columna `total`.
+
+Observa que el objeto conserva la especificación de las estéticas. No estamos viendo una tabla de coordenadas, sino las expresiones que indican cómo se relacionarán los datos con el gráfico.
+
+Podemos inspeccionar cada componente:
+
+```{r}
+grafico$mapping$x
+grafico$mapping$y
+```
+
+Estos componentes son *quosures*: expresiones acompañadas de un entorno.
+
+Para observar solamente las expresiones:
+
+```{r}
+rlang::quo_get_expr(grafico$mapping$x)
+
+rlang::quo_get_expr(grafico$mapping$y)
+```
+
+Obtendremos expresiones equivalentes a:
+
+```text
+.data[["Category"]]
+
+.data[["total"]]
+```
+
+Este experimento nos permite reconocer una idea importante: las funciones que construyen análisis también producen objetos que podemos inspeccionar.
+
+No estamos modificando expresiones directamente en este capítulo. Estamos observando cómo una función construye un objeto que conserva información sobre las operaciones que deberá realizar.
+
+## 14.5. Combinar las funciones: un análisis visual
+
+Ya tenemos dos herramientas:
+
+- `crear_pipeline()` resume y ordena los datos.
+- `crear_grafico()` construye un gráfico a partir de los datos resumidos.
+
+Podemos utilizarlas consecutivamente.
+
+Primero resumimos las ventas por categoría:
+
+```{r}
+resumen <- crear_pipeline(
+  superstore,
+  "Category",
+  "Sales"
+)
+```
+
+Después construimos el gráfico:
+
+```{r}
+grafico <- crear_grafico(
+  resumen,
+  "Category",
+  "total"
+)
+```
+
+Finalmente, podemos reunir ambos resultados en una lista:
+
+```{r}
+resultado <- list(
+  resumen = resumen,
+  grafico = grafico
+)
+
+resultado
+```
+
+¿Por qué utilizamos `list()`?
+
+Una función de R devuelve un único objeto. Si dentro de una función creamos varios objetos, estos no se devuelven automáticamente como resultados independientes.
+
+Una lista permite reunir objetos diferentes dentro de una sola estructura.
+
+En nuestro ejemplo, la lista contiene:
+
+- Una tabla con los resultados resumidos.
+- Un objeto gráfico de ggplot2.
+
+Podemos acceder a cada elemento mediante su nombre:
+
+```{r}
+resultado$resumen
+
+resultado$grafico
+```
+
+También podemos consultar sus nombres:
+
+```{r}
+names(resultado)
+```
+
+Y comprobar sus clases:
+
+```{r}
+class(resultado$resumen)
+
+class(resultado$grafico)
+```
+
+Esta composición es importante. Una tabla y un gráfico son objetos de clases diferentes, pero pueden convivir dentro de una misma lista.
+
+No necesitamos construir una función nueva para reunirlos. Podemos combinar directamente las funciones que ya tenemos.
+
+## 14.6. Una aplicación con subcategorías
+
+Probemos ahora nuestras funciones con un nivel de agrupación más detallado.
+
+Queremos conocer las ventas totales por subcategoría.
+
+```{r}
+ventas_subcategoria <- crear_pipeline(
+  superstore,
+  "Sub-Category",
+  "Sales"
+)
+
+ventas_subcategoria
+```
+
+El resultado obtenido contiene 17 subcategorías:
+
+| Sub-Category | total |
+|:--|--:|
+| Phones | 330007.05 |
+| Chairs | 328449.10 |
+| Storage | 223843.61 |
+| Tables | 206965.53 |
+| Binders | 203412.73 |
+| Machines | 189238.63 |
+| Accessories | 167380.32 |
+| Copiers | 149528.03 |
+| Bookcases | 114880.00 |
+| Appliances | 107532.16 |
+| Furnishings | 91705.16 |
+| Paper | 78479.21 |
+| Supplies | 46673.54 |
+| Art | 27118.79 |
+| Envelopes | 16476.40 |
+| Labels | 12486.31 |
+| Fasteners | 3024.28 |
+
+Ahora construimos el gráfico:
+
+```{r}
+grafico_ventas_subcategoria <- crear_grafico(
+  ventas_subcategoria,
+  "Sub-Category",
+  "total"
+)
+
+grafico_ventas_subcategoria
+```
+
+Observamos que las funciones siguen funcionando aunque ahora tenemos 17 grupos en lugar de tres.
+
+Podemos reunir ambos objetos:
+
+```{r}
+resultado_subcategoria <- list(
+  resumen = ventas_subcategoria,
+  grafico = grafico_ventas_subcategoria
+)
+
+resultado_subcategoria$resumen
+
+resultado_subcategoria$grafico
+```
+
+Hemos construido un análisis visual sin crear una función adicional.
+
+## 14.7. La conexión con Racket
+
+En Racket, podemos construir programas que reciben datos, ejecutan operaciones y devuelven resultados. También podemos organizar varias operaciones mediante funciones y estructuras de datos.
+
+Por ejemplo, una lista permite reunir diferentes resultados:
+
+```racket
+(list resumen grafico)
+```
+
+La idea de combinar resultados no es exclusiva de R.
+
+Sin embargo, debemos distinguir las estructuras de ambos lenguajes.
+
+En Racket, una lista ordinaria es una secuencia de elementos. En R, una lista puede asignar nombres a sus componentes:
+
+```r
+resultado <- list(
+  resumen = ventas_subcategoria,
+  grafico = grafico_ventas_subcategoria
+)
+```
+
+Esto permite acceder directamente mediante:
+
+```r
+resultado$resumen
+resultado$grafico
+```
+
+En Racket podemos utilizar otras estructuras, como listas de asociaciones o tablas hash, para relacionar claves con valores.
+
+La conexión más importante de este capítulo no está en la sintaxis de las listas, sino en la composición:
+
+**Una operación puede utilizar el resultado de otra operación para construir un análisis más completo.**
+
+También hay una distinción importante respecto a la metaprogramación.
+
+En este capítulo todavía no estamos generando código R ni utilizando `eval()`. Estamos construyendo funciones parametrizadas que ejecutan una secuencia de operaciones sobre datos. Los nombres de las columnas se reciben como argumentos y se utilizan mediante `.data[[...]]`.
+
+Es un paso importante hacia la construcción de herramientas más generales, pero no debemos confundir parametrizar una operación con generar expresiones de código.
+
+## 14.8. ¿Qué aporta esto a Business Analytics?
+
+En un proyecto de Business Analytics, un análisis suele contener varios componentes:
+
+- Datos originales.
+- Tablas resumidas.
+- Indicadores.
+- Gráficos.
+- Modelos.
+- Predicciones.
+
+Si cada análisis requiere escribir nuevamente todas las operaciones, el código se vuelve repetitivo y difícil de mantener.
+
+Las funciones que construimos permiten separar responsabilidades:
+
+| Función | Responsabilidad |
+|:--|:--|
+| `crear_pipeline()` | Agrupar, resumir y ordenar datos |
+| `crear_grafico()` | Construir un gráfico a partir de los datos |
+| `list()` | Reunir los resultados en un solo objeto |
+
+Esta organización facilita reutilizar las operaciones y construir análisis diferentes con las mismas herramientas.
+
+Por ejemplo, podemos analizar ventas por categoría, ventas por segmento, ganancias por subcategoría o cualquier otra combinación compatible de variables.
+
+La ventaja no consiste simplemente en escribir menos código. Consiste en disponer de componentes que pueden combinarse para resolver diferentes preguntas de negocio.
+
+## 14.9. Ejercicios resueltos
+
+### Ejercicio 1. Cambiar la variable de agrupación
+
+Utiliza `crear_pipeline()` para calcular:
+
+- Ventas por categoría.
+- Ventas por segmento.
+- Ganancias por subcategoría.
+
+Observa cómo cambia el resultado al modificar el argumento `grupo`.
+
+**Solución**
+
+```{r}
+crear_pipeline(
+  superstore,
+  "Category",
+  "Sales"
+)
+
+crear_pipeline(
+  superstore,
+  "Segment",
+  "Sales"
+)
+
+crear_pipeline(
+  superstore,
+  "Sub-Category",
+  "Profit"
+)
+```
+
+Los resultados muestran que la función puede trabajar con diferentes niveles de agrupación y variables numéricas.
+
+En el último caso, las ganancias por subcategoría incluyen valores negativos:
+
+| Sub-Category | total |
+|:--|--:|
+| Copiers | 55617.8249 |
+| Phones | 44515.7306 |
+| Accessories | 41936.6357 |
+| Paper | 34053.5693 |
+| Binders | 30221.7633 |
+| Chairs | 26590.1663 |
+| Storage | 21278.8264 |
+| Appliances | 18138.0054 |
+| Furnishings | 13059.1436 |
+| Envelopes | 6964.1767 |
+| Art | 6527.7870 |
+| Labels | 5546.2540 |
+| Machines | 3384.7569 |
+| Fasteners | 949.5182 |
+| Supplies | -1189.0995 |
+| Bookcases | -3472.5560 |
+| Tables | -17725.4811 |
+
+Esto permite observar que algunas subcategorías presentan pérdidas acumuladas.
+
+### Ejercicio 2. Construir un gráfico diferente
+
+Utiliza `crear_grafico()` para representar:
+
+- Ventas por categoría.
+- Ganancias por segmento.
+
+Después modifica el título del gráfico para que sea más descriptivo.
+
+**Solución**
+
+Primero calculamos las ganancias por segmento:
+
+```{r}
+ganancias_segmento <- superstore %>%
+  group_by(Segment) %>%
+  summarise(
+    ganancias = sum(Profit, na.rm = TRUE),
+    .groups = "drop"
+  )
+```
+
+Construimos los gráficos:
+
+```{r}
+grafico_ventas <- crear_grafico(
+  ventas_categoria,
+  "Category",
+  "total"
+) +
+  labs(
+    title = "Ventas totales por categoría"
+  )
+
+grafico_ganancias <- crear_grafico(
+  ganancias_segmento,
+  "Segment",
+  "ganancias"
+) +
+  labs(
+    title = "Ganancias totales por segmento"
+  )
+
+grafico_ventas
+
+grafico_ganancias
+```
+
+La función construye los gráficos y `labs()` permite reemplazar el título generado automáticamente por uno más descriptivo.
+
+### Ejercicio 3. Modificar la función de gráficos
+
+Modifica `crear_grafico()` para incorporar:
+
+```r
+geom_col(fill = "steelblue")
+```
+
+Después construye un gráfico utilizando otra variable del eje X.
+
+**Solución**
+
+Modificamos la función:
+
+```{r}
+crear_grafico <- function(datos, variable_x, variable_y) {
+
+  ggplot(
+    datos,
+    aes(
+      x = .data[[variable_x]],
+      y = .data[[variable_y]]
+    )
+  ) +
+    geom_col(fill = "steelblue") +
+    labs(
+      title = paste(
+        "Gráfico de columnas de",
+        variable_y,
+        "por",
+        variable_x
+      ),
+      x = variable_x,
+      y = variable_y
+    ) +
+    coord_flip() +
+    theme_minimal()
+
+}
+```
+
+Para cambiar la variable del eje X, agrupamos ahora el descuento por segmento:
+
+```{r}
+descuento_segmento <- superstore %>%
+  group_by(Segment) %>%
+  summarise(
+    descuento = sum(Discount, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+crear_grafico(
+  descuento_segmento,
+  "Segment",
+  "descuento"
+)
+```
+
+En este caso modificamos dos aspectos:
+
+- El color de las columnas.
+- La variable utilizada para el eje X.
+
+La función sigue siendo la misma; únicamente cambian sus argumentos y la capa gráfica.
+
+### Ejercicio 4. Construir un nuevo pipeline
+
+Crea una función llamada `crear_pipeline_promedio()`.
+
+Debe recibir:
+
+- `datos`
+- `grupo`
+- `variable`
+
+Y calcular el promedio de la variable seleccionada para cada grupo.
+
+Utiliza la función para calcular:
+
+- Ventas promedio por categoría.
+- Ganancias promedio por segmento.
+
+**Solución**
+
+```{r}
+crear_pipeline_promedio <- function(datos, grupo, variable) {
+
+  datos %>%
+    group_by(.data[[grupo]]) %>%
+    summarise(
+      promedio = mean(
+        .data[[variable]],
+        na.rm = TRUE
+      ),
+      .groups = "drop"
+    ) %>%
+    arrange(desc(promedio))
+
+}
+```
+
+Ventas promedio por categoría:
+
+```{r}
+crear_pipeline_promedio(
+  superstore,
+  "Category",
+  "Sales"
+)
+```
+
+Resultado:
+
+| Category | promedio |
+|:--|--:|
+| Technology | 452.7093 |
+| Furniture | 349.8349 |
+| Office Supplies | 119.3241 |
+
+Ganancias promedio por segmento:
+
+```{r}
+crear_pipeline_promedio(
+  superstore,
+  "Segment",
+  "Profit"
+)
+```
+
+Resultado:
+
+| Segment | promedio |
+|:--|--:|
+| Home Office | 33.81866 |
+| Corporate | 30.45667 |
+| Consumer | 25.83687 |
+
+La nueva función conserva la estructura general del pipeline anterior, pero cambia la operación de suma por la de promedio.
+
+### Ejercicio 5. Construir un análisis visual
+
+Utiliza las funciones anteriores para construir un análisis de ventas por subcategoría.
+
+El resultado debe contener:
+
+- Una tabla con las ventas totales.
+- Un gráfico que represente los resultados.
+
+No necesitas crear una función nueva. Utiliza las herramientas que ya construimos.
+
+**Solución**
+
+Primero construimos la tabla:
+
+```{r}
+ventas_subcategoria <- crear_pipeline(
+  superstore,
+  "Sub-Category",
+  "Sales"
+)
+```
+
+Después construimos el gráfico:
+
+```{r}
+grafico_ventas_subcategoria <- crear_grafico(
+  ventas_subcategoria,
+  "Sub-Category",
+  "total"
+)
+```
+
+Finalmente, reunimos ambos resultados en una lista:
+
+```{r}
+resultado_subcategoria <- list(
+  ventas_subcategoria,
+  grafico_ventas_subcategoria
+)
+
+resultado_subcategoria
+```
+
+La lista contiene dos elementos:
+
+- El primer elemento es la tabla con las ventas totales por subcategoría.
+- El segundo elemento es el gráfico correspondiente.
+
+Podemos acceder a ellos mediante sus posiciones:
+
+```{r}
+resultado_subcategoria[[1]]
+
+resultado_subcategoria[[2]]
+```
+
+También podemos asignar nombres a los elementos para facilitar su identificación:
+
+```{r}
+resultado_subcategoria <- list(
+  resumen = ventas_subcategoria,
+  grafico = grafico_ventas_subcategoria
+)
+
+resultado_subcategoria$resumen
+
+resultado_subcategoria$grafico
+```
+
+
+## 14.10. Cierre del capítulo
+
+En este capítulo avanzamos desde funciones que realizan cálculos individuales hasta funciones que construyen análisis reutilizables.
+
+Aprendimos a:
+
+- Construir pipelines que reciben nombres de columnas como argumentos.
+- Crear gráficos parametrizados mediante `.data[[...]]`.
+- Inspeccionar los componentes de un objeto de ggplot2.
+- Construir títulos mediante `paste()`.
+- Combinar funciones para producir análisis visuales.
+- Reunir tablas y gráficos dentro de una lista.
+
+La idea central es que una función puede construir un componente de análisis y que varios componentes pueden combinarse para producir un resultado más completo.
+
+Todavía no estamos generando expresiones de código ni construyendo un lenguaje propio. Estamos preparando las herramientas conceptuales y prácticas que necesitaremos para avanzar hacia esa etapa.
+
+**Hemos pasado de escribir análisis particulares a construir funciones capaces de producir diferentes análisis a partir de una misma estructura.**
+
+En el siguiente capítulo continuaremos avanzando desde estas herramientas hacia la construcción de modelos y análisis más generales.

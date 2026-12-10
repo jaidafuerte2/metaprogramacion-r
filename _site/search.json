@@ -3241,5 +3241,305 @@
       "PARTE III — CONSTRUIR ANÁLISIS.",
       "13. Programar con dplyr"
     ]
+  },
+  {
+    "objectID": "analysis/c14.html",
+    "href": "analysis/c14.html",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "",
+    "text": "Hasta ahora hemos aprendido a construir funciones que reciben datos, seleccionan variables y realizan operaciones. También hemos aprendido a utilizar nombres de columnas como datos mediante .data[[variable]].\nAhora vamos a combinar esas capacidades.\nEn un análisis de Business Analytics, rara vez basta con calcular un indicador. Normalmente necesitamos realizar varias operaciones consecutivas:\n\nAgrupar los datos.\nCalcular un resumen.\nOrdenar los resultados.\nRepresentarlos gráficamente.\n\nPor ejemplo, queremos conocer las ventas totales por categoría y construir un gráfico que permita comparar los resultados.\nPodríamos escribir directamente:\n\nanalisis_categoria &lt;- superstore %&gt;%\n  group_by(Category) %&gt;%\n  summarise(\n    ventas = sum(Sales, na.rm = TRUE),\n    .groups = \"drop\"\n  )\n\nggplot(\n  analisis_categoria,\n  aes(x = Category, y = ventas)\n) +\n  geom_col()\n\n\n\n\n\n\n\n\nEl código funciona. Sin embargo, si mañana queremos analizar las ventas por segmento o las ganancias por subcategoría, tendremos que modificar varias partes del programa.\nLa pregunta es:\n¿Podemos construir funciones que reciban los nombres de las variables y reutilicen estas operaciones con diferentes datos?\nVamos a experimentarlo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#nuestro-primer-análisis",
+    "href": "analysis/c14.html#nuestro-primer-análisis",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "1.1. Nuestro primer análisis",
+    "text": "1.1. Nuestro primer análisis\nComencemos con algo sencillo.\nQueremos calcular las ventas totales por categoría.\n\nventas_categoria &lt;- superstore %&gt;%\n  group_by(Category) %&gt;%\n  summarise(\n    ventas = sum(Sales, na.rm = TRUE),\n    .groups = \"drop\"\n  )\n\nventas_categoria\n\n# A tibble: 3 × 2\n  Category         ventas\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Furniture       742000.\n2 Office Supplies 719047.\n3 Technology      836154.\n\n\nAhora cambiemos ligeramente el análisis.\nQueremos calcular la utilidad total por categoría.\n\nutilidad_categoria &lt;- superstore %&gt;%\n  group_by(Category) %&gt;%\n  summarise(\n    utilidad = sum(Profit, na.rm = TRUE),\n    .groups = \"drop\"\n  )\n\nutilidad_categoria\n\n# A tibble: 3 × 2\n  Category        utilidad\n  &lt;chr&gt;              &lt;dbl&gt;\n1 Furniture         18451.\n2 Office Supplies  122491.\n3 Technology       145455.\n\n\nObservemos algo.\nLas dos operaciones son prácticamente iguales.\nSolamente cambia la variable que queremos resumir.\nPodríamos evitar repetir el código mediante una función.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#construir-una-función-reutilizable",
+    "href": "analysis/c14.html#construir-una-función-reutilizable",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "1.2. Construir una función reutilizable",
+    "text": "1.2. Construir una función reutilizable\n\ncrear_resumen &lt;- function(datos, grupo, variable) {\n\n  datos %&gt;%\n    group_by(.data[[grupo]]) %&gt;%\n    summarise(\n      total = sum(.data[[variable]], na.rm = TRUE),\n      .groups = \"drop\"\n    ) %&gt;%\n    arrange(desc(total))\n\n}\n\nProbemos nuestra función.\n\ncrear_resumen(\n  superstore,\n  \"Category\",\n  \"Sales\"\n)\n\n# A tibble: 3 × 2\n  Category          total\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Technology      836154.\n2 Furniture       742000.\n3 Office Supplies 719047.\n\n\nAhora cambiemos la variable.\n\ncrear_resumen(\n  superstore,\n  \"Category\",\n  \"Profit\"\n)\n\n# A tibble: 3 × 2\n  Category          total\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Technology      145455.\n2 Office Supplies 122491.\n3 Furniture        18451.\n\n\nY finalmente cambiemos el grupo.\n\ncrear_resumen(\n  superstore,\n  \"Segment\",\n  \"Sales\"\n)\n\n# A tibble: 3 × 2\n  Segment        total\n  &lt;chr&gt;          &lt;dbl&gt;\n1 Consumer    1161401.\n2 Corporate    706146.\n3 Home Office  429653.\n\n\nUna misma función permite realizar diferentes análisis.\n\n¿Qué acabamos de descubrir?\nNuestra función recibe tres argumentos:\n\ndatos: la base de datos.\ngrupo: el nombre de la variable que utilizaremos para agrupar.\nvariable: el nombre de la variable que queremos resumir.\n\nLa parte importante es:\n.data[[grupo]]\ny:\n.data[[variable]]\nRecordemos que .data es un pronombre proporcionado por el sistema de evaluación de tidyverse.\nPermite acceder explícitamente a las columnas de los datos.\nCuando escribimos:\n.data[[\"Sales\"]]\nestamos seleccionando la columna Sales.\nCuando escribimos:\n.data[[variable]]\nestamos indicando que la columna debe seleccionarse utilizando el valor almacenado en el argumento variable.\nEsto nos permite construir funciones que trabajan con diferentes columnas sin conocer sus nombres de antemano.\nLa función no necesita cambiar. Cambian los datos que recibe.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#un-gráfico-específico",
+    "href": "analysis/c14.html#un-gráfico-específico",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "2.1. Un gráfico específico",
+    "text": "2.1. Un gráfico específico\nComencemos con un gráfico de ventas por categoría.\n\nggplot(\n  ventas_categoria,\n  aes(\n    x = Category,\n    y = ventas\n  )\n) +\n  geom_col()\n\n\n\n\n\n\n\n\nAhora imaginemos que queremos construir otro gráfico utilizando:\n\nSegmento en el eje X.\nVentas en el eje Y.\n\nEl código es prácticamente igual.\nPodemos convertirlo en una función.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#crear-una-función-para-gráficos",
+    "href": "analysis/c14.html#crear-una-función-para-gráficos",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "2.2. Crear una función para gráficos",
+    "text": "2.2. Crear una función para gráficos\n\ncrear_grafico &lt;- function(\n  datos,\n  variable_x,\n  variable_y\n) {\n\n  ggplot(\n    datos,\n    aes(\n      x = .data[[variable_x]],\n      y = .data[[variable_y]]\n    )\n  ) +\n    geom_col()\n\n}\n\nProbemos la función.\nPrimero, ventas por categoría:\n\ncrear_grafico(\n  ventas_categoria,\n  \"Category\",\n  \"ventas\"\n)\n\n\n\n\n\n\n\n\nAhora necesitamos un resumen por segmento:\n\nventas_segmento &lt;- crear_resumen(\n  superstore,\n  \"Segment\",\n  \"Sales\"\n)\n\nConstruimos el gráfico:\n\ncrear_grafico(\n  ventas_segmento,\n  \"Segment\",\n  \"total\"\n)\n\n\n\n\n\n\n\n\nTambién podemos representar las ganancias por categoría:\n\nutilidad_categoria &lt;- crear_resumen(\n  superstore,\n  \"Category\",\n  \"Profit\"\n)\n\ncrear_grafico(\n  utilidad_categoria,\n  \"Category\",\n  \"total\"\n)\n\n\n\n\n\n\n\n\nUna misma función puede construir diferentes gráficos dependiendo de los argumentos que recibe.\n\n¿Qué está ocurriendo dentro de ggplot2?\nAquí encontramos una idea especialmente interesante.\nCuando escribimos:\naes(\n  x = Category,\n  y = ventas\n)\nggplot2 no se limita a calcular inmediatamente los valores de las variables.\naes() captura una especificación de las relaciones entre las variables y las propiedades visuales del gráfico.\nPor ejemplo:\n\nCategory determina la posición horizontal.\nventas determina la posición vertical.\n\nPodemos inspeccionar la especificación:\n\ngrafico &lt;- crear_grafico(\n  ventas_categoria,\n  \"Category\",\n  \"total\"\n)\n\ngrafico$mapping\n\nAesthetic mapping: \n* `x` -&gt; `.data[[\"Category\"]]`\n* `y` -&gt; `.data[[\"total\"]]`\n\n\nEl gráfico contiene una especificación estética que ggplot2 utilizará posteriormente para construir la representación visual.\nNuestra función utiliza .data[[variable_x]] y .data[[variable_y]] para parametrizar esa especificación.\nEsto es importante:\nNo estamos construyendo manualmente una llamada a ggplot2. Estamos construyendo una función que proporciona dinámicamente los componentes de una especificación que ggplot2 sabe interpretar.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#añadir-un-título-dinámico",
+    "href": "analysis/c14.html#añadir-un-título-dinámico",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "2.3. Añadir un título dinámico",
+    "text": "2.3. Añadir un título dinámico\nPodemos mejorar nuestra función.\nQueremos que el título también dependa de los argumentos.\n\ncrear_grafico &lt;- function(\n  datos,\n  variable_x,\n  variable_y\n) {\n\n  ggplot(\n    datos,\n    aes(\n      x = .data[[variable_x]],\n      y = .data[[variable_y]]\n    )\n  ) +\n    geom_col() +\n    labs(\n      title = paste(\n        variable_y,\n        \"por\",\n        variable_x\n      ),\n      x = variable_x,\n      y = variable_y\n    ) +\n    theme_minimal()\n\n}\n\nProbemos nuevamente:\n\ncrear_grafico(\n  ventas_categoria,\n  \"Category\",\n  \"ventas\"\n)\n\n\n\n\n\n\n\n\nY con otro conjunto de datos:\n\ncrear_grafico(\n  ventas_segmento,\n  \"Segment\",\n  \"total\"\n)\n\n\n\n\n\n\n\n\nHemos construido una pequeña herramienta para generar gráficos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#nuestro-primer-pipeline",
+    "href": "analysis/c14.html#nuestro-primer-pipeline",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "3.1. Nuestro primer pipeline",
+    "text": "3.1. Nuestro primer pipeline\n\ncrear_pipeline &lt;- function(\n  datos,\n  grupo,\n  variable\n) {\n\n  datos %&gt;%\n\n    group_by(.data[[grupo]]) %&gt;%\n\n    summarise(\n      total = sum(\n        .data[[variable]],\n        na.rm = TRUE\n      ),\n      .groups = \"drop\"\n    ) %&gt;%\n\n    arrange(desc(total))\n\n}\n\nObservemos que el código resulta familiar.\nUtilizamos las mismas operaciones que ya conocemos.\nLa diferencia es que ahora los nombres de las columnas son argumentos de la función.\nProbemos:\n\npipeline_categoria &lt;- crear_pipeline(\n  superstore,\n  \"Category\",\n  \"Sales\"\n)\n\npipeline_categoria\n\n# A tibble: 3 × 2\n  Category          total\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Technology      836154.\n2 Furniture       742000.\n3 Office Supplies 719047.\n\n\nCambiemos los argumentos:\n\npipeline_segmento &lt;- crear_pipeline(\n  superstore,\n  \"Segment\",\n  \"Profit\"\n)\n\npipeline_segmento\n\n# A tibble: 3 × 2\n  Segment       total\n  &lt;chr&gt;         &lt;dbl&gt;\n1 Consumer    134119.\n2 Corporate    91979.\n3 Home Office  60299.\n\n\nY probemos con las subcategorías:\n\npipeline_subcategoria &lt;- crear_pipeline(\n  superstore,\n  \"Sub-Category\",\n  \"Sales\"\n)\n\npipeline_subcategoria\n\n# A tibble: 17 × 2\n   `Sub-Category`   total\n   &lt;chr&gt;            &lt;dbl&gt;\n 1 Phones         330007.\n 2 Chairs         328449.\n 3 Storage        223844.\n 4 Tables         206966.\n 5 Binders        203413.\n 6 Machines       189239.\n 7 Accessories    167380.\n 8 Copiers        149528.\n 9 Bookcases      114880.\n10 Appliances     107532.\n11 Furnishings     91705.\n12 Paper           78479.\n13 Supplies        46674.\n14 Art             27119.\n15 Envelopes       16476.\n16 Labels          12486.\n17 Fasteners        3024.\n\n\nUna misma función construye diferentes pipelines dependiendo de los argumentos recibidos.\n\n¿Por qué es importante?\nHasta ahora escribíamos directamente:\nsuperstore %&gt;%\n  group_by(Category) %&gt;%\n  summarise(\n    ventas = sum(Sales, na.rm = TRUE)\n  )\nAhora podemos expresar el mismo proceso mediante:\ncrear_pipeline(\n  superstore,\n  \"Category\",\n  \"Sales\"\n)\nLa segunda forma es más flexible cuando queremos automatizar análisis.\nNo significa que siempre debamos utilizar funciones.\nSi solamente necesitamos realizar un análisis una vez, escribir directamente el pipeline puede ser suficiente.\nLa función resulta especialmente útil cuando queremos repetir el procedimiento con diferentes variables o diferentes conjuntos de datos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#análisis-de-ventas-por-categoría",
+    "href": "analysis/c14.html#análisis-de-ventas-por-categoría",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "7.1. Análisis de ventas por categoría",
+    "text": "7.1. Análisis de ventas por categoría\n\nventas_categoria &lt;- analisis_visual(\n  superstore,\n  \"Category\",\n  \"Sales\"\n)\n\nventas_categoria$resumen\n\n# A tibble: 3 × 2\n  Category          total\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Technology      836154.\n2 Furniture       742000.\n3 Office Supplies 719047.\n\nventas_categoria$grafico",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#análisis-de-ganancias-por-segmento",
+    "href": "analysis/c14.html#análisis-de-ganancias-por-segmento",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "7.2. Análisis de ganancias por segmento",
+    "text": "7.2. Análisis de ganancias por segmento\n\nganancias_segmento &lt;- analisis_visual(\n  superstore,\n  \"Segment\",\n  \"Profit\"\n)\n\nganancias_segmento$resumen\n\n# A tibble: 3 × 2\n  Segment       total\n  &lt;chr&gt;         &lt;dbl&gt;\n1 Consumer    134119.\n2 Corporate    91979.\n3 Home Office  60299.\n\nganancias_segmento$grafico",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#análisis-de-ventas-por-subcategoría",
+    "href": "analysis/c14.html#análisis-de-ventas-por-subcategoría",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "7.3. Análisis de ventas por subcategoría",
+    "text": "7.3. Análisis de ventas por subcategoría\n\nventas_subcategoria &lt;- analisis_visual(\n  superstore,\n  \"Sub-Category\",\n  \"Sales\"\n)\n\nventas_subcategoria$resumen\n\n# A tibble: 17 × 2\n   `Sub-Category`   total\n   &lt;chr&gt;            &lt;dbl&gt;\n 1 Phones         330007.\n 2 Chairs         328449.\n 3 Storage        223844.\n 4 Tables         206966.\n 5 Binders        203413.\n 6 Machines       189239.\n 7 Accessories    167380.\n 8 Copiers        149528.\n 9 Bookcases      114880.\n10 Appliances     107532.\n11 Furnishings     91705.\n12 Paper           78479.\n13 Supplies        46674.\n14 Art             27119.\n15 Envelopes       16476.\n16 Labels          12486.\n17 Fasteners        3024.\n\nventas_subcategoria$grafico\n\n\n\n\n\n\n\n\nLa misma estructura de programación permite responder preguntas diferentes.\nLo interesante no es que hayamos reducido algunas líneas de código.\nLo verdaderamente importante es que hemos construido una herramienta que puede generar análisis a partir de parámetros.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#ejercicio-1.-cambiar-la-variable-de-agrupación",
+    "href": "analysis/c14.html#ejercicio-1.-cambiar-la-variable-de-agrupación",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "Ejercicio 1. Cambiar la variable de agrupación",
+    "text": "Ejercicio 1. Cambiar la variable de agrupación\nUtiliza crear_pipeline() para calcular:\n\nVentas por categoría.\nVentas por segmento.\nGanancias por subcategoría.\n\nObserva cómo cambia el resultado al modificar el argumento grupo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#ejercicio-2.-construir-un-gráfico-diferente",
+    "href": "analysis/c14.html#ejercicio-2.-construir-un-gráfico-diferente",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "Ejercicio 2. Construir un gráfico diferente",
+    "text": "Ejercicio 2. Construir un gráfico diferente\nUtiliza crear_grafico() para representar:\n\nVentas por categoría.\nGanancias por segmento.\n\nDespués modifica el título del gráfico para que sea más descriptivo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#ejercicio-3.-modificar-la-función-de-gráficos",
+    "href": "analysis/c14.html#ejercicio-3.-modificar-la-función-de-gráficos",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "Ejercicio 3. Modificar la función de gráficos",
+    "text": "Ejercicio 3. Modificar la función de gráficos\nModifica crear_grafico() para incorporar:\ngeom_col(fill = \"steelblue\")\nDespués construye un gráfico utilizando otra variable del eje X.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#ejercicio-4.-construir-un-nuevo-pipeline",
+    "href": "analysis/c14.html#ejercicio-4.-construir-un-nuevo-pipeline",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "Ejercicio 4. Construir un nuevo pipeline",
+    "text": "Ejercicio 4. Construir un nuevo pipeline\nCrea una función llamada:\ncrear_pipeline_promedio()\nDebe recibir:\n\ndatos\ngrupo\nvariable\n\nY calcular el promedio de la variable seleccionada para cada grupo.\nUtiliza la función para calcular:\n\nVentas promedio por categoría.\nGanancias promedio por segmento.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#ejercicio-5.-construir-un-análisis-visual",
+    "href": "analysis/c14.html#ejercicio-5.-construir-un-análisis-visual",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "Ejercicio 5. Construir un análisis visual",
+    "text": "Ejercicio 5. Construir un análisis visual\nUtiliza las funciones anteriores para construir un análisis de ventas por subcategoría.\nEl resultado debe contener:\n\nUna tabla con las ventas totales.\nUn gráfico que represente los resultados.\n\nNo necesitas crear una función nueva.\nUtiliza las herramientas que ya construimos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#del-cálculo-a-la-construcción-de-análisis",
+    "href": "analysis/c14.html#del-cálculo-a-la-construcción-de-análisis",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "",
+    "text": "Hasta ahora hemos aprendido a construir funciones que reciben datos, seleccionan variables y realizan operaciones. También hemos aprendido a utilizar nombres de columnas como datos mediante .data[[variable]].\nAhora vamos a combinar esas capacidades.\nEn un análisis de Business Analytics, rara vez basta con calcular un indicador. Normalmente necesitamos realizar varias operaciones consecutivas:\n\nAgrupar los datos.\nCalcular un resumen.\nOrdenar los resultados.\nRepresentarlos gráficamente.\n\nPor ejemplo, queremos conocer las ventas totales por categoría y construir un gráfico que permita comparar los resultados.\nPodríamos escribir directamente:\n\nanalisis_categoria &lt;- superstore %&gt;%\n  group_by(Category) %&gt;%\n  summarise(\n    ventas = sum(Sales, na.rm = TRUE),\n    .groups = \"drop\"\n  )\n\nggplot(\n  analisis_categoria,\n  aes(x = Category, y = ventas)\n) +\n  geom_col()\n\n\n\n\n\n\n\n\nEl código funciona. Sin embargo, si mañana queremos analizar las ventas por segmento o las ganancias por subcategoría, tendremos que modificar varias partes del programa.\nLa pregunta es:\n¿Podemos construir funciones que reciban los nombres de las variables y reutilicen estas operaciones con diferentes datos?\nVamos a experimentarlo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#construir-una-función-para-resumir-datos",
+    "href": "analysis/c14.html#construir-una-función-para-resumir-datos",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "14.2. Construir una función para resumir datos",
+    "text": "14.2. Construir una función para resumir datos\nComencemos con una función que agrupe los datos y calcule la suma de una variable numérica.\n\ncrear_pipeline &lt;- function(datos, grupo, variable) {\n\n  datos %&gt;%\n    group_by(.data[[grupo]]) %&gt;%\n    summarise(\n      total = sum(.data[[variable]], na.rm = TRUE),\n      .groups = \"drop\"\n    ) %&gt;%\n    arrange(desc(total))\n\n}\n\nProbemos la función con las ventas por categoría:\n\nventas_categoria &lt;- crear_pipeline(\n  superstore,\n  \"Category\",\n  \"Sales\"\n)\n\nventas_categoria\n\n# A tibble: 3 × 2\n  Category          total\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Technology      836154.\n2 Furniture       742000.\n3 Office Supplies 719047.\n\n\nEl resultado obtenido fue:\n\n\n\nCategory\ntotal\n\n\n\n\nTechnology\n836154.0\n\n\nFurniture\n741999.8\n\n\nOffice Supplies\n719047.0\n\n\n\nAhora cambiemos los argumentos:\n\nutilidad_categoria &lt;- crear_pipeline(\n  superstore,\n  \"Category\",\n  \"Profit\"\n)\n\nutilidad_categoria\n\n# A tibble: 3 × 2\n  Category          total\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Technology      145455.\n2 Office Supplies 122491.\n3 Furniture        18451.\n\n\nResultado:\n\n\n\nCategory\ntotal\n\n\n\n\nTechnology\n145454.95\n\n\nOffice Supplies\n122490.80\n\n\nFurniture\n18451.27\n\n\n\nTambién podemos modificar la variable de agrupación:\n\nventas_segmento &lt;- crear_pipeline(\n  superstore,\n  \"Segment\",\n  \"Sales\"\n)\n\nventas_segmento\n\n# A tibble: 3 × 2\n  Segment        total\n  &lt;chr&gt;          &lt;dbl&gt;\n1 Consumer    1161401.\n2 Corporate    706146.\n3 Home Office  429653.\n\n\nResultado:\n\n\n\nSegment\ntotal\n\n\n\n\nConsumer\n1161401.3\n\n\nCorporate\n706146.4\n\n\nHome Office\n429653.1\n\n\n\nLa función no necesita conocer de antemano si trabajará con Category, Segment o cualquier otra columna. Recibe los nombres como argumentos y los utiliza para seleccionar las variables correspondientes.\n\n¿Qué está ocurriendo?\nRecordemos esta expresión:\n.data[[grupo]]\nEl argumento grupo contiene un nombre de columna como texto. .data[[grupo]] permite utilizar ese nombre para seleccionar la columna correspondiente dentro del contexto de los datos.\nLo mismo sucede con:\n.data[[variable]]\nAsí podemos construir una función reutilizable sin escribir una versión diferente para cada columna.\nLa función ejecuta siempre la misma secuencia de operaciones, pero los argumentos determinan qué variables participan en ella.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#construir-gráficos-mediante-argumentos",
+    "href": "analysis/c14.html#construir-gráficos-mediante-argumentos",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "14.3. Construir gráficos mediante argumentos",
+    "text": "14.3. Construir gráficos mediante argumentos\nAhora necesitamos una función que construya un gráfico a partir de los datos resumidos.\nPrimero recordemos una construcción directa:\n\nggplot(\n  ventas_categoria,\n  aes(x = Category, y = total)\n) +\n  geom_col()\n\n\n\n\n\n\n\n\nPodemos generalizarla mediante dos argumentos:\n\nvariable_x: nombre de la variable que aparecerá en el eje horizontal.\nvariable_y: nombre de la variable que aparecerá en el eje vertical.\n\nConstruyamos la función:\n\ncrear_grafico &lt;- function(datos, variable_x, variable_y) {\n\n  ggplot(\n    datos,\n    aes(\n      x = .data[[variable_x]],\n      y = .data[[variable_y]]\n    )\n  ) +\n    geom_col() +\n    labs(\n      title = paste(\n        variable_y,\n        \"por\",\n        variable_x\n      ),\n      x = variable_x,\n      y = variable_y\n    ) +\n    coord_flip() + # girar el gráfico a horizontal\n    theme_minimal()\n\n}\n\nProbemos la función:\n\ncrear_grafico(\n  ventas_categoria,\n  \"Category\",\n  \"total\"\n)\n\n\n\n\n\n\n\n\nAhora podemos construir un gráfico para las ventas por segmento:\n\ncrear_grafico(\n  ventas_segmento,\n  \"Segment\",\n  \"total\"\n)\n\n\n\n\n\n\n\n\nY otro para las ganancias por categoría:\n\ncrear_grafico(\n  utilidad_categoria,\n  \"Category\",\n  \"total\"\n)\n\n\n\n\n\n\n\n\nLa misma función permite construir gráficos diferentes. No necesitamos escribir nuevamente toda la estructura de ggplot().\n\n¿Qué hace paste()?\nDentro de nuestra función aparece:\npaste(\n  variable_y,\n  \"por\",\n  variable_x\n)\npaste() es una función de R que une varios elementos para construir una cadena de caracteres. Por defecto, los separa mediante un espacio.\nPor ejemplo:\n\npaste(\n  \"Ventas\",\n  \"por\",\n  \"categoría\"\n)\n\n[1] \"Ventas por categoría\"\n\n\nResultado:\n\"Ventas por categoría\"\nTambién podemos cambiar el separador:\n\npaste(\n  \"Ventas\",\n  \"por\",\n  \"categoría\",\n  sep = \"_\"\n)\n\n[1] \"Ventas_por_categoría\"\n\n\nResultado:\n\"Ventas_por_categoría\"\nY si no queremos ningún separador, podemos utilizar paste0():\n\npaste0(\"Ventas\", \"por\", \"categoría\")\n\n[1] \"Ventasporcategoría\"\n\n\nResultado:\n\"Ventasporcategoría\"\nEn nuestra función, paste() construye automáticamente un título a partir de los argumentos recibidos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#inspeccionar-el-gráfico-que-construimos",
+    "href": "analysis/c14.html#inspeccionar-el-gráfico-que-construimos",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "14.4. Inspeccionar el gráfico que construimos",
+    "text": "14.4. Inspeccionar el gráfico que construimos\nHasta ahora hemos observado los gráficos como representaciones visuales. Pero hay otra posibilidad: inspeccionar el objeto que los contiene.\nEn ggplot2, un gráfico no es solamente una imagen. Es un objeto que conserva información sobre los datos, las estéticas, las capas, las escalas y otros componentes necesarios para construir la representación.\nVeamos:\n\ngrafico &lt;- crear_grafico(\n  ventas_categoria,\n  \"Category\",\n  \"total\"\n)\n\nclass(grafico)\n\n[1] \"ggplot2::ggplot\" \"ggplot\"          \"ggplot2::gg\"     \"S7_object\"      \n[5] \"gg\"             \n\n\nEl resultado identifica al objeto como un gráfico de ggplot2.\nPodemos inspeccionar uno de sus componentes:\n\ngrafico$mapping\n\nAesthetic mapping: \n* `x` -&gt; `.data[[\"Category\"]]`\n* `y` -&gt; `.data[[\"total\"]]`\n\n\nResultado:\nAesthetic mapping:\n* `x` -&gt; `.data[[\"Category\"]]`\n* `y` -&gt; `.data[[\"total\"]]`\n¿Qué significa?\n\nx indica qué expresión se utilizará para construir el eje horizontal.\ny indica qué expresión se utilizará para construir el eje vertical.\n\nEn nuestro caso, el eje horizontal utilizará la columna Category y el eje vertical utilizará la columna total.\nObserva que el objeto conserva la especificación de las estéticas. No estamos viendo una tabla de coordenadas, sino las expresiones que indican cómo se relacionarán los datos con el gráfico.\nPodemos inspeccionar cada componente:\n\ngrafico$mapping$x\n\n&lt;quosure&gt;\nexpr: ^.data[[\"Category\"]]\nenv:  0x5d858ccb4d30\n\ngrafico$mapping$y\n\n&lt;quosure&gt;\nexpr: ^.data[[\"total\"]]\nenv:  0x5d858ccb4d30\n\n\nEstos componentes son quosures: expresiones acompañadas de un entorno.\nPara observar solamente las expresiones:\n\nrlang::quo_get_expr(grafico$mapping$x)\n\n.data[[\"Category\"]]\n\nrlang::quo_get_expr(grafico$mapping$y)\n\n.data[[\"total\"]]\n\n\nObtendremos expresiones equivalentes a:\n.data[[\"Category\"]]\n\n.data[[\"total\"]]\nEste experimento nos permite reconocer una idea importante: las funciones que construyen análisis también producen objetos que podemos inspeccionar.\nNo estamos modificando expresiones directamente en este capítulo. Estamos observando cómo una función construye un objeto que conserva información sobre las operaciones que deberá realizar.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#combinar-las-funciones-un-análisis-visual",
+    "href": "analysis/c14.html#combinar-las-funciones-un-análisis-visual",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "14.5. Combinar las funciones: un análisis visual",
+    "text": "14.5. Combinar las funciones: un análisis visual\nYa tenemos dos herramientas:\n\ncrear_pipeline() resume y ordena los datos.\ncrear_grafico() construye un gráfico a partir de los datos resumidos.\n\nPodemos utilizarlas consecutivamente.\nPrimero resumimos las ventas por categoría:\n\nresumen &lt;- crear_pipeline(\n  superstore,\n  \"Category\",\n  \"Sales\"\n)\n\nDespués construimos el gráfico:\n\ngrafico &lt;- crear_grafico(\n  resumen,\n  \"Category\",\n  \"total\"\n)\n\nFinalmente, podemos reunir ambos resultados en una lista:\n\nresultado &lt;- list(\n  resumen = resumen,\n  grafico = grafico\n)\n\nresultado\n\n$resumen\n# A tibble: 3 × 2\n  Category          total\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Technology      836154.\n2 Furniture       742000.\n3 Office Supplies 719047.\n\n$grafico\n\n\n\n\n\n\n\n\n\n¿Por qué utilizamos list()?\nUna función de R devuelve un único objeto. Si dentro de una función creamos varios objetos, estos no se devuelven automáticamente como resultados independientes.\nUna lista permite reunir objetos diferentes dentro de una sola estructura.\nEn nuestro ejemplo, la lista contiene:\n\nUna tabla con los resultados resumidos.\nUn objeto gráfico de ggplot2.\n\nPodemos acceder a cada elemento mediante su nombre:\n\nresultado$resumen\n\n# A tibble: 3 × 2\n  Category          total\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Technology      836154.\n2 Furniture       742000.\n3 Office Supplies 719047.\n\nresultado$grafico\n\n\n\n\n\n\n\n\nTambién podemos consultar sus nombres:\n\nnames(resultado)\n\n[1] \"resumen\" \"grafico\"\n\n\nY comprobar sus clases:\n\nclass(resultado$resumen)\n\n[1] \"tbl_df\"     \"tbl\"        \"data.frame\"\n\nclass(resultado$grafico)\n\n[1] \"ggplot2::ggplot\" \"ggplot\"          \"ggplot2::gg\"     \"S7_object\"      \n[5] \"gg\"             \n\n\nEsta composición es importante. Una tabla y un gráfico son objetos de clases diferentes, pero pueden convivir dentro de una misma lista.\nNo necesitamos construir una función nueva para reunirlos. Podemos combinar directamente las funciones que ya tenemos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#una-aplicación-con-subcategorías",
+    "href": "analysis/c14.html#una-aplicación-con-subcategorías",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "14.6. Una aplicación con subcategorías",
+    "text": "14.6. Una aplicación con subcategorías\nProbemos ahora nuestras funciones con un nivel de agrupación más detallado.\nQueremos conocer las ventas totales por subcategoría.\n\nventas_subcategoria &lt;- crear_pipeline(\n  superstore,\n  \"Sub-Category\",\n  \"Sales\"\n)\n\nventas_subcategoria\n\n# A tibble: 17 × 2\n   `Sub-Category`   total\n   &lt;chr&gt;            &lt;dbl&gt;\n 1 Phones         330007.\n 2 Chairs         328449.\n 3 Storage        223844.\n 4 Tables         206966.\n 5 Binders        203413.\n 6 Machines       189239.\n 7 Accessories    167380.\n 8 Copiers        149528.\n 9 Bookcases      114880.\n10 Appliances     107532.\n11 Furnishings     91705.\n12 Paper           78479.\n13 Supplies        46674.\n14 Art             27119.\n15 Envelopes       16476.\n16 Labels          12486.\n17 Fasteners        3024.\n\n\nEl resultado obtenido contiene 17 subcategorías:\n\n\n\nSub-Category\ntotal\n\n\n\n\nPhones\n330007.05\n\n\nChairs\n328449.10\n\n\nStorage\n223843.61\n\n\nTables\n206965.53\n\n\nBinders\n203412.73\n\n\nMachines\n189238.63\n\n\nAccessories\n167380.32\n\n\nCopiers\n149528.03\n\n\nBookcases\n114880.00\n\n\nAppliances\n107532.16\n\n\nFurnishings\n91705.16\n\n\nPaper\n78479.21\n\n\nSupplies\n46673.54\n\n\nArt\n27118.79\n\n\nEnvelopes\n16476.40\n\n\nLabels\n12486.31\n\n\nFasteners\n3024.28\n\n\n\nAhora construimos el gráfico:\n\ngrafico_ventas_subcategoria &lt;- crear_grafico(\n  ventas_subcategoria,\n  \"Sub-Category\",\n  \"total\"\n)\n\ngrafico_ventas_subcategoria\n\n\n\n\n\n\n\n\nObservamos que las funciones siguen funcionando aunque ahora tenemos 17 grupos en lugar de tres.\nPodemos reunir ambos objetos:\n\nresultado_subcategoria &lt;- list(\n  resumen = ventas_subcategoria,\n  grafico = grafico_ventas_subcategoria\n)\n\nresultado_subcategoria$resumen\n\n# A tibble: 17 × 2\n   `Sub-Category`   total\n   &lt;chr&gt;            &lt;dbl&gt;\n 1 Phones         330007.\n 2 Chairs         328449.\n 3 Storage        223844.\n 4 Tables         206966.\n 5 Binders        203413.\n 6 Machines       189239.\n 7 Accessories    167380.\n 8 Copiers        149528.\n 9 Bookcases      114880.\n10 Appliances     107532.\n11 Furnishings     91705.\n12 Paper           78479.\n13 Supplies        46674.\n14 Art             27119.\n15 Envelopes       16476.\n16 Labels          12486.\n17 Fasteners        3024.\n\nresultado_subcategoria$grafico\n\n\n\n\n\n\n\n\nHemos construido un análisis visual sin crear una función adicional.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#la-conexión-con-racket",
+    "href": "analysis/c14.html#la-conexión-con-racket",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "14.7. La conexión con Racket",
+    "text": "14.7. La conexión con Racket\nEn Racket, podemos construir programas que reciben datos, ejecutan operaciones y devuelven resultados. También podemos organizar varias operaciones mediante funciones y estructuras de datos.\nPor ejemplo, una lista permite reunir diferentes resultados:\n(list resumen grafico)\nLa idea de combinar resultados no es exclusiva de R.\nSin embargo, debemos distinguir las estructuras de ambos lenguajes.\nEn Racket, una lista ordinaria es una secuencia de elementos. En R, una lista puede asignar nombres a sus componentes:\nresultado &lt;- list(\n  resumen = ventas_subcategoria,\n  grafico = grafico_ventas_subcategoria\n)\nEsto permite acceder directamente mediante:\nresultado$resumen\nresultado$grafico\nEn Racket podemos utilizar otras estructuras, como listas de asociaciones o tablas hash, para relacionar claves con valores.\nLa conexión más importante de este capítulo no está en la sintaxis de las listas, sino en la composición:\nUna operación puede utilizar el resultado de otra operación para construir un análisis más completo.\nTambién hay una distinción importante respecto a la metaprogramación.\nEn este capítulo todavía no estamos generando código R ni utilizando eval(). Estamos construyendo funciones parametrizadas que ejecutan una secuencia de operaciones sobre datos. Los nombres de las columnas se reciben como argumentos y se utilizan mediante .data[[...]].\nEs un paso importante hacia la construcción de herramientas más generales, pero no debemos confundir parametrizar una operación con generar expresiones de código.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#qué-aporta-esto-a-business-analytics",
+    "href": "analysis/c14.html#qué-aporta-esto-a-business-analytics",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "14.8. ¿Qué aporta esto a Business Analytics?",
+    "text": "14.8. ¿Qué aporta esto a Business Analytics?\nEn un proyecto de Business Analytics, un análisis suele contener varios componentes:\n\nDatos originales.\nTablas resumidas.\nIndicadores.\nGráficos.\nModelos.\nPredicciones.\n\nSi cada análisis requiere escribir nuevamente todas las operaciones, el código se vuelve repetitivo y difícil de mantener.\nLas funciones que construimos permiten separar responsabilidades:\n\n\n\nFunción\nResponsabilidad\n\n\n\n\ncrear_pipeline()\nAgrupar, resumir y ordenar datos\n\n\ncrear_grafico()\nConstruir un gráfico a partir de los datos\n\n\nlist()\nReunir los resultados en un solo objeto\n\n\n\nEsta organización facilita reutilizar las operaciones y construir análisis diferentes con las mismas herramientas.\nPor ejemplo, podemos analizar ventas por categoría, ventas por segmento, ganancias por subcategoría o cualquier otra combinación compatible de variables.\nLa ventaja no consiste simplemente en escribir menos código. Consiste en disponer de componentes que pueden combinarse para resolver diferentes preguntas de negocio.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#ejercicios-resueltos",
+    "href": "analysis/c14.html#ejercicios-resueltos",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "14.9. Ejercicios resueltos",
+    "text": "14.9. Ejercicios resueltos\n\nEjercicio 1. Cambiar la variable de agrupación\nUtiliza crear_pipeline() para calcular:\n\nVentas por categoría.\nVentas por segmento.\nGanancias por subcategoría.\n\nObserva cómo cambia el resultado al modificar el argumento grupo.\nSolución\n\ncrear_pipeline(\n  superstore,\n  \"Category\",\n  \"Sales\"\n)\n\n# A tibble: 3 × 2\n  Category          total\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Technology      836154.\n2 Furniture       742000.\n3 Office Supplies 719047.\n\ncrear_pipeline(\n  superstore,\n  \"Segment\",\n  \"Sales\"\n)\n\n# A tibble: 3 × 2\n  Segment        total\n  &lt;chr&gt;          &lt;dbl&gt;\n1 Consumer    1161401.\n2 Corporate    706146.\n3 Home Office  429653.\n\ncrear_pipeline(\n  superstore,\n  \"Sub-Category\",\n  \"Profit\"\n)\n\n# A tibble: 17 × 2\n   `Sub-Category`   total\n   &lt;chr&gt;            &lt;dbl&gt;\n 1 Copiers         55618.\n 2 Phones          44516.\n 3 Accessories     41937.\n 4 Paper           34054.\n 5 Binders         30222.\n 6 Chairs          26590.\n 7 Storage         21279.\n 8 Appliances      18138.\n 9 Furnishings     13059.\n10 Envelopes        6964.\n11 Art              6528.\n12 Labels           5546.\n13 Machines         3385.\n14 Fasteners         950.\n15 Supplies        -1189.\n16 Bookcases       -3473.\n17 Tables         -17725.\n\n\nLos resultados muestran que la función puede trabajar con diferentes niveles de agrupación y variables numéricas.\nEn el último caso, las ganancias por subcategoría incluyen valores negativos:\n\n\n\nSub-Category\ntotal\n\n\n\n\nCopiers\n55617.8249\n\n\nPhones\n44515.7306\n\n\nAccessories\n41936.6357\n\n\nPaper\n34053.5693\n\n\nBinders\n30221.7633\n\n\nChairs\n26590.1663\n\n\nStorage\n21278.8264\n\n\nAppliances\n18138.0054\n\n\nFurnishings\n13059.1436\n\n\nEnvelopes\n6964.1767\n\n\nArt\n6527.7870\n\n\nLabels\n5546.2540\n\n\nMachines\n3384.7569\n\n\nFasteners\n949.5182\n\n\nSupplies\n-1189.0995\n\n\nBookcases\n-3472.5560\n\n\nTables\n-17725.4811\n\n\n\nEsto permite observar que algunas subcategorías presentan pérdidas acumuladas.\n\n\nEjercicio 2. Construir un gráfico diferente\nUtiliza crear_grafico() para representar:\n\nVentas por categoría.\nGanancias por segmento.\n\nDespués modifica el título del gráfico para que sea más descriptivo.\nSolución\nPrimero calculamos las ganancias por segmento:\n\nganancias_segmento &lt;- superstore %&gt;%\n  group_by(Segment) %&gt;%\n  summarise(\n    ganancias = sum(Profit, na.rm = TRUE),\n    .groups = \"drop\"\n  )\n\nConstruimos los gráficos:\n\ngrafico_ventas &lt;- crear_grafico(\n  ventas_categoria,\n  \"Category\",\n  \"total\"\n) +\n  labs(\n    title = \"Ventas totales por categoría\"\n  )\n\ngrafico_ganancias &lt;- crear_grafico(\n  ganancias_segmento,\n  \"Segment\",\n  \"ganancias\"\n) +\n  labs(\n    title = \"Ganancias totales por segmento\"\n  )\n\ngrafico_ventas\n\n\n\n\n\n\n\ngrafico_ganancias\n\n\n\n\n\n\n\n\nLa función construye los gráficos y labs() permite reemplazar el título generado automáticamente por uno más descriptivo.\n\n\nEjercicio 3. Modificar la función de gráficos\nModifica crear_grafico() para incorporar:\ngeom_col(fill = \"steelblue\")\nDespués construye un gráfico utilizando otra variable del eje X.\nSolución\nModificamos la función:\n\ncrear_grafico &lt;- function(datos, variable_x, variable_y) {\n\n  ggplot(\n    datos,\n    aes(\n      x = .data[[variable_x]],\n      y = .data[[variable_y]]\n    )\n  ) +\n    geom_col(fill = \"steelblue\") +\n    labs(\n      title = paste(\n        \"Gráfico de columnas de\",\n        variable_y,\n        \"por\",\n        variable_x\n      ),\n      x = variable_x,\n      y = variable_y\n    ) +\n    coord_flip() +\n    theme_minimal()\n\n}\n\nPara cambiar la variable del eje X, agrupamos ahora el descuento por segmento:\n\ndescuento_segmento &lt;- superstore %&gt;%\n  group_by(Segment) %&gt;%\n  summarise(\n    descuento = sum(Discount, na.rm = TRUE),\n    .groups = \"drop\"\n  )\n\ncrear_grafico(\n  descuento_segmento,\n  \"Segment\",\n  \"descuento\"\n)\n\n\n\n\n\n\n\n\nEn este caso modificamos dos aspectos:\n\nEl color de las columnas.\nLa variable utilizada para el eje X.\n\nLa función sigue siendo la misma; únicamente cambian sus argumentos y la capa gráfica.\n\n\nEjercicio 4. Construir un nuevo pipeline\nCrea una función llamada crear_pipeline_promedio().\nDebe recibir:\n\ndatos\ngrupo\nvariable\n\nY calcular el promedio de la variable seleccionada para cada grupo.\nUtiliza la función para calcular:\n\nVentas promedio por categoría.\nGanancias promedio por segmento.\n\nSolución\n\ncrear_pipeline_promedio &lt;- function(datos, grupo, variable) {\n\n  datos %&gt;%\n    group_by(.data[[grupo]]) %&gt;%\n    summarise(\n      promedio = mean(\n        .data[[variable]],\n        na.rm = TRUE\n      ),\n      .groups = \"drop\"\n    ) %&gt;%\n    arrange(desc(promedio))\n\n}\n\nVentas promedio por categoría:\n\ncrear_pipeline_promedio(\n  superstore,\n  \"Category\",\n  \"Sales\"\n)\n\n# A tibble: 3 × 2\n  Category        promedio\n  &lt;chr&gt;              &lt;dbl&gt;\n1 Technology          453.\n2 Furniture           350.\n3 Office Supplies     119.\n\n\nResultado:\n\n\n\nCategory\npromedio\n\n\n\n\nTechnology\n452.7093\n\n\nFurniture\n349.8349\n\n\nOffice Supplies\n119.3241\n\n\n\nGanancias promedio por segmento:\n\ncrear_pipeline_promedio(\n  superstore,\n  \"Segment\",\n  \"Profit\"\n)\n\n# A tibble: 3 × 2\n  Segment     promedio\n  &lt;chr&gt;          &lt;dbl&gt;\n1 Home Office     33.8\n2 Corporate       30.5\n3 Consumer        25.8\n\n\nResultado:\n\n\n\nSegment\npromedio\n\n\n\n\nHome Office\n33.81866\n\n\nCorporate\n30.45667\n\n\nConsumer\n25.83687\n\n\n\nLa nueva función conserva la estructura general del pipeline anterior, pero cambia la operación de suma por la de promedio.\n\n\nEjercicio 5. Construir un análisis visual\nUtiliza las funciones anteriores para construir un análisis de ventas por subcategoría.\nEl resultado debe contener:\n\nUna tabla con las ventas totales.\nUn gráfico que represente los resultados.\n\nNo necesitas crear una función nueva. Utiliza las herramientas que ya construimos.\nSolución\nPrimero construimos la tabla:\n\nventas_subcategoria &lt;- crear_pipeline(\n  superstore,\n  \"Sub-Category\",\n  \"Sales\"\n)\n\nDespués construimos el gráfico:\n\ngrafico_ventas_subcategoria &lt;- crear_grafico(\n  ventas_subcategoria,\n  \"Sub-Category\",\n  \"total\"\n)\n\nFinalmente, reunimos ambos resultados en una lista:\n\nresultado_subcategoria &lt;- list(\n  ventas_subcategoria,\n  grafico_ventas_subcategoria\n)\n\nresultado_subcategoria\n\n[[1]]\n# A tibble: 17 × 2\n   `Sub-Category`   total\n   &lt;chr&gt;            &lt;dbl&gt;\n 1 Phones         330007.\n 2 Chairs         328449.\n 3 Storage        223844.\n 4 Tables         206966.\n 5 Binders        203413.\n 6 Machines       189239.\n 7 Accessories    167380.\n 8 Copiers        149528.\n 9 Bookcases      114880.\n10 Appliances     107532.\n11 Furnishings     91705.\n12 Paper           78479.\n13 Supplies        46674.\n14 Art             27119.\n15 Envelopes       16476.\n16 Labels          12486.\n17 Fasteners        3024.\n\n[[2]]\n\n\n\n\n\n\n\n\n\nLa lista contiene dos elementos:\n\nEl primer elemento es la tabla con las ventas totales por subcategoría.\nEl segundo elemento es el gráfico correspondiente.\n\nPodemos acceder a ellos mediante sus posiciones:\n\nresultado_subcategoria[[1]]\n\n# A tibble: 17 × 2\n   `Sub-Category`   total\n   &lt;chr&gt;            &lt;dbl&gt;\n 1 Phones         330007.\n 2 Chairs         328449.\n 3 Storage        223844.\n 4 Tables         206966.\n 5 Binders        203413.\n 6 Machines       189239.\n 7 Accessories    167380.\n 8 Copiers        149528.\n 9 Bookcases      114880.\n10 Appliances     107532.\n11 Furnishings     91705.\n12 Paper           78479.\n13 Supplies        46674.\n14 Art             27119.\n15 Envelopes       16476.\n16 Labels          12486.\n17 Fasteners        3024.\n\nresultado_subcategoria[[2]]\n\n\n\n\n\n\n\n\nTambién podemos asignar nombres a los elementos para facilitar su identificación:\n\nresultado_subcategoria &lt;- list(\n  resumen = ventas_subcategoria,\n  grafico = grafico_ventas_subcategoria\n)\n\nresultado_subcategoria$resumen\n\n# A tibble: 17 × 2\n   `Sub-Category`   total\n   &lt;chr&gt;            &lt;dbl&gt;\n 1 Phones         330007.\n 2 Chairs         328449.\n 3 Storage        223844.\n 4 Tables         206966.\n 5 Binders        203413.\n 6 Machines       189239.\n 7 Accessories    167380.\n 8 Copiers        149528.\n 9 Bookcases      114880.\n10 Appliances     107532.\n11 Furnishings     91705.\n12 Paper           78479.\n13 Supplies        46674.\n14 Art             27119.\n15 Envelopes       16476.\n16 Labels          12486.\n17 Fasteners        3024.\n\nresultado_subcategoria$grafico",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
+  },
+  {
+    "objectID": "analysis/c14.html#cierre-del-capítulo",
+    "href": "analysis/c14.html#cierre-del-capítulo",
+    "title": "14. Construir gráficos y pipelines",
+    "section": "14.10. Cierre del capítulo",
+    "text": "14.10. Cierre del capítulo\nEn este capítulo avanzamos desde funciones que realizan cálculos individuales hasta funciones que construyen análisis reutilizables.\nAprendimos a:\n\nConstruir pipelines que reciben nombres de columnas como argumentos.\nCrear gráficos parametrizados mediante .data[[...]].\nInspeccionar los componentes de un objeto de ggplot2.\nConstruir títulos mediante paste().\nCombinar funciones para producir análisis visuales.\nReunir tablas y gráficos dentro de una lista.\n\nLa idea central es que una función puede construir un componente de análisis y que varios componentes pueden combinarse para producir un resultado más completo.\nTodavía no estamos generando expresiones de código ni construyendo un lenguaje propio. Estamos preparando las herramientas conceptuales y prácticas que necesitaremos para avanzar hacia esa etapa.\nHemos pasado de escribir análisis particulares a construir funciones capaces de producir diferentes análisis a partir de una misma estructura.\nEn el siguiente capítulo continuaremos avanzando desde estas herramientas hacia la construcción de modelos y análisis más generales.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "14. Construir gráficos y pipelines"
+    ]
   }
 ]
