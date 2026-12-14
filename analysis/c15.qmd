@@ -1,0 +1,1193 @@
+---
+title: "15. Construir modelos estadísticos"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| message: false
+#| echo: false
+ 
+library(tidyverse)
+#library(dplyr)
+#library(ggplot2)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+# Cargar modelos de rstanarm
+summary_bayes_sales_profit <- readRDS("../R/c15/summary_bayes_sales_profit.rds")
+intervalop_sales_profit <- readRDS("../R/c15/intervalop_sales_profit.rds")
+intervalop_discount_profit <- readRDS("../R/c15/intervalop_discount_profit.rds")
+summary_discount_profit <- readRDS("../R/c15/summary_discount_profit.rds")
+bayesian_inspect_list <- readRDS("../R/c15/bayesian_inspect_list.rds")
+
+options(scipen = 999)
+```
+
+## 1. El problema: construir modelos mediante código
+
+En los capítulos anteriores hemos aprendido a construir fórmulas, manipular expresiones, trabajar con datos mediante funciones programáticas y generar gráficos y pipelines.
+
+Hasta ahora hemos construido herramientas para preparar y organizar análisis. El siguiente paso consiste en utilizar esas herramientas para construir modelos estadísticos.
+
+Imaginemos que queremos estudiar la relación entre las ventas (`Sales`) y las ganancias (`Profit`) de nuestro conjunto de datos Superstore.
+
+Una llamada directa a R permite hacerlo de esta manera:
+
+```{r}
+modelo <- lm(
+  Profit ~ Sales,
+  data = superstore
+)
+
+summary(modelo)
+```
+
+La función `lm()` recibe tres elementos importantes:
+
+- Los datos que queremos analizar.
+- Una fórmula que describe la relación que deseamos estudiar.
+- El procedimiento que construye el modelo.
+
+El resultado es un objeto que contiene información sobre el modelo ajustado.
+
+Pero podemos plantear una pregunta diferente:
+
+**¿Podemos construir una función que reciba los datos, el nombre de la variable respuesta y el nombre del predictor, y que construya automáticamente el modelo?**
+
+Esto nos permitiría reutilizar el mismo código para estudiar diferentes relaciones sin escribir una llamada nueva a `lm()` cada vez.
+
+La idea es separar los componentes del análisis y convertirlos en argumentos de una función.
+
+## 2. Construir una fórmula programáticamente
+
+En el capítulo anterior aprendimos que una fórmula de R es un objeto que representa una expresión.
+
+Por ejemplo:
+
+```{r}
+Profit ~ Sales
+```
+
+Podemos construir esa fórmula a partir de cadenas de texto utilizando `reformulate()`:
+
+```{r}
+reformulate(
+  "Sales",
+  response = "Profit"
+)
+```
+
+El resultado es:
+
+```text
+Profit ~ Sales
+```
+
+Esto significa que podemos trabajar con los nombres de las variables como datos y construir una fórmula a partir de ellos.
+
+Ahora podemos encapsular esta operación:
+
+```{r}
+crear_formula <- function(
+  respuesta,
+  predictor
+) {
+
+  reformulate(
+    predictor,
+    response = respuesta
+  )
+
+}
+```
+
+Probemos la función:
+
+```{r}
+crear_formula(
+  "Profit",
+  "Sales"
+)
+
+crear_formula(
+  "Profit",
+  "Discount"
+)
+```
+
+Obtenemos dos fórmulas diferentes:
+
+```text
+Profit ~ Sales
+Profit ~ Discount
+```
+
+La función no necesita conocer previamente las variables que vamos a utilizar. Recibe sus nombres y construye la fórmula correspondiente.
+
+### Una función que admite varios predictores
+
+Hay un detalle interesante en el comportamiento de `reformulate()`.
+
+Su argumento `termlabels` admite un vector de nombres de variables. Por tanto, nuestra función ya puede construir fórmulas con varios predictores.
+
+```{r}
+crear_formula(
+  "Profit",
+  c("Sales", "Discount")
+)
+```
+
+Resultado:
+
+```text
+Profit ~ Sales + Discount
+```
+
+No necesitamos crear otra función ni modificar su estructura. Basta con pasar un vector de cadenas en lugar de una sola cadena.
+
+Esta observación es importante: una función puede ser más flexible de lo que inicialmente imaginamos, dependiendo de las capacidades de las funciones que utiliza internamente.
+
+Nuestra función `crear_formula()` delega la construcción de la fórmula en `reformulate()`.
+
+## 3. Construir un modelo mediante una función
+
+Ya podemos combinar la construcción de fórmulas con la función `lm()`.
+
+Primero, recordemos la operación que queremos automatizar:
+
+```{r}
+formula <- crear_formula(
+  "Profit",
+  "Sales"
+)
+
+modelo <- lm(
+  formula,
+  data = superstore
+)
+
+summary(modelo)
+```
+
+Ahora podemos encapsular todo el procedimiento:
+
+```{r}
+crear_modelo <- function(
+  datos,
+  respuesta,
+  predictor
+) {
+
+  formula <- crear_formula(
+    respuesta,
+    predictor
+  )
+
+  lm(
+    formula,
+    data = datos
+  )
+
+}
+```
+
+La función recibe los datos y los nombres de las variables. Después:
+
+1. Construye una fórmula.
+2. Utiliza esa fórmula para ajustar un modelo.
+3. Devuelve el objeto generado por `lm()`.
+
+Probemos la función:
+
+```{r}
+modelo_sales <- crear_modelo(
+  superstore,
+  "Profit",
+  "Sales"
+)
+
+summary(modelo_sales)
+```
+
+El modelo obtenido presenta los mismos coeficientes y medidas de ajuste que la llamada directa a `lm()`:
+
+| Elemento | Resultado |
+|---|---:|
+| Intercepto | -12.732867 |
+| Coeficiente de Sales | 0.180067 |
+| Error estándar residual | 205.6 |
+| R² | 0.2295 |
+
+La llamada que aparece en el resumen es:
+
+```text
+lm(formula = formula, data = datos)
+```
+
+Esto ocurre porque el modelo se construyó dentro de nuestra función. La llamada registrada refleja los argumentos utilizados internamente.
+
+No significa que se haya ajustado un modelo diferente. Podemos consultar la fórmula almacenada en el objeto:
+
+```{r}
+formula(modelo_sales)
+```
+
+Resultado:
+
+```text
+Profit ~ Sales
+```
+
+Conviene distinguir entre la llamada registrada y la fórmula del modelo. La primera describe cómo se invocó la función; la segunda representa la relación que se ajustó.
+
+### Cambiar el predictor
+
+Ahora podemos construir otros modelos sin modificar la función:
+
+```{r}
+modelo_discount <- crear_modelo(
+  superstore,
+  "Profit",
+  "Discount"
+)
+
+modelo_quantity <- crear_modelo(
+  superstore,
+  "Profit",
+  "Quantity"
+)
+```
+
+Podemos inspeccionar sus resúmenes:
+
+```{r}
+summary(modelo_discount)
+
+summary(modelo_quantity)
+```
+
+Los resultados obtenidos en nuestros experimentos son:
+
+| Modelo | Intercepto | Coeficiente | R² |
+|---|---:|---:|---:|
+| Profit ~ Sales | -12.733 | 0.180 | 0.2295 |
+| Profit ~ Discount | 67.559 | -249.051 | 0.04817 |
+| Profit ~ Quantity | 2.224 | 6.975 | 0.004389 |
+
+Estos resultados describen tres relaciones diferentes.
+
+En el primer modelo, el coeficiente de `Sales` es aproximadamente 0.18. En la escala de los datos, el modelo estima un incremento de alrededor de 0.18 unidades de ganancia por cada unidad adicional de ventas.
+
+En el segundo modelo, el coeficiente de `Discount` es aproximadamente -249.05. Como el descuento está expresado como proporción, un aumento de 0.10 —equivalente a diez puntos porcentuales— corresponde a una diferencia estimada de aproximadamente -24.91 unidades de ganancia.
+
+En el tercer modelo, el coeficiente de `Quantity` es aproximadamente 6.98. Sin embargo, su R² es apenas 0.004389: el modelo explica alrededor del 0.44 % de la variabilidad observada de las ganancias.
+
+Estos modelos son asociaciones estadísticas simples. No permiten concluir que las ventas, los descuentos o las cantidades causen por sí solos los cambios observados en las ganancias.
+
+Lo importante para este capítulo no es desarrollar una interpretación estadística exhaustiva, sino observar que una misma función puede construir modelos diferentes cambiando sus argumentos.
+
+## 4. Inspeccionar los objetos que construimos
+
+Hasta ahora hemos utilizado los modelos principalmente mediante `summary()`.
+
+Pero un modelo de R también es un objeto que podemos inspeccionar y del que podemos extraer componentes.
+
+Veamos algunas propiedades:
+
+```{r}
+class(modelo_sales)
+
+typeof(modelo_sales)
+
+names(modelo_sales)
+```
+
+En nuestros experimentos obtuvimos:
+
+```text
+[1] "lm"
+
+[1] "list"
+```
+
+La clase del objeto es `"lm"` y su tipo interno es `"list"`.
+
+Esto significa que R utiliza una lista como estructura interna y le asigna una clase que permite reconocerlo como un modelo lineal.
+
+Podemos consultar los coeficientes:
+
+```{r}
+modelo_sales$coefficients
+```
+
+También podemos utilizar la función genérica `coef()`:
+
+```{r}
+coef(modelo_sales)
+```
+
+Ambas operaciones permiten acceder a los coeficientes estimados.
+
+La ventaja de `coef()` es que podemos aplicarla a distintos objetos de modelado que implementen el método correspondiente.
+
+Podemos crear una función pequeña para reutilizar esta operación:
+
+```{r}
+extraer_coeficientes <- function(modelo) {
+
+  coef(modelo)
+
+}
+```
+
+Probemos:
+
+```{r}
+extraer_coeficientes(modelo_sales)
+
+extraer_coeficientes(modelo_discount)
+
+extraer_coeficientes(modelo_quantity)
+```
+
+La misma función trabaja con los tres modelos.
+
+### Valores ajustados y residuos
+
+Un modelo también contiene información sobre los valores que estima y las diferencias entre esos valores y las observaciones.
+
+Podemos obtener los valores ajustados mediante `fitted()`:
+
+```{r}
+head(
+  fitted(modelo_sales)
+)
+```
+
+Y los residuos mediante `residuals()`:
+
+```{r}
+head(
+  residuals(modelo_sales)
+)
+```
+
+Los valores ajustados representan las predicciones del modelo para las observaciones utilizadas en el ajuste.
+
+Los residuos son las diferencias entre los valores observados y los valores ajustados:
+
+\[
+residuo = valor\ observado - valor\ ajustado
+\]
+
+En nuestros resultados, para la primera observación:
+
+- Valor ajustado: aproximadamente 34.4374.
+- Residuo: aproximadamente 7.4762.
+- Valor observado: aproximadamente 41.9136.
+
+La relación entre estos valores permite comprobar cómo el modelo representa cada observación.
+
+No necesitamos volver a ajustar el modelo para consultar esta información. Podemos utilizar funciones que reciben el objeto ya construido y extraen sus componentes.
+
+## 5. Las funciones también pueden ser argumentos
+
+Nuestra función `crear_modelo()` utiliza actualmente `lm()` de manera directa.
+
+Pero podemos hacer algo más interesante: permitir que la función que construye el modelo sea un argumento.
+
+En R, las funciones son objetos. Podemos asignarlas a variables, guardarlas en listas y pasarlas como argumentos a otras funciones.
+
+Por ejemplo:
+
+```{r}
+motor <- lm
+
+is.function(motor)
+```
+
+El resultado es:
+
+```text
+[1] TRUE
+```
+
+La variable `motor` contiene una referencia a la función `lm`. No contiene un modelo ni el resultado de ejecutar `lm()`.
+
+Podemos llamar a la función mediante ese nombre:
+
+```{r}
+motor(
+  Profit ~ Sales,
+  data = superstore
+)
+```
+
+Esta característica nos permite modificar nuestra función `crear_modelo()`:
+
+```{r}
+crear_modelo <- function(
+  datos,
+  respuesta,
+  predictor,
+  motor = lm,
+  ...
+) {
+
+  formula <- crear_formula(
+    respuesta,
+    predictor
+  )
+
+  motor(
+    formula,
+    data = datos,
+    ...
+  )
+
+}
+```
+
+Observemos los nuevos argumentos:
+
+- `motor = lm` establece `lm()` como función predeterminada.
+- `...` permite recibir argumentos adicionales y transmitirlos al motor de modelado.
+
+La llamada interna:
+
+```r
+motor(
+  formula,
+  data = datos,
+  ...
+)
+```
+
+ejecuta la función que hayamos recibido.
+
+Probemos la versión actualizada:
+
+```{r}
+modelo_lm <- crear_modelo(
+  datos = superstore,
+  respuesta = "Profit",
+  predictor = "Sales"
+)
+
+summary(modelo_lm)
+```
+
+También podemos indicar explícitamente el motor:
+
+```{r}
+modelo_lm_2 <- crear_modelo(
+  datos = superstore,
+  respuesta = "Profit",
+  predictor = "Discount",
+  motor = lm
+)
+
+summary(modelo_lm_2)
+```
+
+Los dos ejemplos utilizan `lm()`. En el primero se utiliza el valor predeterminado; en el segundo lo indicamos explícitamente.
+
+La función es más flexible porque ya no depende de una única función de modelado.
+
+### ¿Qué significa que una función reciba otra función?
+
+Una función que recibe otra función como argumento es una función de orden superior.
+
+Nuestra `crear_modelo()` cumple esa característica porque recibe `motor` y posteriormente lo ejecuta.
+
+La idea también aparece en Racket:
+
+```r
+(define (aplicar-operacion f x)
+  (f x))
+```
+
+La función `aplicar-operacion` recibe otra función, `f`, y la utiliza para procesar un argumento.
+
+En R hacemos algo equivalente:
+
+```r
+crear_modelo(
+  datos,
+  respuesta,
+  predictor,
+  motor = lm
+)
+```
+
+La función que recibe el argumento `motor` no necesita conocer todos los detalles de su implementación. Solo necesita poder invocarla con los argumentos correspondientes.
+
+Esta separación permite construir funciones más generales y reutilizables.
+
+## 6. Construir un modelo bayesiano
+
+Hasta ahora hemos utilizado `lm()` como motor de modelado.
+
+Pero podemos aplicar la misma idea a otro procedimiento estadístico.
+
+En este caso utilizaremos `stan_glm()` del paquete `rstanarm`.
+
+No vamos a desarrollar aquí la teoría de la estadística bayesiana. El objetivo es observar cómo podemos construir programáticamente un modelo utilizando otra función de modelado.
+
+Primero, definimos una función:
+
+```r
+crear_modelo_bayesiano <- function(
+  datos,
+  respuesta,
+  predictor
+) {
+
+  formula <- crear_formula(
+    respuesta,
+    predictor
+  )
+
+  rstanarm::stan_glm(
+    formula,
+    data = datos,
+    family = gaussian(),
+    chains = 2,
+    iter = 1000,
+    seed = 1234,
+    refresh = 0
+  )
+
+}
+```
+
+La estructura es familiar:
+
+1. Recibimos los datos y los nombres de las variables.
+2. Construimos una fórmula.
+3. Ejecutamos una función de modelado.
+4. Devolvemos el objeto generado.
+
+La diferencia está en el motor y en los argumentos específicos que necesita `stan_glm()`.
+
+Construyamos un modelo:
+
+```r
+modelo_bayesiano_sales <- crear_modelo_bayesiano(
+  datos = superstore,
+  respuesta = "Profit",
+  predictor = "Sales"
+)
+```
+
+Podemos inspeccionarlo:
+
+```r
+print(modelo_bayesiano_sales)
+```
+
+Y consultar su resumen:
+
+```r
+summary_bayes_sales_profit <- summary(modelo_bayesiano_sales)
+```
+```{r}
+summary_bayes_sales_profit[1:5,]
+```
+
+
+En nuestros experimentos, el resumen mostró:
+
+- Familia gaussiana con enlace identidad.
+- Fórmula `Profit ~ Sales`.
+- 9994 observaciones.
+- Dos predictores, contando el intercepto.
+- 1000 muestras posteriores.
+
+Los coeficientes presentaron valores centrales cercanos a los obtenidos con `lm()`:
+
+| Parámetro | Modelo lm | Modelo bayesiano |
+|---|---:|---:|
+| Intercepto | -12.733 | -12.8 |
+| Sales | 0.1801 | 0.1801 |
+| Desviación residual | 205.6 | 205.7 |
+
+Las pequeñas diferencias son esperables porque los procedimientos de estimación son distintos.
+
+En el modelo bayesiano, el resumen presenta información de las distribuciones posteriores, como la media, la desviación estándar y determinados percentiles.
+
+También podemos consultar intervalos posteriores:
+
+```r
+intervalop_sales_profit <- posterior_interval(modelo_bayesiano_sales)
+```
+
+```{r}
+intervalop_sales_profit
+```
+
+
+En nuestro experimento, el intervalo del 5 % al 95 % para el coeficiente de `Sales` fue aproximadamente:
+
+```text
+0.1748 a 0.1858
+```
+
+Este intervalo resume una región de la distribución posterior del parámetro. No es necesario profundizar aquí en su interpretación: lo importante es reconocer que el objeto bayesiano ofrece información que podemos extraer mediante funciones específicas.
+
+### Inspeccionar el objeto bayesiano
+
+Veamos su clase y su tipo interno:
+
+```r
+class(modelo_bayesiano_sales)
+
+typeof(modelo_bayesiano_sales)
+```
+
+Los resultados fueron:
+
+```text
+[1] "stanreg" "glm" "lm"
+
+[1] "list"
+```
+
+Este resultado merece atención.
+
+El objeto tiene varias clases. Su clase principal es `"stanreg"`, seguida de `"glm"` y `"lm"`.
+
+Esto permite que el objeto participe en una jerarquía de clases y aproveche métodos compatibles con esa estructura.
+
+Sin embargo, no debemos concluir que un modelo `stan_glm()` y uno de `lm()` sean el mismo objeto estadístico.
+
+Ambos tienen una estructura interna basada en listas, pero representan procedimientos de modelado diferentes y ofrecen métodos y resúmenes distintos.
+
+Podemos inspeccionar algunos componentes:
+
+```r
+bayesian_inspect_list <- list(
+  clase = class(modelo_bayesiano_sales),
+  tipo = typeof(modelo_bayesiano_sales),
+  nombres = names(modelo_bayesiano_sales),
+  coeficientes = modelo_bayesiano_sales$coefficients,
+  formula = formula(modelo_bayesiano_sales)
+)
+```
+```{r}
+bayesian_inspect_list
+```
+
+La función `formula()` también funciona con este objeto.
+
+Esto muestra que podemos utilizar operaciones conocidas para inspeccionar modelos construidos mediante motores diferentes, aunque cada clase pueda ofrecer capacidades adicionales.
+
+## 7. Una misma función, distintos modelos y distintos motores
+
+Hemos construido una función que recibe:
+
+- Un conjunto de datos.
+- El nombre de una variable respuesta.
+- Uno o varios predictores.
+- Una función de modelado.
+- Argumentos adicionales para esa función.
+
+Podemos representar esta organización de la siguiente manera:
+
+```text
+                 crear_modelo()
+                       |
+           -------------------------
+           |           |           |
+         datos      fórmula       motor
+                       |           |
+                 crear_formula()  |
+                                   |
+                       ----------------------
+                       |                    |
+                      lm()              otro motor
+                       |                    |
+                  objeto lm          otro objeto
+```
+
+La función principal no necesita implementar el procedimiento estadístico. Su responsabilidad es organizar los componentes y delegar la ejecución en el motor recibido.
+
+Podemos incluso guardar diferentes motores en una lista:
+
+```r
+motores <- list(
+  frecuentista = lm,
+  bayesiano = rstanarm::stan_glm
+)
+
+is.function(motores$frecuentista)
+
+is.function(motores$bayesiano)
+```
+
+Ambos resultados son `TRUE`.
+
+Esto confirma que podemos almacenar funciones como elementos de una lista y recuperarlas posteriormente.
+
+La función `crear_modelo()` puede recibir cualquiera de ellas, siempre que proporcionemos los argumentos que el motor necesita.
+
+Por ejemplo, conceptualmente podríamos utilizar:
+
+```r
+modelo_bayesiano <- crear_modelo(
+  datos = superstore,
+  respuesta = "Profit",
+  predictor = "Sales",
+  motor = rstanarm::stan_glm,
+  family = gaussian(),
+  chains = 2,
+  iter = 1000,
+  seed = 1234,
+  refresh = 0
+)
+```
+
+Este ejemplo utiliza la función general con el motor bayesiano. La función especializada `crear_modelo_bayesiano()` que construimos anteriormente ofrece una alternativa más sencilla cuando queremos mantener fijos sus parámetros.
+
+La diferencia es de organización del código:
+
+- `crear_modelo()` permite intercambiar motores y transmitir argumentos.
+- `crear_modelo_bayesiano()` encapsula una configuración bayesiana concreta.
+
+No necesitamos una única función para resolver todos los problemas. Podemos combinar funciones generales con funciones especializadas cuando eso haga el código más claro.
+
+## 8. Cierre: construir programas que construyen modelos
+
+En este capítulo dimos un paso más en la construcción programática de análisis.
+
+Comenzamos con una llamada directa a `lm()` y terminamos construyendo funciones que reciben datos, generan fórmulas y ejecutan distintos motores de modelado.
+
+Las ideas principales fueron:
+
+1. Una fórmula puede construirse a partir de cadenas de texto mediante `reformulate()`.
+2. Una función puede recibir nombres de variables y construir fórmulas diferentes.
+3. Podemos encapsular la construcción de un modelo dentro de otra función.
+4. Los modelos son objetos que podemos inspeccionar y procesar mediante otras funciones.
+5. Las funciones también son objetos y pueden recibirse como argumentos.
+6. Una función de orden superior permite separar la organización del análisis del procedimiento que ejecuta el modelado.
+
+La idea central no consiste en aprender a utilizar más funciones estadísticas, sino en comprender cómo podemos construir programas que generen otros componentes de un análisis.
+
+La secuencia que hemos desarrollado puede resumirse así:
+
+\[
+\text{datos}
+\longrightarrow
+\text{fórmula}
+\longrightarrow
+\text{modelo}
+\longrightarrow
+\text{resultado}
+\]
+
+En los siguientes capítulos avanzaremos hacia una idea más general: construir un pequeño lenguaje que permita describir análisis y ejecutarlos mediante funciones que interpreten esas instrucciones.
+
+---
+
+# Ejercicios
+
+## Ejercicio 1. Cambiar el predictor
+
+Utiliza `crear_modelo()` para construir:
+
+- `Profit ~ Sales`
+- `Profit ~ Discount`
+- `Profit ~ Quantity`
+
+Después consulta las fórmulas utilizando `formula()`.
+
+¿Qué cambia entre los tres modelos?
+
+## Ejercicio 2. Construir otra fórmula
+
+Utiliza `crear_formula()` para construir:
+
+```text
+Profit ~ Discount
+```
+
+Después experimenta con dos predictores:
+
+```text
+Profit ~ Sales + Discount
+```
+
+Puedes utilizar `reformulate()` y pasar un vector de nombres.
+
+## Ejercicio 3. Cambiar el motor
+
+Utiliza `crear_modelo()` indicando explícitamente:
+
+```r
+motor = lm
+```
+
+Compara el resultado con una llamada directa a `lm()`.
+
+¿Obtienes la misma clase y el mismo tipo de objeto?
+
+## Ejercicio 4. Construir una colección de modelos
+
+Construye tres modelos:
+
+- Profit según Sales.
+- Profit según Discount.
+- Profit según Quantity.
+
+Guárdalos en una lista llamada `modelos`.
+
+Después utiliza `lapply()` para recuperar sus fórmulas.
+
+## Ejercicio 5. Construir un modelo bayesiano
+
+Utiliza `crear_modelo_bayesiano()` para construir:
+
+```text
+Profit ~ Discount
+```
+
+Inspecciona el resultado mediante:
+
+```r
+print(modelo)
+
+summary(modelo)
+```
+
+Compara su estructura general con la de un objeto generado por `lm()`.
+
+---
+
+# Soluciones comentadas
+
+## Solución 1. Cambiar el predictor
+
+Construimos los tres modelos:
+
+```{r}
+mi_modelo_sales <- crear_modelo(
+  superstore,
+  "Profit",
+  "Sales"
+)
+
+mi_modelo_discount <- crear_modelo(
+  superstore,
+  "Profit",
+  "Discount"
+)
+
+mi_modelo_quantity <- crear_modelo(
+  superstore,
+  "Profit",
+  "Quantity"
+)
+```
+
+Consultamos sus fórmulas:
+
+```{r}
+formula(mi_modelo_sales)
+
+formula(mi_modelo_discount)
+
+formula(mi_modelo_quantity)
+```
+
+Resultados:
+
+```text
+Profit ~ Sales
+Profit ~ Discount
+Profit ~ Quantity
+```
+Lo que cambia es el predictor de la fórmula. La variable respuesta permanece constante (`Profit`), mientras que el predictor cambia entre `Sales`, `Discount` y `Quantity`.
+
+La función `crear_modelo()` no necesita modificarse. Podemos construir modelos diferentes cambiando sus argumentos.
+
+## Solución 2. Construir otra fórmula
+
+Primero construimos la fórmula con un predictor:
+
+```{r}
+crear_formula(
+  "Profit",
+  "Discount"
+)
+```
+
+Resultado:
+
+```text
+Profit ~ Discount
+```
+
+Después pasamos un vector con dos predictores:
+
+```{r}
+crear_formula(
+  "Profit",
+  c("Sales", "Discount")
+)
+```
+
+Resultado:
+
+```text
+Profit ~ Sales + Discount
+```
+
+No es necesario crear otra función ni modificar la estructura de `crear_formula()`.
+
+La función `reformulate()` admite un vector de cadenas como argumento de predictores. Por eso nuestra función ya puede construir fórmulas con uno o varios predictores.
+
+Este ejercicio muestra cómo una función puede aprovechar la flexibilidad de otra función que utiliza internamente.
+
+## Solución 3. Cambiar el motor
+
+Construimos un modelo indicando explícitamente `lm`:
+
+```{r}
+modelo_con_lm <- crear_modelo(
+  superstore,
+  "Profit",
+  "Quantity",
+  motor = lm
+)
+```
+
+Consultamos su clase y tipo:
+
+```{r}
+class(modelo_con_lm)
+
+typeof(modelo_con_lm)
+```
+
+Resultados:
+
+```text
+[1] "lm"
+
+[1] "list"
+```
+
+Ahora utilizamos el valor predeterminado:
+
+```{r}
+modelo_sin_lm <- crear_modelo(
+  superstore,
+  "Profit",
+  "Quantity"
+)
+
+class(modelo_sin_lm)
+
+typeof(modelo_sin_lm)
+```
+
+Y comparamos con una llamada directa:
+
+```{r}
+modelo_directo <- lm(
+  Profit ~ Quantity,
+  data = superstore
+)
+
+class(modelo_directo)
+
+typeof(modelo_directo)
+```
+
+En los tres casos obtenemos:
+
+```text
+[1] "lm"
+
+[1] "list"
+```
+
+Sí. Las tres operaciones generan objetos de clase `"lm"` y tipo interno `"list"`.
+
+Esto ocurre porque `crear_modelo()` utiliza `lm()` como motor predeterminado y, cuando indicamos `motor = lm`, ejecuta explícitamente esa misma función.
+
+La llamada directa a `lm()` construye el modelo sin pasar por nuestra función intermediaria.
+
+La diferencia está en cómo organizamos el código, no en la clase del modelo obtenido.
+
+## Solución 4. Construir una colección de modelos
+
+Primero construimos los tres modelos:
+
+```{r}
+mi_modelo_sales <- crear_modelo(
+  superstore,
+  "Profit",
+  "Sales"
+)
+
+mi_modelo_discount <- crear_modelo(
+  superstore,
+  "Profit",
+  "Discount"
+)
+
+mi_modelo_quantity <- crear_modelo(
+  superstore,
+  "Profit",
+  "Quantity"
+)
+```
+
+Después los guardamos en una lista:
+
+```{r}
+mis_modelos <- list(
+  mis_sales = mi_modelo_sales,
+  mis_discounts = mi_modelo_discount,
+  mis_quantities = mi_modelo_quantity
+)
+```
+
+Finalmente utilizamos `lapply()`:
+
+```{r}
+lapply(
+  mis_modelos,
+  formula
+)
+```
+
+El resultado contiene las tres fórmulas:
+
+```text
+$mis_sales
+Profit ~ Sales
+
+$mis_discounts
+Profit ~ Discount
+
+$mis_quantities
+Profit ~ Quantity
+```
+
+`mis_modelos` es una lista que contiene tres objetos de modelado.
+
+La función `lapply()` recorre sus elementos y aplica `formula()` a cada uno.
+
+No necesitamos escribir tres llamadas independientes a `formula()`. Podemos aplicar la misma operación a todos los modelos mediante una función.
+
+Este ejercicio combina tres ideas importantes:
+
+- Los modelos son objetos.
+- Podemos almacenar objetos en listas.
+- Podemos procesar colecciones de objetos utilizando funciones de orden superior como `lapply()`.
+
+## Solución 5. Construir un modelo bayesiano
+
+Construimos el modelo:
+
+```r
+modelo_bayesiano_discount <- crear_modelo_bayesiano(
+  datos = superstore,
+  respuesta = "Profit",
+  predictor = "Discount"
+)
+```
+
+Consultamos sus intervalos posteriores:
+
+```r
+intervalop_discount_profit <- posterior_interval(
+  modelo_bayesiano_discount
+)
+```
+
+```{r}
+intervalop_discount_profit
+```
+
+En el experimento realizado se obtuvieron estos resultados:
+
+| Parámetro | 5 % | 95 % |
+|---|---:|---:|
+| Intercepto | 62.980 | 72.364 |
+| Discount | -266.819 | -230.763 |
+| sigma | 225.846 | 231.207 |
+
+También podemos consultar el resumen del modelo
+
+```r
+summary(modelo_bayesiano_discount)
+```
+que presentó:
+
+| Parámetro | Media | Desviación estándar |
+|---|---:|---:|
+| Intercepto | 67.6 | 2.8 |
+| Discount | -249.4 | 11.0 |
+| sigma | 228.5 | 1.7 |
+
+También podemos imprimir el modelo:
+
+
+**Respuesta corregida:**
+
+La salida del modelo bayesiano y la del modelo frecuentista presentan estructuras diferentes, aunque ambos procedimientos pueden construirse mediante funciones con argumentos similares.
+
+En nuestro caso, `crear_modelo_bayesiano()` también recibe los datos, la variable respuesta y el predictor. Después construye una fórmula y ejecuta el motor `stan_glm()`.
+
+La diferencia está en el procedimiento utilizado y en el objeto que devuelve cada motor.
+
+Podemos comprobarlo:
+
+```r
+class(mi_bayesiano_discount)
+
+typeof(mi_bayesiano_discount)
+```
+
+El modelo bayesiano tiene las clases:
+
+```text
+"stanreg" "glm" "lm"
+```
+
+Y su tipo interno es:
+
+```text
+"list"
+```
+
+En cambio, un modelo construido con `lm()` tiene clase `"lm"` y también utiliza una lista como estructura interna.
+
+Por tanto, ambos objetos comparten una característica de implementación, pero no son equivalentes.
+
+El objeto `stan_glm()` conserva información adicional relacionada con el procedimiento bayesiano y dispone de métodos específicos para imprimirlo, resumirlo y consultar sus resultados.
+
+La conclusión importante es que podemos utilizar una arquitectura de funciones similar para construir modelos mediante motores diferentes, sin que eso signifique que los modelos resultantes sean idénticos.
+
+---
+
+**Idea final del capítulo**
+
+Hemos construido una función que no se limita a realizar una operación estadística. Recibe instrucciones, construye una fórmula y ejecuta otra función que produce un objeto de modelado.
+
+Esto nos acerca a una idea fundamental de la metaprogramación: utilizar el propio lenguaje para construir programas que, a su vez, construyen y ejecutan otros programas.
+

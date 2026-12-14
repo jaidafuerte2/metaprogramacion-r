@@ -3541,5 +3541,293 @@
       "PARTE III — CONSTRUIR ANÁLISIS.",
       "14. Construir gráficos y pipelines"
     ]
+  },
+  {
+    "objectID": "analysis/c15.html",
+    "href": "analysis/c15.html",
+    "title": "15. Construir modelos estadísticos",
+    "section": "",
+    "text": "En los capítulos anteriores hemos aprendido a construir fórmulas, manipular expresiones, trabajar con datos mediante funciones programáticas y generar gráficos y pipelines.\nHasta ahora hemos construido herramientas para preparar y organizar análisis. El siguiente paso consiste en utilizar esas herramientas para construir modelos estadísticos.\nImaginemos que queremos estudiar la relación entre las ventas (Sales) y las ganancias (Profit) de nuestro conjunto de datos Superstore.\nUna llamada directa a R permite hacerlo de esta manera:\n\nmodelo &lt;- lm(\n  Profit ~ Sales,\n  data = superstore\n)\n\nsummary(modelo)\n\n\nCall:\nlm(formula = Profit ~ Sales, data = superstore)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-7397.5     2.6    14.6    21.7  5261.6 \n\nCoefficients:\n              Estimate Std. Error t value             Pr(&gt;|t|)    \n(Intercept) -12.732867   2.192459  -5.808        0.00000000653 ***\nSales         0.180067   0.003301  54.555 &lt; 0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 205.6 on 9992 degrees of freedom\nMultiple R-squared:  0.2295,    Adjusted R-squared:  0.2294 \nF-statistic:  2976 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\n\nLa función lm() recibe tres elementos importantes:\n\nLos datos que queremos analizar.\nUna fórmula que describe la relación que deseamos estudiar.\nEl procedimiento que construye el modelo.\n\nEl resultado es un objeto que contiene información sobre el modelo ajustado.\nPero podemos plantear una pregunta diferente:\n¿Podemos construir una función que reciba los datos, el nombre de la variable respuesta y el nombre del predictor, y que construya automáticamente el modelo?\nEsto nos permitiría reutilizar el mismo código para estudiar diferentes relaciones sin escribir una llamada nueva a lm() cada vez.\nLa idea es separar los componentes del análisis y convertirlos en argumentos de una función.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#nuestra-primera-función",
+    "href": "analysis/c15.html#nuestra-primera-función",
+    "title": "15. Construir modelos estadísticos",
+    "section": "3.1. Nuestra primera función",
+    "text": "3.1. Nuestra primera función\nVamos a encapsular el procedimiento.\n\ncrear_formula &lt;- function(\n  respuesta,\n  predictor\n) {\n\n  reformulate(\n    predictor,\n    response = respuesta\n  )\n\n}\n\nProbemos la función:\n\ncrear_formula(\n  \"Profit\",\n  \"Sales\"\n)\n\nProfit ~ Sales\n&lt;environment: 0x65242a88d798&gt;\n\n\nY ahora:\n\ncrear_formula(\n  \"Profit\",\n  \"Discount\"\n)\n\nProfit ~ Discount\n&lt;environment: 0x65242ad93578&gt;\n\n\nHemos construido una función que genera fórmulas.\nLa función no necesita conocer anticipadamente los nombres de las variables.\nLos recibe como información.\nAquí podemos recordar algo importante del capítulo 12:\nLos nombres de las variables también pueden tratarse como datos.\nYa no necesitamos escribir directamente Profit o Sales dentro de la función.\nPodemos transmitir sus nombres mediante cadenas de caracteres.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#construir-el-modelo-mediante-una-función",
+    "href": "analysis/c15.html#construir-el-modelo-mediante-una-función",
+    "title": "15. Construir modelos estadísticos",
+    "section": "4.1. Construir el modelo mediante una función",
+    "text": "4.1. Construir el modelo mediante una función\nPodemos reunir ambas operaciones:\n\ncrear_modelo &lt;- function(\n  datos,\n  respuesta,\n  predictor\n) {\n\n  formula &lt;- crear_formula(\n    respuesta,\n    predictor\n  )\n\n  lm(\n    formula,\n    data = datos\n  )\n\n}\n\nProbemos nuestra función:\n\nmodelo_sales &lt;- crear_modelo(\n  superstore,\n  \"Profit\",\n  \"Sales\"\n)\n\nsummary(modelo_sales)\n\n\nCall:\nlm(formula = formula, data = datos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-7397.5     2.6    14.6    21.7  5261.6 \n\nCoefficients:\n              Estimate Std. Error t value             Pr(&gt;|t|)    \n(Intercept) -12.732867   2.192459  -5.808        0.00000000653 ***\nSales         0.180067   0.003301  54.555 &lt; 0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 205.6 on 9992 degrees of freedom\nMultiple R-squared:  0.2295,    Adjusted R-squared:  0.2294 \nF-statistic:  2976 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\n\nAhora cambiemos el predictor:\n\nmodelo_discount &lt;- crear_modelo(\n  superstore,\n  \"Profit\",\n  \"Discount\"\n)\n\nsummary(modelo_discount)\n\n\nCall:\nlm(formula = formula, data = datos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-6493.2   -54.9   -15.9     9.4  8332.4 \n\nCoefficients:\n            Estimate Std. Error t value            Pr(&gt;|t|)    \n(Intercept)   67.559      2.867   23.57 &lt;0.0000000000000002 ***\nDiscount    -249.051     11.075  -22.49 &lt;0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 228.6 on 9992 degrees of freedom\nMultiple R-squared:  0.04817,   Adjusted R-squared:  0.04808 \nF-statistic: 505.7 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\n\nY probemos una tercera posibilidad:\n\nmodelo_quantity &lt;- crear_modelo(\n  superstore,\n  \"Profit\",\n  \"Quantity\"\n)\n\nsummary(modelo_quantity)\n\n\nCall:\nlm(formula = formula, data = datos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-6637.1   -27.3   -13.5     2.9  8362.9 \n\nCoefficients:\n            Estimate Std. Error t value        Pr(&gt;|t|)    \n(Intercept)    2.224      4.618   0.482            0.63    \nQuantity       6.975      1.051   6.637 0.0000000000336 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 233.8 on 9992 degrees of freedom\nMultiple R-squared:  0.004389,  Adjusted R-squared:  0.00429 \nF-statistic: 44.05 on 1 and 9992 DF,  p-value: 0.00000000003362\n\n\nHemos conseguido algo importante.\nLa función no cambia.\nNo necesitamos escribir una nueva llamada a lm() para cada combinación de variables.\nNuestro programa construye la fórmula y después construye el modelo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#el-modelo-como-resultado-de-una-operación-programática",
+    "href": "analysis/c15.html#el-modelo-como-resultado-de-una-operación-programática",
+    "title": "15. Construir modelos estadísticos",
+    "section": "5.1. El modelo como resultado de una operación programática",
+    "text": "5.1. El modelo como resultado de una operación programática\nPodemos reunir algunas de estas operaciones:\n\nlist(\n  formula = formula(modelo_sales),\n  coeficientes = coef(modelo_sales),\n  resumen = summary(modelo_sales)\n)\n\n$formula\nProfit ~ Sales\n&lt;environment: 0x65242b6b6298&gt;\n\n$coeficientes\n(Intercept)       Sales \n-12.7328671   0.1800667 \n\n$resumen\n\nCall:\nlm(formula = formula, data = datos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-7397.5     2.6    14.6    21.7  5261.6 \n\nCoefficients:\n              Estimate Std. Error t value             Pr(&gt;|t|)    \n(Intercept) -12.732867   2.192459  -5.808        0.00000000653 ***\nSales         0.180067   0.003301  54.555 &lt; 0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 205.6 on 9992 degrees of freedom\nMultiple R-squared:  0.2295,    Adjusted R-squared:  0.2294 \nF-statistic:  2976 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\n\nLa lista reúne distintos resultados relacionados con el mismo modelo.\nEsto recuerda una práctica que hemos utilizado en capítulos anteriores: construir resultados compuestos mediante list().\nNo necesitamos crear una estructura especial para cada análisis.\nPodemos combinar objetos existentes.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#construir-un-modelo-bayesiano",
+    "href": "analysis/c15.html#construir-un-modelo-bayesiano",
+    "title": "15. Construir modelos estadísticos",
+    "section": "6. Construir un modelo bayesiano",
+    "text": "6. Construir un modelo bayesiano\nHasta ahora hemos utilizado lm() como motor de modelado.\nPero podemos aplicar la misma idea a otro procedimiento estadístico.\nEn este caso utilizaremos stan_glm() del paquete rstanarm.\nNo vamos a desarrollar aquí la teoría de la estadística bayesiana. El objetivo es observar cómo podemos construir programáticamente un modelo utilizando otra función de modelado.\nPrimero, definimos una función:\ncrear_modelo_bayesiano &lt;- function(\n  datos,\n  respuesta,\n  predictor\n) {\n\n  formula &lt;- crear_formula(\n    respuesta,\n    predictor\n  )\n\n  rstanarm::stan_glm(\n    formula,\n    data = datos,\n    family = gaussian(),\n    chains = 2,\n    iter = 1000,\n    seed = 1234,\n    refresh = 0\n  )\n\n}\nLa estructura es familiar:\n\nRecibimos los datos y los nombres de las variables.\nConstruimos una fórmula.\nEjecutamos una función de modelado.\nDevolvemos el objeto generado.\n\nLa diferencia está en el motor y en los argumentos específicos que necesita stan_glm().\nConstruyamos un modelo:\nmodelo_bayesiano_sales &lt;- crear_modelo_bayesiano(\n  datos = superstore,\n  respuesta = \"Profit\",\n  predictor = \"Sales\"\n)\nPodemos inspeccionarlo:\nprint(modelo_bayesiano_sales)\nY consultar su resumen:\nsummary_bayes_sales_profit &lt;- summary(modelo_bayesiano_sales)\n\nsummary_bayes_sales_profit[1:5,]\n\n                        mean         mcse          sd           10%\n(Intercept)      -12.7933042 0.0796771262 2.130993506    -15.530221\nSales              0.1801464 0.0001064757 0.003340899      0.175922\nsigma            205.6945048 0.0519008955 1.418413804    203.844116\nmean_PPD          28.6809511 0.1015751336 2.876972409     25.085894\nlog-posterior -67419.8471344 0.0586342498 1.169469355 -67421.441922\n                         50%            90% n_eff      Rhat\n(Intercept)      -12.8222653    -10.0932263   715 1.0016020\nSales              0.1801228      0.1844772   985 0.9996197\nsigma            205.6741149    207.5831758   747 1.0013717\nmean_PPD          28.6198009     32.3771446   802 1.0027753\nlog-posterior -67419.5757550 -67418.6211060   398 1.0010764\n\n\nEn nuestros experimentos, el resumen mostró:\n\nFamilia gaussiana con enlace identidad.\nFórmula Profit ~ Sales.\n9994 observaciones.\nDos predictores, contando el intercepto.\n1000 muestras posteriores.\n\nLos coeficientes presentaron valores centrales cercanos a los obtenidos con lm():\n\n\n\nParámetro\nModelo lm\nModelo bayesiano\n\n\n\n\nIntercepto\n-12.733\n-12.8\n\n\nSales\n0.1801\n0.1801\n\n\nDesviación residual\n205.6\n205.7\n\n\n\nLas pequeñas diferencias son esperables porque los procedimientos de estimación son distintos.\nEn el modelo bayesiano, el resumen presenta información de las distribuciones posteriores, como la media, la desviación estándar y determinados percentiles.\nTambién podemos consultar intervalos posteriores:\nintervalop_sales_profit &lt;- posterior_interval(modelo_bayesiano_sales)\n\nintervalop_sales_profit\n\n                     5%         95%\n(Intercept) -16.1415209  -9.3659662\nSales         0.1747558   0.1858153\nsigma       203.3769246 208.0989691\n\n\nEn nuestro experimento, el intervalo del 5 % al 95 % para el coeficiente de Sales fue aproximadamente:\n0.1748 a 0.1858\nEste intervalo resume una región de la distribución posterior del parámetro. No es necesario profundizar aquí en su interpretación: lo importante es reconocer que el objeto bayesiano ofrece información que podemos extraer mediante funciones específicas.\n\nInspeccionar el objeto bayesiano\nVeamos su clase y su tipo interno:\nclass(modelo_bayesiano_sales)\n\ntypeof(modelo_bayesiano_sales)\nLos resultados fueron:\n[1] \"stanreg\" \"glm\" \"lm\"\n\n[1] \"list\"\nEste resultado merece atención.\nEl objeto tiene varias clases. Su clase principal es \"stanreg\", seguida de \"glm\" y \"lm\".\nEsto permite que el objeto participe en una jerarquía de clases y aproveche métodos compatibles con esa estructura.\nSin embargo, no debemos concluir que un modelo stan_glm() y uno de lm() sean el mismo objeto estadístico.\nAmbos tienen una estructura interna basada en listas, pero representan procedimientos de modelado diferentes y ofrecen métodos y resúmenes distintos.\nPodemos inspeccionar algunos componentes:\nbayesian_inspect_list &lt;- list(\n  clase = class(modelo_bayesiano_sales),\n  tipo = typeof(modelo_bayesiano_sales),\n  nombres = names(modelo_bayesiano_sales),\n  coeficientes = modelo_bayesiano_sales$coefficients,\n  formula = formula(modelo_bayesiano_sales)\n)\n\nbayesian_inspect_list\n\n$clase\n[1] \"stanreg\" \"glm\"     \"lm\"     \n\n$tipo\n[1] \"list\"\n\n$nombres\n [1] \"coefficients\"      \"ses\"               \"fitted.values\"    \n [4] \"linear.predictors\" \"residuals\"         \"df.residual\"      \n [7] \"covmat\"            \"y\"                 \"model\"            \n[10] \"data\"              \"family\"            \"offset\"           \n[13] \"weights\"           \"prior.weights\"     \"contrasts\"        \n[16] \"na.action\"         \"formula\"           \"terms\"            \n[19] \"prior.info\"        \"dropped_cols\"      \"algorithm\"        \n[22] \"stan_summary\"      \"stanfit\"           \"rstan_version\"    \n[25] \"call\"              \"stan_function\"     \"compute_mean_PPD\" \n[28] \"xlevels\"          \n\n$coeficientes\n(Intercept)       Sales \n-12.8222653   0.1801228 \n\n$formula\nProfit ~ Sales\n&lt;environment: 0x572fe5e4fda0&gt;\n\n\nLa función formula() también funciona con este objeto.\nEsto muestra que podemos utilizar operaciones conocidas para inspeccionar modelos construidos mediante motores diferentes, aunque cada clase pueda ofrecer capacidades adicionales.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#qué-hemos-conseguido",
+    "href": "analysis/c15.html#qué-hemos-conseguido",
+    "title": "15. Construir modelos estadísticos",
+    "section": "7.2. ¿Qué hemos conseguido?",
+    "text": "7.2. ¿Qué hemos conseguido?\nObservemos la arquitectura:\n                 DATOS\n                   |\n                   v\n              RESPUESTA\n                   |\n                   v\n               PREDICTOR\n                   |\n                   v\n             crear_formula()\n                   |\n                   v\n                FÓRMULA\n                   |\n          +--------+--------+\n          |                 |\n          v                 v\n         lm()           stan_glm()\n          |                 |\n          v                 v\n      Modelo LM       Modelo bayesiano\nHemos separado la especificación del modelo del procedimiento que lo ejecuta.\nEsta separación es importante porque permite reutilizar una misma lógica de construcción.\nNo estamos creando dos sistemas completamente diferentes.\nEstamos utilizando una misma estructura para dos procedimientos de modelización.\nEl programa construye la especificación del modelo. El motor se encarga de ajustarlo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#una-advertencia-importante",
+    "href": "analysis/c15.html#una-advertencia-importante",
+    "title": "15. Construir modelos estadísticos",
+    "section": "9.1. Una advertencia importante",
+    "text": "9.1. Una advertencia importante\nLos modelos que estamos construyendo son herramientas para estudiar asociaciones entre variables.\nPor ejemplo, un modelo Profit ~ Sales permite explorar cómo se relacionan las ventas y las ganancias dentro de los registros de Superstore.\nNo debemos interpretar automáticamente esa relación como causal.\nTampoco debemos asumir que un modelo sencillo representa completamente el comportamiento económico de la empresa.\nEl objetivo del capítulo no es determinar qué modelo explica mejor el negocio.\nEs comprender cómo construir modelos de manera programática.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#ejercicio-1.-cambiar-el-predictor",
+    "href": "analysis/c15.html#ejercicio-1.-cambiar-el-predictor",
+    "title": "15. Construir modelos estadísticos",
+    "section": "Ejercicio 1. Cambiar el predictor",
+    "text": "Ejercicio 1. Cambiar el predictor\nUtiliza crear_modelo() para construir:\n\nProfit ~ Sales\nProfit ~ Discount\nProfit ~ Quantity\n\nDespués consulta las fórmulas utilizando formula().\n¿Qué cambia entre los tres modelos?",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#ejercicio-2.-construir-otra-fórmula",
+    "href": "analysis/c15.html#ejercicio-2.-construir-otra-fórmula",
+    "title": "15. Construir modelos estadísticos",
+    "section": "Ejercicio 2. Construir otra fórmula",
+    "text": "Ejercicio 2. Construir otra fórmula\nUtiliza crear_formula() para construir:\nProfit ~ Discount\nDespués experimenta con dos predictores:\nProfit ~ Sales + Discount\nPuedes utilizar reformulate() y pasar un vector de nombres.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#ejercicio-3.-cambiar-el-motor",
+    "href": "analysis/c15.html#ejercicio-3.-cambiar-el-motor",
+    "title": "15. Construir modelos estadísticos",
+    "section": "Ejercicio 3. Cambiar el motor",
+    "text": "Ejercicio 3. Cambiar el motor\nUtiliza crear_modelo() indicando explícitamente:\nmotor = lm\nCompara el resultado con una llamada directa a lm().\n¿Obtienes la misma clase y el mismo tipo de objeto?",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#ejercicio-4.-construir-una-colección-de-modelos",
+    "href": "analysis/c15.html#ejercicio-4.-construir-una-colección-de-modelos",
+    "title": "15. Construir modelos estadísticos",
+    "section": "Ejercicio 4. Construir una colección de modelos",
+    "text": "Ejercicio 4. Construir una colección de modelos\nConstruye tres modelos:\n\nProfit según Sales.\nProfit según Discount.\nProfit según Quantity.\n\nGuárdalos en una lista llamada modelos.\nDespués utiliza lapply() para recuperar sus fórmulas.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#ejercicio-5.-construir-un-modelo-bayesiano",
+    "href": "analysis/c15.html#ejercicio-5.-construir-un-modelo-bayesiano",
+    "title": "15. Construir modelos estadísticos",
+    "section": "Ejercicio 5. Construir un modelo bayesiano",
+    "text": "Ejercicio 5. Construir un modelo bayesiano\nUtiliza crear_modelo_bayesiano() para construir:\nProfit ~ Discount\nInspecciona el resultado mediante:\nprint(modelo)\n\nsummary(modelo)\nCompara su estructura general con la de un objeto generado por lm().",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#el-problema-construir-modelos-mediante-código",
+    "href": "analysis/c15.html#el-problema-construir-modelos-mediante-código",
+    "title": "15. Construir modelos estadísticos",
+    "section": "",
+    "text": "En los capítulos anteriores hemos aprendido a construir fórmulas, manipular expresiones, trabajar con datos mediante funciones programáticas y generar gráficos y pipelines.\nHasta ahora hemos construido herramientas para preparar y organizar análisis. El siguiente paso consiste en utilizar esas herramientas para construir modelos estadísticos.\nImaginemos que queremos estudiar la relación entre las ventas (Sales) y las ganancias (Profit) de nuestro conjunto de datos Superstore.\nUna llamada directa a R permite hacerlo de esta manera:\n\nmodelo &lt;- lm(\n  Profit ~ Sales,\n  data = superstore\n)\n\nsummary(modelo)\n\n\nCall:\nlm(formula = Profit ~ Sales, data = superstore)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-7397.5     2.6    14.6    21.7  5261.6 \n\nCoefficients:\n              Estimate Std. Error t value             Pr(&gt;|t|)    \n(Intercept) -12.732867   2.192459  -5.808        0.00000000653 ***\nSales         0.180067   0.003301  54.555 &lt; 0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 205.6 on 9992 degrees of freedom\nMultiple R-squared:  0.2295,    Adjusted R-squared:  0.2294 \nF-statistic:  2976 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\n\nLa función lm() recibe tres elementos importantes:\n\nLos datos que queremos analizar.\nUna fórmula que describe la relación que deseamos estudiar.\nEl procedimiento que construye el modelo.\n\nEl resultado es un objeto que contiene información sobre el modelo ajustado.\nPero podemos plantear una pregunta diferente:\n¿Podemos construir una función que reciba los datos, el nombre de la variable respuesta y el nombre del predictor, y que construya automáticamente el modelo?\nEsto nos permitiría reutilizar el mismo código para estudiar diferentes relaciones sin escribir una llamada nueva a lm() cada vez.\nLa idea es separar los componentes del análisis y convertirlos en argumentos de una función.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#construir-una-fórmula-programáticamente",
+    "href": "analysis/c15.html#construir-una-fórmula-programáticamente",
+    "title": "15. Construir modelos estadísticos",
+    "section": "2. Construir una fórmula programáticamente",
+    "text": "2. Construir una fórmula programáticamente\nEn el capítulo anterior aprendimos que una fórmula de R es un objeto que representa una expresión.\nPor ejemplo:\n\nProfit ~ Sales\n\nProfit ~ Sales\n\n\nPodemos construir esa fórmula a partir de cadenas de texto utilizando reformulate():\n\nreformulate(\n  \"Sales\",\n  response = \"Profit\"\n)\n\nProfit ~ Sales\n\n\nEl resultado es:\nProfit ~ Sales\nEsto significa que podemos trabajar con los nombres de las variables como datos y construir una fórmula a partir de ellos.\nAhora podemos encapsular esta operación:\n\ncrear_formula &lt;- function(\n  respuesta,\n  predictor\n) {\n\n  reformulate(\n    predictor,\n    response = respuesta\n  )\n\n}\n\nProbemos la función:\n\ncrear_formula(\n  \"Profit\",\n  \"Sales\"\n)\n\nProfit ~ Sales\n&lt;environment: 0x572fe9716bc0&gt;\n\ncrear_formula(\n  \"Profit\",\n  \"Discount\"\n)\n\nProfit ~ Discount\n&lt;environment: 0x572fe96cedd8&gt;\n\n\nObtenemos dos fórmulas diferentes:\nProfit ~ Sales\nProfit ~ Discount\nLa función no necesita conocer previamente las variables que vamos a utilizar. Recibe sus nombres y construye la fórmula correspondiente.\n\nUna función que admite varios predictores\nHay un detalle interesante en el comportamiento de reformulate().\nSu argumento termlabels admite un vector de nombres de variables. Por tanto, nuestra función ya puede construir fórmulas con varios predictores.\n\ncrear_formula(\n  \"Profit\",\n  c(\"Sales\", \"Discount\")\n)\n\nProfit ~ Sales + Discount\n&lt;environment: 0x572fe92dfab8&gt;\n\n\nResultado:\nProfit ~ Sales + Discount\nNo necesitamos crear otra función ni modificar su estructura. Basta con pasar un vector de cadenas en lugar de una sola cadena.\nEsta observación es importante: una función puede ser más flexible de lo que inicialmente imaginamos, dependiendo de las capacidades de las funciones que utiliza internamente.\nNuestra función crear_formula() delega la construcción de la fórmula en reformulate().",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#construir-un-modelo-mediante-una-función",
+    "href": "analysis/c15.html#construir-un-modelo-mediante-una-función",
+    "title": "15. Construir modelos estadísticos",
+    "section": "3. Construir un modelo mediante una función",
+    "text": "3. Construir un modelo mediante una función\nYa podemos combinar la construcción de fórmulas con la función lm().\nPrimero, recordemos la operación que queremos automatizar:\n\nformula &lt;- crear_formula(\n  \"Profit\",\n  \"Sales\"\n)\n\nmodelo &lt;- lm(\n  formula,\n  data = superstore\n)\n\nsummary(modelo)\n\n\nCall:\nlm(formula = formula, data = superstore)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-7397.5     2.6    14.6    21.7  5261.6 \n\nCoefficients:\n              Estimate Std. Error t value             Pr(&gt;|t|)    \n(Intercept) -12.732867   2.192459  -5.808        0.00000000653 ***\nSales         0.180067   0.003301  54.555 &lt; 0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 205.6 on 9992 degrees of freedom\nMultiple R-squared:  0.2295,    Adjusted R-squared:  0.2294 \nF-statistic:  2976 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\n\nAhora podemos encapsular todo el procedimiento:\n\ncrear_modelo &lt;- function(\n  datos,\n  respuesta,\n  predictor\n) {\n\n  formula &lt;- crear_formula(\n    respuesta,\n    predictor\n  )\n\n  lm(\n    formula,\n    data = datos\n  )\n\n}\n\nLa función recibe los datos y los nombres de las variables. Después:\n\nConstruye una fórmula.\nUtiliza esa fórmula para ajustar un modelo.\nDevuelve el objeto generado por lm().\n\nProbemos la función:\n\nmodelo_sales &lt;- crear_modelo(\n  superstore,\n  \"Profit\",\n  \"Sales\"\n)\n\nsummary(modelo_sales)\n\n\nCall:\nlm(formula = formula, data = datos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-7397.5     2.6    14.6    21.7  5261.6 \n\nCoefficients:\n              Estimate Std. Error t value             Pr(&gt;|t|)    \n(Intercept) -12.732867   2.192459  -5.808        0.00000000653 ***\nSales         0.180067   0.003301  54.555 &lt; 0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 205.6 on 9992 degrees of freedom\nMultiple R-squared:  0.2295,    Adjusted R-squared:  0.2294 \nF-statistic:  2976 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\n\nEl modelo obtenido presenta los mismos coeficientes y medidas de ajuste que la llamada directa a lm():\n\n\n\nElemento\nResultado\n\n\n\n\nIntercepto\n-12.732867\n\n\nCoeficiente de Sales\n0.180067\n\n\nError estándar residual\n205.6\n\n\nR²\n0.2295\n\n\n\nLa llamada que aparece en el resumen es:\nlm(formula = formula, data = datos)\nEsto ocurre porque el modelo se construyó dentro de nuestra función. La llamada registrada refleja los argumentos utilizados internamente.\nNo significa que se haya ajustado un modelo diferente. Podemos consultar la fórmula almacenada en el objeto:\n\nformula(modelo_sales)\n\nProfit ~ Sales\n&lt;environment: 0x572fe7b5fac0&gt;\n\n\nResultado:\nProfit ~ Sales\nConviene distinguir entre la llamada registrada y la fórmula del modelo. La primera describe cómo se invocó la función; la segunda representa la relación que se ajustó.\n\nCambiar el predictor\nAhora podemos construir otros modelos sin modificar la función:\n\nmodelo_discount &lt;- crear_modelo(\n  superstore,\n  \"Profit\",\n  \"Discount\"\n)\n\nmodelo_quantity &lt;- crear_modelo(\n  superstore,\n  \"Profit\",\n  \"Quantity\"\n)\n\nPodemos inspeccionar sus resúmenes:\n\nsummary(modelo_discount)\n\n\nCall:\nlm(formula = formula, data = datos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-6493.2   -54.9   -15.9     9.4  8332.4 \n\nCoefficients:\n            Estimate Std. Error t value            Pr(&gt;|t|)    \n(Intercept)   67.559      2.867   23.57 &lt;0.0000000000000002 ***\nDiscount    -249.051     11.075  -22.49 &lt;0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 228.6 on 9992 degrees of freedom\nMultiple R-squared:  0.04817,   Adjusted R-squared:  0.04808 \nF-statistic: 505.7 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\nsummary(modelo_quantity)\n\n\nCall:\nlm(formula = formula, data = datos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-6637.1   -27.3   -13.5     2.9  8362.9 \n\nCoefficients:\n            Estimate Std. Error t value        Pr(&gt;|t|)    \n(Intercept)    2.224      4.618   0.482            0.63    \nQuantity       6.975      1.051   6.637 0.0000000000336 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 233.8 on 9992 degrees of freedom\nMultiple R-squared:  0.004389,  Adjusted R-squared:  0.00429 \nF-statistic: 44.05 on 1 and 9992 DF,  p-value: 0.00000000003362\n\n\nLos resultados obtenidos en nuestros experimentos son:\n\n\n\nModelo\nIntercepto\nCoeficiente\nR²\n\n\n\n\nProfit ~ Sales\n-12.733\n0.180\n0.2295\n\n\nProfit ~ Discount\n67.559\n-249.051\n0.04817\n\n\nProfit ~ Quantity\n2.224\n6.975\n0.004389\n\n\n\nEstos resultados describen tres relaciones diferentes.\nEn el primer modelo, el coeficiente de Sales es aproximadamente 0.18. En la escala de los datos, el modelo estima un incremento de alrededor de 0.18 unidades de ganancia por cada unidad adicional de ventas.\nEn el segundo modelo, el coeficiente de Discount es aproximadamente -249.05. Como el descuento está expresado como proporción, un aumento de 0.10 —equivalente a diez puntos porcentuales— corresponde a una diferencia estimada de aproximadamente -24.91 unidades de ganancia.\nEn el tercer modelo, el coeficiente de Quantity es aproximadamente 6.98. Sin embargo, su R² es apenas 0.004389: el modelo explica alrededor del 0.44 % de la variabilidad observada de las ganancias.\nEstos modelos son asociaciones estadísticas simples. No permiten concluir que las ventas, los descuentos o las cantidades causen por sí solos los cambios observados en las ganancias.\nLo importante para este capítulo no es desarrollar una interpretación estadística exhaustiva, sino observar que una misma función puede construir modelos diferentes cambiando sus argumentos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#inspeccionar-los-objetos-que-construimos",
+    "href": "analysis/c15.html#inspeccionar-los-objetos-que-construimos",
+    "title": "15. Construir modelos estadísticos",
+    "section": "4. Inspeccionar los objetos que construimos",
+    "text": "4. Inspeccionar los objetos que construimos\nHasta ahora hemos utilizado los modelos principalmente mediante summary().\nPero un modelo de R también es un objeto que podemos inspeccionar y del que podemos extraer componentes.\nVeamos algunas propiedades:\n\nclass(modelo_sales)\n\n[1] \"lm\"\n\ntypeof(modelo_sales)\n\n[1] \"list\"\n\nnames(modelo_sales)\n\n [1] \"coefficients\"  \"residuals\"     \"effects\"       \"rank\"         \n [5] \"fitted.values\" \"assign\"        \"qr\"            \"df.residual\"  \n [9] \"xlevels\"       \"call\"          \"terms\"         \"model\"        \n\n\nEn nuestros experimentos obtuvimos:\n[1] \"lm\"\n\n[1] \"list\"\nLa clase del objeto es \"lm\" y su tipo interno es \"list\".\nEsto significa que R utiliza una lista como estructura interna y le asigna una clase que permite reconocerlo como un modelo lineal.\nPodemos consultar los coeficientes:\n\nmodelo_sales$coefficients\n\n(Intercept)       Sales \n-12.7328671   0.1800667 \n\n\nTambién podemos utilizar la función genérica coef():\n\ncoef(modelo_sales)\n\n(Intercept)       Sales \n-12.7328671   0.1800667 \n\n\nAmbas operaciones permiten acceder a los coeficientes estimados.\nLa ventaja de coef() es que podemos aplicarla a distintos objetos de modelado que implementen el método correspondiente.\nPodemos crear una función pequeña para reutilizar esta operación:\n\nextraer_coeficientes &lt;- function(modelo) {\n\n  coef(modelo)\n\n}\n\nProbemos:\n\nextraer_coeficientes(modelo_sales)\n\n(Intercept)       Sales \n-12.7328671   0.1800667 \n\nextraer_coeficientes(modelo_discount)\n\n(Intercept)    Discount \n   67.55941  -249.05142 \n\nextraer_coeficientes(modelo_quantity)\n\n(Intercept)    Quantity \n   2.224042    6.975152 \n\n\nLa misma función trabaja con los tres modelos.\n\nValores ajustados y residuos\nUn modelo también contiene información sobre los valores que estima y las diferencias entre esos valores y las observaciones.\nPodemos obtener los valores ajustados mediante fitted():\n\nhead(\n  fitted(modelo_sales)\n)\n\n         1          2          3          4          5          6 \n 34.437396 119.065127 -10.100292 159.694919  -8.705136  -3.934810 \n\n\nY los residuos mediante residuals():\n\nhead(\n  residuals(modelo_sales)\n)\n\n          1           2           3           4           5           6 \n   7.476204  100.516873   16.971692 -542.725919   11.221536   18.104210 \n\n\nLos valores ajustados representan las predicciones del modelo para las observaciones utilizadas en el ajuste.\nLos residuos son las diferencias entre los valores observados y los valores ajustados:\n[ residuo = valor observado - valor ajustado ]\nEn nuestros resultados, para la primera observación:\n\nValor ajustado: aproximadamente 34.4374.\nResiduo: aproximadamente 7.4762.\nValor observado: aproximadamente 41.9136.\n\nLa relación entre estos valores permite comprobar cómo el modelo representa cada observación.\nNo necesitamos volver a ajustar el modelo para consultar esta información. Podemos utilizar funciones que reciben el objeto ya construido y extraen sus componentes.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#las-funciones-también-pueden-ser-argumentos",
+    "href": "analysis/c15.html#las-funciones-también-pueden-ser-argumentos",
+    "title": "15. Construir modelos estadísticos",
+    "section": "5. Las funciones también pueden ser argumentos",
+    "text": "5. Las funciones también pueden ser argumentos\nNuestra función crear_modelo() utiliza actualmente lm() de manera directa.\nPero podemos hacer algo más interesante: permitir que la función que construye el modelo sea un argumento.\nEn R, las funciones son objetos. Podemos asignarlas a variables, guardarlas en listas y pasarlas como argumentos a otras funciones.\nPor ejemplo:\n\nmotor &lt;- lm\n\nis.function(motor)\n\n[1] TRUE\n\n\nEl resultado es:\n[1] TRUE\nLa variable motor contiene una referencia a la función lm. No contiene un modelo ni el resultado de ejecutar lm().\nPodemos llamar a la función mediante ese nombre:\n\nmotor(\n  Profit ~ Sales,\n  data = superstore\n)\n\n\nCall:\nmotor(formula = Profit ~ Sales, data = superstore)\n\nCoefficients:\n(Intercept)        Sales  \n   -12.7329       0.1801  \n\n\nEsta característica nos permite modificar nuestra función crear_modelo():\n\ncrear_modelo &lt;- function(\n  datos,\n  respuesta,\n  predictor,\n  motor = lm,\n  ...\n) {\n\n  formula &lt;- crear_formula(\n    respuesta,\n    predictor\n  )\n\n  motor(\n    formula,\n    data = datos,\n    ...\n  )\n\n}\n\nObservemos los nuevos argumentos:\n\nmotor = lm establece lm() como función predeterminada.\n... permite recibir argumentos adicionales y transmitirlos al motor de modelado.\n\nLa llamada interna:\nmotor(\n  formula,\n  data = datos,\n  ...\n)\nejecuta la función que hayamos recibido.\nProbemos la versión actualizada:\n\nmodelo_lm &lt;- crear_modelo(\n  datos = superstore,\n  respuesta = \"Profit\",\n  predictor = \"Sales\"\n)\n\nsummary(modelo_lm)\n\n\nCall:\nmotor(formula = formula, data = datos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-7397.5     2.6    14.6    21.7  5261.6 \n\nCoefficients:\n              Estimate Std. Error t value             Pr(&gt;|t|)    \n(Intercept) -12.732867   2.192459  -5.808        0.00000000653 ***\nSales         0.180067   0.003301  54.555 &lt; 0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 205.6 on 9992 degrees of freedom\nMultiple R-squared:  0.2295,    Adjusted R-squared:  0.2294 \nF-statistic:  2976 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\n\nTambién podemos indicar explícitamente el motor:\n\nmodelo_lm_2 &lt;- crear_modelo(\n  datos = superstore,\n  respuesta = \"Profit\",\n  predictor = \"Discount\",\n  motor = lm\n)\n\nsummary(modelo_lm_2)\n\n\nCall:\nmotor(formula = formula, data = datos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-6493.2   -54.9   -15.9     9.4  8332.4 \n\nCoefficients:\n            Estimate Std. Error t value            Pr(&gt;|t|)    \n(Intercept)   67.559      2.867   23.57 &lt;0.0000000000000002 ***\nDiscount    -249.051     11.075  -22.49 &lt;0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 228.6 on 9992 degrees of freedom\nMultiple R-squared:  0.04817,   Adjusted R-squared:  0.04808 \nF-statistic: 505.7 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\n\nLos dos ejemplos utilizan lm(). En el primero se utiliza el valor predeterminado; en el segundo lo indicamos explícitamente.\nLa función es más flexible porque ya no depende de una única función de modelado.\n\n¿Qué significa que una función reciba otra función?\nUna función que recibe otra función como argumento es una función de orden superior.\nNuestra crear_modelo() cumple esa característica porque recibe motor y posteriormente lo ejecuta.\nLa idea también aparece en Racket:\n(define (aplicar-operacion f x)\n  (f x))\nLa función aplicar-operacion recibe otra función, f, y la utiliza para procesar un argumento.\nEn R hacemos algo equivalente:\ncrear_modelo(\n  datos,\n  respuesta,\n  predictor,\n  motor = lm\n)\nLa función que recibe el argumento motor no necesita conocer todos los detalles de su implementación. Solo necesita poder invocarla con los argumentos correspondientes.\nEsta separación permite construir funciones más generales y reutilizables.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#una-misma-función-distintos-modelos-y-distintos-motores",
+    "href": "analysis/c15.html#una-misma-función-distintos-modelos-y-distintos-motores",
+    "title": "15. Construir modelos estadísticos",
+    "section": "7. Una misma función, distintos modelos y distintos motores",
+    "text": "7. Una misma función, distintos modelos y distintos motores\nHemos construido una función que recibe:\n\nUn conjunto de datos.\nEl nombre de una variable respuesta.\nUno o varios predictores.\nUna función de modelado.\nArgumentos adicionales para esa función.\n\nPodemos representar esta organización de la siguiente manera:\n                 crear_modelo()\n                       |\n           -------------------------\n           |           |           |\n         datos      fórmula       motor\n                       |           |\n                 crear_formula()  |\n                                   |\n                       ----------------------\n                       |                    |\n                      lm()              otro motor\n                       |                    |\n                  objeto lm          otro objeto\nLa función principal no necesita implementar el procedimiento estadístico. Su responsabilidad es organizar los componentes y delegar la ejecución en el motor recibido.\nPodemos incluso guardar diferentes motores en una lista:\nmotores &lt;- list(\n  frecuentista = lm,\n  bayesiano = rstanarm::stan_glm\n)\n\nis.function(motores$frecuentista)\n\nis.function(motores$bayesiano)\nAmbos resultados son TRUE.\nEsto confirma que podemos almacenar funciones como elementos de una lista y recuperarlas posteriormente.\nLa función crear_modelo() puede recibir cualquiera de ellas, siempre que proporcionemos los argumentos que el motor necesita.\nPor ejemplo, conceptualmente podríamos utilizar:\nmodelo_bayesiano &lt;- crear_modelo(\n  datos = superstore,\n  respuesta = \"Profit\",\n  predictor = \"Sales\",\n  motor = rstanarm::stan_glm,\n  family = gaussian(),\n  chains = 2,\n  iter = 1000,\n  seed = 1234,\n  refresh = 0\n)\nEste ejemplo utiliza la función general con el motor bayesiano. La función especializada crear_modelo_bayesiano() que construimos anteriormente ofrece una alternativa más sencilla cuando queremos mantener fijos sus parámetros.\nLa diferencia es de organización del código:\n\ncrear_modelo() permite intercambiar motores y transmitir argumentos.\ncrear_modelo_bayesiano() encapsula una configuración bayesiana concreta.\n\nNo necesitamos una única función para resolver todos los problemas. Podemos combinar funciones generales con funciones especializadas cuando eso haga el código más claro.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#cierre-construir-programas-que-construyen-modelos",
+    "href": "analysis/c15.html#cierre-construir-programas-que-construyen-modelos",
+    "title": "15. Construir modelos estadísticos",
+    "section": "8. Cierre: construir programas que construyen modelos",
+    "text": "8. Cierre: construir programas que construyen modelos\nEn este capítulo dimos un paso más en la construcción programática de análisis.\nComenzamos con una llamada directa a lm() y terminamos construyendo funciones que reciben datos, generan fórmulas y ejecutan distintos motores de modelado.\nLas ideas principales fueron:\n\nUna fórmula puede construirse a partir de cadenas de texto mediante reformulate().\nUna función puede recibir nombres de variables y construir fórmulas diferentes.\nPodemos encapsular la construcción de un modelo dentro de otra función.\nLos modelos son objetos que podemos inspeccionar y procesar mediante otras funciones.\nLas funciones también son objetos y pueden recibirse como argumentos.\nUna función de orden superior permite separar la organización del análisis del procedimiento que ejecuta el modelado.\n\nLa idea central no consiste en aprender a utilizar más funciones estadísticas, sino en comprender cómo podemos construir programas que generen otros componentes de un análisis.\nLa secuencia que hemos desarrollado puede resumirse así:\n[ ]\nEn los siguientes capítulos avanzaremos hacia una idea más general: construir un pequeño lenguaje que permita describir análisis y ejecutarlos mediante funciones que interpreten esas instrucciones.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#solución-1.-cambiar-el-predictor",
+    "href": "analysis/c15.html#solución-1.-cambiar-el-predictor",
+    "title": "15. Construir modelos estadísticos",
+    "section": "Solución 1. Cambiar el predictor",
+    "text": "Solución 1. Cambiar el predictor\nConstruimos los tres modelos:\n\nmi_modelo_sales &lt;- crear_modelo(\n  superstore,\n  \"Profit\",\n  \"Sales\"\n)\n\nmi_modelo_discount &lt;- crear_modelo(\n  superstore,\n  \"Profit\",\n  \"Discount\"\n)\n\nmi_modelo_quantity &lt;- crear_modelo(\n  superstore,\n  \"Profit\",\n  \"Quantity\"\n)\n\nConsultamos sus fórmulas:\n\nformula(mi_modelo_sales)\n\nProfit ~ Sales\n&lt;environment: 0x572fe9345b28&gt;\n\nformula(mi_modelo_discount)\n\nProfit ~ Discount\n&lt;environment: 0x572fe9296500&gt;\n\nformula(mi_modelo_quantity)\n\nProfit ~ Quantity\n&lt;environment: 0x572fe92136c0&gt;\n\n\nResultados:\nProfit ~ Sales\nProfit ~ Discount\nProfit ~ Quantity\nLo que cambia es el predictor de la fórmula. La variable respuesta permanece constante (Profit), mientras que el predictor cambia entre Sales, Discount y Quantity.\nLa función crear_modelo() no necesita modificarse. Podemos construir modelos diferentes cambiando sus argumentos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#solución-2.-construir-otra-fórmula",
+    "href": "analysis/c15.html#solución-2.-construir-otra-fórmula",
+    "title": "15. Construir modelos estadísticos",
+    "section": "Solución 2. Construir otra fórmula",
+    "text": "Solución 2. Construir otra fórmula\nPrimero construimos la fórmula con un predictor:\n\ncrear_formula(\n  \"Profit\",\n  \"Discount\"\n)\n\nProfit ~ Discount\n&lt;environment: 0x572fe8949d68&gt;\n\n\nResultado:\nProfit ~ Discount\nDespués pasamos un vector con dos predictores:\n\ncrear_formula(\n  \"Profit\",\n  c(\"Sales\", \"Discount\")\n)\n\nProfit ~ Sales + Discount\n&lt;environment: 0x572fe78bead0&gt;\n\n\nResultado:\nProfit ~ Sales + Discount\nNo es necesario crear otra función ni modificar la estructura de crear_formula().\nLa función reformulate() admite un vector de cadenas como argumento de predictores. Por eso nuestra función ya puede construir fórmulas con uno o varios predictores.\nEste ejercicio muestra cómo una función puede aprovechar la flexibilidad de otra función que utiliza internamente.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#solución-3.-cambiar-el-motor",
+    "href": "analysis/c15.html#solución-3.-cambiar-el-motor",
+    "title": "15. Construir modelos estadísticos",
+    "section": "Solución 3. Cambiar el motor",
+    "text": "Solución 3. Cambiar el motor\nConstruimos un modelo indicando explícitamente lm:\n\nmodelo_con_lm &lt;- crear_modelo(\n  superstore,\n  \"Profit\",\n  \"Quantity\",\n  motor = lm\n)\n\nConsultamos su clase y tipo:\n\nclass(modelo_con_lm)\n\n[1] \"lm\"\n\ntypeof(modelo_con_lm)\n\n[1] \"list\"\n\n\nResultados:\n[1] \"lm\"\n\n[1] \"list\"\nAhora utilizamos el valor predeterminado:\n\nmodelo_sin_lm &lt;- crear_modelo(\n  superstore,\n  \"Profit\",\n  \"Quantity\"\n)\n\nclass(modelo_sin_lm)\n\n[1] \"lm\"\n\ntypeof(modelo_sin_lm)\n\n[1] \"list\"\n\n\nY comparamos con una llamada directa:\n\nmodelo_directo &lt;- lm(\n  Profit ~ Quantity,\n  data = superstore\n)\n\nclass(modelo_directo)\n\n[1] \"lm\"\n\ntypeof(modelo_directo)\n\n[1] \"list\"\n\n\nEn los tres casos obtenemos:\n[1] \"lm\"\n\n[1] \"list\"\nSí. Las tres operaciones generan objetos de clase \"lm\" y tipo interno \"list\".\nEsto ocurre porque crear_modelo() utiliza lm() como motor predeterminado y, cuando indicamos motor = lm, ejecuta explícitamente esa misma función.\nLa llamada directa a lm() construye el modelo sin pasar por nuestra función intermediaria.\nLa diferencia está en cómo organizamos el código, no en la clase del modelo obtenido.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#solución-4.-construir-una-colección-de-modelos",
+    "href": "analysis/c15.html#solución-4.-construir-una-colección-de-modelos",
+    "title": "15. Construir modelos estadísticos",
+    "section": "Solución 4. Construir una colección de modelos",
+    "text": "Solución 4. Construir una colección de modelos\nPrimero construimos los tres modelos:\n\nmi_modelo_sales &lt;- crear_modelo(\n  superstore,\n  \"Profit\",\n  \"Sales\"\n)\n\nmi_modelo_discount &lt;- crear_modelo(\n  superstore,\n  \"Profit\",\n  \"Discount\"\n)\n\nmi_modelo_quantity &lt;- crear_modelo(\n  superstore,\n  \"Profit\",\n  \"Quantity\"\n)\n\nDespués los guardamos en una lista:\n\nmis_modelos &lt;- list(\n  mis_sales = mi_modelo_sales,\n  mis_discounts = mi_modelo_discount,\n  mis_quantities = mi_modelo_quantity\n)\n\nFinalmente utilizamos lapply():\n\nlapply(\n  mis_modelos,\n  formula\n)\n\n$mis_sales\nProfit ~ Sales\n&lt;environment: 0x572feb686cc0&gt;\n\n$mis_discounts\nProfit ~ Discount\n&lt;environment: 0x572feb6ee448&gt;\n\n$mis_quantities\nProfit ~ Quantity\n&lt;environment: 0x572feb74ff28&gt;\n\n\nEl resultado contiene las tres fórmulas:\n$mis_sales\nProfit ~ Sales\n\n$mis_discounts\nProfit ~ Discount\n\n$mis_quantities\nProfit ~ Quantity\nmis_modelos es una lista que contiene tres objetos de modelado.\nLa función lapply() recorre sus elementos y aplica formula() a cada uno.\nNo necesitamos escribir tres llamadas independientes a formula(). Podemos aplicar la misma operación a todos los modelos mediante una función.\nEste ejercicio combina tres ideas importantes:\n\nLos modelos son objetos.\nPodemos almacenar objetos en listas.\nPodemos procesar colecciones de objetos utilizando funciones de orden superior como lapply().",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
+  },
+  {
+    "objectID": "analysis/c15.html#solución-5.-construir-un-modelo-bayesiano",
+    "href": "analysis/c15.html#solución-5.-construir-un-modelo-bayesiano",
+    "title": "15. Construir modelos estadísticos",
+    "section": "Solución 5. Construir un modelo bayesiano",
+    "text": "Solución 5. Construir un modelo bayesiano\nConstruimos el modelo:\nmodelo_bayesiano_discount &lt;- crear_modelo_bayesiano(\n  datos = superstore,\n  respuesta = \"Profit\",\n  predictor = \"Discount\"\n)\nConsultamos sus intervalos posteriores:\nintervalop_discount_profit &lt;- posterior_interval(\n  modelo_bayesiano_discount\n)\n\nintervalop_discount_profit\n\n                    5%        95%\n(Intercept)   62.97996   72.36407\nDiscount    -266.81926 -230.76299\nsigma        225.84555  231.20721\n\n\nEn el experimento realizado se obtuvieron estos resultados:\n\n\n\nParámetro\n5 %\n95 %\n\n\n\n\nIntercepto\n62.980\n72.364\n\n\nDiscount\n-266.819\n-230.763\n\n\nsigma\n225.846\n231.207\n\n\n\nTambién podemos consultar el resumen del modelo\nsummary(modelo_bayesiano_discount)\nque presentó:\n\n\n\nParámetro\nMedia\nDesviación estándar\n\n\n\n\nIntercepto\n67.6\n2.8\n\n\nDiscount\n-249.4\n11.0\n\n\nsigma\n228.5\n1.7\n\n\n\nTambién podemos imprimir el modelo:\nRespuesta corregida:\nLa salida del modelo bayesiano y la del modelo frecuentista presentan estructuras diferentes, aunque ambos procedimientos pueden construirse mediante funciones con argumentos similares.\nEn nuestro caso, crear_modelo_bayesiano() también recibe los datos, la variable respuesta y el predictor. Después construye una fórmula y ejecuta el motor stan_glm().\nLa diferencia está en el procedimiento utilizado y en el objeto que devuelve cada motor.\nPodemos comprobarlo:\nclass(mi_bayesiano_discount)\n\ntypeof(mi_bayesiano_discount)\nEl modelo bayesiano tiene las clases:\n\"stanreg\" \"glm\" \"lm\"\nY su tipo interno es:\n\"list\"\nEn cambio, un modelo construido con lm() tiene clase \"lm\" y también utiliza una lista como estructura interna.\nPor tanto, ambos objetos comparten una característica de implementación, pero no son equivalentes.\nEl objeto stan_glm() conserva información adicional relacionada con el procedimiento bayesiano y dispone de métodos específicos para imprimirlo, resumirlo y consultar sus resultados.\nLa conclusión importante es que podemos utilizar una arquitectura de funciones similar para construir modelos mediante motores diferentes, sin que eso signifique que los modelos resultantes sean idénticos.\n\nIdea final del capítulo\nHemos construido una función que no se limita a realizar una operación estadística. Recibe instrucciones, construye una fórmula y ejecuta otra función que produce un objeto de modelado.\nEsto nos acerca a una idea fundamental de la metaprogramación: utilizar el propio lenguaje para construir programas que, a su vez, construyen y ejecutan otros programas.",
+    "crumbs": [
+      "Inicio",
+      "PARTE III — CONSTRUIR ANÁLISIS.",
+      "15. Construir modelos estadísticos"
+    ]
   }
 ]
