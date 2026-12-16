@@ -1,0 +1,619 @@
+---
+title: "16. ¿Qué es realmente un lenguaje?"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| message: false
+#| echo: false
+ 
+library(tidyverse)
+library(dplyr)
+#library(ggplot2)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+
+
+options(scipen = 999)
+```
+
+## 1. El problema: tenemos funciones, pero ¿tenemos un lenguaje?
+
+En los capítulos anteriores hemos aprendido a construir funciones que realizan distintas tareas.
+
+Por ejemplo, podemos crear una función que calcule las ventas y las ganancias por categoría:
+
+```{r}
+analizar_ventas <- function(datos) {
+
+  datos |>
+    group_by(Category) |>
+    summarise(
+      ventas = sum(Sales),
+      ganancias = sum(Profit),
+      .groups = "drop"
+    )
+
+}
+```
+
+Y después ejecutarla:
+
+```{r}
+analizar_ventas(superstore)
+```
+
+Esta función resuelve un problema concreto. Recibe un conjunto de datos, agrupa sus observaciones por categoría y calcula dos indicadores.
+
+También podemos escribir directamente las operaciones:
+
+```{r}
+superstore |>
+  group_by(Category) |>
+  summarise(
+    ventas = sum(Sales),
+    ganancias = sum(Profit),
+    .groups = "drop"
+  )
+```
+
+Ambas alternativas permiten obtener el mismo tipo de resultado.
+
+Sin embargo, imaginemos que queremos realizar muchos análisis diferentes:
+
+- Calcular las ventas por categoría.
+- Calcular las ganancias por segmento.
+- Comparar las ventas entre regiones.
+- Examinar las ventas por subcategoría.
+- Construir gráficos.
+- Ajustar modelos para estudiar relaciones entre variables.
+
+Podríamos crear una función para cada análisis. Pero, a medida que aumentara el número de tareas, también crecería la cantidad de funciones que tendríamos que mantener y coordinar.
+
+Surge entonces una pregunta:
+
+**¿Podríamos describir un análisis mediante un conjunto de instrucciones y hacer que un programa se encargue de interpretarlas?**
+
+Esta pregunta nos introduce en una idea fundamental de la programación: los lenguajes.
+
+## 2. ¿Qué es un lenguaje?
+
+Cuando pensamos en un lenguaje de programación, normalmente pensamos en R, Python, Java o algún otro lenguaje conocido.
+
+Pero podemos comenzar con una idea más sencilla.
+
+Un lenguaje es un sistema que permite expresar información e instrucciones mediante elementos organizados de acuerdo con ciertas reglas.
+
+En un lenguaje de programación podemos reconocer, al menos, estos componentes:
+
+- **Símbolos:** los elementos que utilizamos para construir instrucciones.
+- **Sintaxis:** las reglas que determinan cómo podemos organizarlos.
+- **Instrucciones:** las expresiones que describen qué queremos hacer.
+- **Significado:** la operación que representa cada instrucción.
+- **Ejecución:** el proceso mediante el cual el programa realiza las operaciones solicitadas.
+
+Veamos un ejemplo sencillo en R:
+
+```{r}
+10 + 20
+```
+
+En esta expresión encontramos:
+
+- Los números `10` y `20`.
+- El símbolo `+`.
+- Una estructura que combina ambos números mediante una operación.
+
+La expresión tiene una sintaxis reconocible y un significado: sumar dos valores.
+
+R puede interpretar esa expresión y producir un resultado.
+
+La idea importante es que un lenguaje no consiste solamente en tener palabras o símbolos. También necesitamos reglas que permitan organizarlos e interpretar lo que expresan.
+
+## 3. ¿Podemos reconocer un lenguaje dentro de R?
+
+Observemos el siguiente código:
+
+```{r}
+library(dplyr)
+
+superstore |>
+  filter(Category == "Technology") |>
+  group_by(`Sub-Category`) |>
+  summarise(
+    ventas = sum(Sales),
+    .groups = "drop"
+  )
+```
+
+Este código utiliza funciones de `dplyr` para expresar una serie de operaciones sobre un conjunto de datos.
+
+Podemos leerlo de la siguiente manera:
+
+1. Partimos de los datos de `superstore`.
+2. Seleccionamos las filas correspondientes a la categoría Technology.
+3. Agrupamos las observaciones por subcategoría.
+4. Calculamos las ventas totales de cada grupo.
+
+El resultado contiene las ventas de las subcategorías de Technology: Accessories, Copiers, Machines y Phones.
+
+Lo interesante es que no necesitamos escribir manualmente cada operación de selección, agrupación y resumen. Podemos expresar el análisis mediante una secuencia de instrucciones que `dplyr` sabe interpretar.
+
+Examinemos las funciones principales.
+
+### 3.1. filter(): seleccionar observaciones
+
+```{r}
+superstore |>
+  filter(Category == "Technology")
+```
+
+`filter()` conserva las filas que cumplen una condición.
+
+En este caso, selecciona las observaciones cuya columna `Category` contiene el valor `"Technology"`.
+
+La función no calcula ventas ni ganancias. Su tarea es seleccionar registros.
+
+### 3.2. group_by(): establecer grupos
+
+```{r}
+superstore |>
+  group_by(Category)
+```
+
+`group_by()` establece una agrupación de acuerdo con una o varias variables.
+
+En este ejemplo, los datos quedan agrupados por categoría.
+
+Esto permite que las operaciones posteriores se realicen considerando cada grupo por separado.
+
+Es importante distinguir que `group_by()` no calcula por sí misma un resumen. Prepara los datos para que otras operaciones puedan trabajar con los grupos definidos.
+
+### 3.3. summarise(): calcular resúmenes
+
+```{r}
+superstore |>
+  group_by(Category) |>
+  summarise(
+    ventas = sum(Sales),
+    .groups = "drop"
+  )
+```
+
+`summarise()` calcula uno o varios valores resumidos.
+
+En este caso, calcula la suma de `Sales` para cada categoría.
+
+El resultado contiene una fila por categoría y una columna con las ventas totales.
+
+Podemos observar que cada función tiene una responsabilidad específica:
+
+| Función | Responsabilidad |
+|:--|:--|
+| `filter()` | Seleccionar filas que cumplen una condición. |
+| `group_by()` | Establecer grupos de observaciones. |
+| `summarise()` | Calcular valores resumidos. |
+
+Estas funciones pueden combinarse para expresar análisis más complejos.
+
+## 4. dplyr como lenguaje especializado
+
+¿Podríamos realizar las mismas operaciones sin utilizar `dplyr`?
+
+Sí. R dispone de otras herramientas para seleccionar, agrupar y resumir datos.
+
+Por ejemplo, podemos calcular directamente las ventas totales:
+
+```{r}
+sum(superstore$Sales)
+```
+
+Y también podemos calcular la ganancia promedio:
+
+```{r}
+mean(superstore$Profit)
+```
+
+Sin embargo, `dplyr` ofrece una forma particular de organizar y expresar operaciones sobre datos.
+
+Sus funciones tienen responsabilidades reconocibles y pueden combinarse mediante el operador `|>`.
+
+Por eso podemos considerar que `dplyr` ofrece una interfaz especializada para trabajar con datos.
+
+No es necesario afirmar que `dplyr` sea un lenguaje completamente independiente de R. Sus funciones forman parte de un paquete que opera dentro de R y utiliza las capacidades del lenguaje.
+
+Lo importante es reconocer que proporciona una manera especializada de expresar determinadas tareas.
+
+Un lenguaje no tiene que servir para resolver todos los problemas posibles. Puede estar diseñado para expresar con claridad las operaciones de un dominio particular.
+
+A este tipo de construcción se la conoce como **lenguaje específico de dominio**, o DSL (*Domain-Specific Language*).
+
+Algunos ejemplos conocidos son:
+
+- SQL, especializado en expresar consultas y operaciones sobre bases de datos.
+- `dplyr`, especializado en operaciones de transformación y resumen de datos.
+- `ggplot2`, que proporciona una forma especializada de describir gráficos.
+
+Cada uno permite expresar tareas de un ámbito particular mediante sus propias convenciones.
+
+En nuestro proyecto también construiremos un pequeño lenguaje especializado, pero estará orientado a describir análisis de Business Analytics.
+
+## 5. Sintaxis y significado: dos cosas diferentes
+
+Para comprender cómo funciona un lenguaje, necesitamos distinguir entre la forma de una instrucción y lo que esa instrucción significa.
+
+Consideremos esta expresión:
+
+```{r}
+sum(superstore$Sales)
+```
+
+Podemos identificar:
+
+- `sum`: el nombre de la función.
+- `superstore$Sales`: el argumento que recibe.
+- Los paréntesis: delimitan la llamada a la función.
+
+Esta es la estructura de la expresión.
+
+Su significado es calcular la suma de los valores de la columna `Sales` del conjunto de datos `superstore`.
+
+La sintaxis nos permite reconocer cómo está construida la expresión. El significado nos permite comprender qué operación representa.
+
+Esta distinción será importante cuando construyamos nuestro propio lenguaje.
+
+Por ahora, no necesitamos que R ejecute instrucciones nuevas ni que interprete estructuras complejas. Primero debemos aprender a reconocer que una instrucción tiene una organización y que esa organización representa una intención.
+
+## 6. El código también puede ser tratado como un objeto
+
+En los capítulos anteriores hemos trabajado con expresiones y aprendimos que R puede representar código sin ejecutarlo inmediatamente.
+
+Recordemos una herramienta que ya conocemos:
+
+```{r}
+quote(10 + 20)
+```
+
+La función `quote()` devuelve la expresión sin evaluarla.
+
+Podemos guardar esa expresión en un objeto:
+
+```{r}
+expresion <- quote(10 + 20)
+
+expresion
+```
+
+Ahora examinemos algunas características:
+
+```{r}
+typeof(expresion)
+
+class(expresion)
+```
+
+En este caso, `typeof()` devuelve `"language"` y `class()` devuelve `"call"`.
+
+Esto nos muestra que la expresión no es simplemente un texto que contiene los caracteres `10 + 20`. R la reconoce como una estructura que representa una llamada.
+
+Podemos solicitar su evaluación mediante `eval()`:
+
+```{r}
+eval(expresion)
+```
+
+El resultado es:
+
+```text
+30
+```
+
+Aquí aparecen dos situaciones diferentes:
+
+1. Tenemos una expresión que representa una operación.
+2. Podemos solicitar a R que evalúe esa expresión.
+
+Esta distinción es una de las bases de la metaprogramación.
+
+Sin embargo, en este capítulo no vamos a construir instrucciones dinámicas ni a desarrollar un intérprete. Nuestro objetivo es comprender qué significa expresar operaciones mediante un lenguaje.
+
+En los capítulos siguientes retomaremos estas ideas para diseñar una representación de las instrucciones de nuestro propio lenguaje.
+
+## 7. Una conexión con Racket
+
+La idea de separar una expresión de su evaluación también aparece en lenguajes de la familia Lisp, como Racket.
+
+Por ejemplo, en Racket podemos escribir:
+
+```racket
+(+ 10 20)
+```
+
+La expresión se evalúa y produce `30`.
+
+Pero también podemos escribir:
+
+```racket
+'(+ 10 20)
+```
+
+El apóstrofo permite obtener la expresión sin evaluarla.
+
+En R podemos realizar una operación conceptualmente relacionada:
+
+```r
+quote(10 + 20)
+```
+
+En ambos casos encontramos una idea fundamental: el código puede tratarse como una estructura que podemos examinar antes de ejecutarla.
+
+No debemos asumir que R y Racket representan internamente sus expresiones de manera idéntica. Cada lenguaje tiene sus propias reglas y estructuras.
+
+Lo que nos interesa es la conexión conceptual: **un programa puede manipular expresiones, además de ejecutarlas**.
+
+Esta capacidad será esencial cuando comencemos a diseñar nuestro pequeño lenguaje de análisis.
+
+## 8. Nuestro dominio: Business Analytics
+
+Regresemos al problema que motivó este capítulo.
+
+Tenemos un conjunto de datos y queremos realizar distintos análisis.
+
+Por ejemplo:
+
+- Calcular las ventas por categoría.
+- Calcular las ganancias por segmento.
+- Representar las ventas por región.
+- Comparar resultados entre subcategorías.
+- Ajustar modelos para estudiar relaciones entre variables.
+
+Cada tarea puede realizarse utilizando funciones de R y paquetes como `dplyr` y `ggplot2`.
+
+Pero queremos explorar una alternativa: describir lo que deseamos hacer mediante instrucciones organizadas.
+
+Imaginemos que escribimos:
+
+```text
+analizar:
+
+    datos = superstore
+
+    resumen:
+        ventas por categoría
+```
+
+Esta descripción todavía no es código ejecutable de R.
+
+Es una manera de expresar nuestra intención.
+
+Podemos identificar algunos elementos:
+
+| Elemento | Significado |
+|:--|:--|
+| `analizar` | Indica el tipo de tarea general. |
+| `datos` | Identifica el conjunto de datos. |
+| `resumen` | Indica que queremos obtener un resultado resumido. |
+| `ventas por categoría` | Describe el cálculo que deseamos realizar. |
+
+Ahora agreguemos una visualización:
+
+```text
+analizar:
+
+    datos = superstore
+
+    resumen:
+        ganancias por segmento
+
+    visualizacion:
+        gráfico de ganancias por segmento
+```
+
+La descripción contiene más información que la anterior, pero conserva una estructura reconocible.
+
+Podemos comprender qué datos queremos utilizar, qué resultado buscamos y qué tipo de representación deseamos obtener.
+
+Todavía no hemos definido cómo R ejecutaría estas instrucciones.
+
+Y eso está bien.
+
+Antes de construir un programa que interprete instrucciones, necesitamos decidir cómo serán esas instrucciones y qué significará cada una.
+
+## 9. ¿Qué queremos construir?
+
+Nuestro objetivo en esta sección del libro será desarrollar progresivamente un pequeño lenguaje especializado para describir análisis de Business Analytics.
+
+No pretendemos crear un sustituto de R ni un lenguaje de programación de propósito general.
+
+Queremos construir una herramienta que permita expresar tareas habituales de análisis de manera organizada.
+
+La idea es avanzar progresivamente:
+
+1. Diseñar una estructura para representar las instrucciones.
+2. Establecer qué información debe contener cada instrucción.
+3. Definir cómo validar esas instrucciones.
+4. Construir un mecanismo que pueda interpretarlas.
+5. Utilizarlo para coordinar operaciones descriptivas, gráficos y modelos.
+
+En otras palabras, queremos pasar de escribir instrucciones directamente mediante funciones individuales a describir un análisis de una manera más organizada.
+
+La metaprogramación nos proporcionará herramientas para trabajar con las expresiones y estructuras necesarias.
+
+Pero antes de utilizar esas herramientas, debemos diseñar correctamente nuestro lenguaje.
+
+## 10. Ejercicios
+
+Los siguientes ejercicios permiten comprobar si comprendemos la relación entre las instrucciones, su estructura y las operaciones que representan.
+
+No necesitamos construir funciones ni escribir un intérprete todavía.
+
+### Ejercicio 1. Describir un análisis
+
+Imagina que trabajas con el dataset Superstore.
+
+Quieres conocer las ventas totales por categoría.
+
+Escribe en lenguaje natural las instrucciones necesarias para realizar ese análisis.
+
+Identifica:
+
+- Los datos que necesitas.
+- La operación que deseas realizar.
+- La variable que utilizarás para agrupar.
+- El resultado que esperas obtener.
+
+No escribas código todavía.
+
+**Respuesta**
+
+Para conocer las ventas totales por categoría necesitamos:
+
+- **Datos:** el conjunto de datos `superstore`.
+- **Operación:** agrupar las observaciones y calcular la suma de las ventas.
+- **Variable de agrupación:** `Category`.
+- **Resultado esperado:** una tabla con una fila por categoría y una columna que contenga las ventas totales de cada una.
+
+### Ejercicio 2. Identificar los elementos de un lenguaje
+
+Observa esta instrucción:
+
+```text
+resumir ventas por categoría
+```
+
+Identifica:
+
+- ¿Qué palabra representa la operación?
+- ¿Qué palabra representa la variable?
+- ¿Qué palabra representa la agrupación?
+- ¿Qué información necesitaría R para ejecutar esta instrucción?
+
+No necesitas construir ninguna función.
+
+**Respuesta**
+
+- **Operación:** `resumir`.
+- **Variable:** `ventas`.
+- **Agrupación:** `categoría`.
+- **Información adicional:** R necesitaría conocer el conjunto de datos que debe utilizar, los nombres reales de las columnas y la operación concreta que debe aplicar a la variable.
+
+Por ejemplo, si queremos calcular las ventas totales, podríamos traducir esta descripción a operaciones de `dplyr`:
+
+```r
+superstore |>
+  group_by(Category) |>
+  summarise(
+    ventas = sum(Sales),
+    .groups = "drop"
+  )
+```
+
+Hay una distinción importante: en la instrucción en lenguaje natural hablamos de `ventas` y `categoría`; en la implementación concreta de este dataset utilizamos las columnas `Sales` y `Category`, junto con las funciones `sum()`, `group_by()` y `summarise()`.
+
+La instrucción describe lo que queremos hacer. El código especifica cómo realizarlo en R.
+
+### Ejercicio 3. Reconocer un lenguaje especializado
+
+Observa este código:
+
+```r
+superstore |>
+  filter(Category == "Technology") |>
+  group_by(`Sub-Category`) |>
+  summarise(
+    ventas = sum(Sales),
+    .groups = "drop"
+  )
+```
+
+Responde:
+
+- ¿Qué operación realiza `filter()`?
+- ¿Qué función cumple `group_by()`?
+- ¿Qué calcula `summarise()`?
+- ¿Por qué podemos considerar que `dplyr` ofrece una forma especializada de expresar operaciones sobre datos?
+
+**Respuesta**
+
+1. `filter()` selecciona las filas cuya columna `Category` contiene el valor `"Technology"`. Las demás filas no forman parte del resultado.
+
+2. `group_by()` establece grupos de observaciones según los valores de la columna `Sub-Category`. Esto permite que las operaciones posteriores se realicen por separado para cada subcategoría.
+
+3. `summarise()` calcula la suma de `Sales` dentro de cada grupo y presenta el resultado en una columna llamada `ventas`. Por tanto, obtenemos las ventas totales de cada subcategoría de Technology.
+
+4. `dplyr` ofrece una forma especializada de expresar operaciones sobre datos porque proporciona funciones con responsabilidades específicas que pueden combinarse para describir tareas como seleccionar filas, agrupar observaciones y calcular resúmenes. Estas operaciones también podrían realizarse mediante otras herramientas de R, pero `dplyr` ofrece una manera organizada y particular de expresarlas.
+
+### Ejercicio 4. Diseñar una pequeña sintaxis
+
+Imagina que quieres expresar un análisis de ganancias por segmento.
+
+Diseña una instrucción utilizando lenguaje natural estructurado.
+
+Por ejemplo:
+
+```text
+analizar:
+
+    datos = superstore
+
+    resumen:
+        ganancias por segmento
+```
+
+Ahora modifica tu descripción para solicitar también un gráfico.
+
+No necesitas preocuparte todavía por cómo ejecutarías esas instrucciones.
+
+Lo importante es que sean comprensibles y consistentes.
+
+**Respuesta**
+
+```text
+analizar:
+
+    datos = superstore
+
+    resumen:
+        ganancias totales por segmento
+
+    visualizacion:
+        gráfico de barras de ganancias totales por segmento
+```
+
+La palabra "totales" permite precisar que queremos sumar las ganancias y no calcular su promedio.
+
+Además, la instrucción de visualización indica qué resultado gráfico esperamos obtener.
+
+No estamos definiendo todavía una sintaxis formal ni un código ejecutable. Estamos diseñando una descripción comprensible de nuestro análisis.
+
+## 11. Cierre: primero diseñar, después interpretar
+
+En este capítulo hemos ampliado nuestra forma de pensar sobre los programas.
+
+Hasta ahora hemos construido funciones que realizan tareas específicas y hemos aprendido a trabajar con expresiones como objetos.
+
+Ahora hemos dado un paso adicional: reconocer que podemos organizar instrucciones mediante un lenguaje especializado para un dominio concreto.
+
+También hemos distinguido entre la sintaxis de una instrucción y el significado de la operación que representa.
+
+La idea central es sencilla:
+
+**Antes de construir un programa que interprete instrucciones, necesitamos decidir cómo serán esas instrucciones y qué significarán.**
+
+En el siguiente capítulo comenzaremos a trabajar precisamente con ese problema.
+
+Diseñaremos las especificaciones de nuestro pequeño lenguaje de análisis: qué información deberá contener, cómo se organizará y qué reglas deberá respetar.
+
+Todavía no construiremos el intérprete. Primero necesitamos una representación clara y consistente de aquello que queremos expresar.

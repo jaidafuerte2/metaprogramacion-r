@@ -1,0 +1,832 @@
+---
+title: "16. ¿Qué es realmente un lenguaje?"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| message: false
+#| echo: false
+ 
+library(tidyverse)
+library(dplyr)
+#library(ggplot2)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+# Cargar modelos de rstanarm
+#summary_bayes_sales_profit <- readRDS("../R/c15/summary_bayes_sales_profit.rds")
+#intervalop_sales_profit <- readRDS("../R/c15/intervalop_sales_profit.rds")
+#intervalop_discount_profit <- readRDS("../R/c15/intervalop_discount_profit.rds")
+#summary_discount_profit <- readRDS("../R/c15/summary_discount_profit.rds")
+#bayesian_inspect_list <- readRDS("../R/c15/bayesian_inspect_list.rds")
+
+options(scipen = 999)
+```
+
+# 1. El problema: tenemos herramientas, pero todavía no tenemos un lenguaje
+
+Durante los capítulos anteriores hemos construido distintas herramientas para trabajar con datos.
+
+Hemos aprendido a:
+
+- Crear fórmulas programáticamente.
+- Realizar análisis descriptivos.
+- Generar gráficos.
+- Construir pipelines.
+- Crear modelos.
+- Utilizar funciones para automatizar análisis.
+
+Por ejemplo, podemos realizar un análisis de ventas por categoría utilizando `dplyr`:
+
+```{r}
+library(dplyr)
+
+analisis <- superstore |>
+  group_by(Category) |>
+  summarise(
+    ventas = sum(Sales),
+    ganancias = sum(Profit),
+    .groups = "drop"
+  )
+
+analisis
+```
+
+También podemos construir una función que realice ese trabajo:
+
+```{r}
+analizar_ventas <- function(datos) {
+
+  datos |>
+    group_by(Category) |>
+    summarise(
+      ventas = sum(Sales),
+      ganancias = sum(Profit),
+      .groups = "drop"
+    )
+
+}
+```
+
+Ahora podemos ejecutar:
+
+```{r}
+analizar_ventas(superstore)
+```
+
+Tenemos una función que recibe datos y devuelve un análisis.
+
+Pero imaginemos que queremos realizar diferentes análisis:
+
+- Ventas por categoría.
+- Ganancias por segmento.
+- Ventas por región.
+- Ganancias por subcategoría.
+
+Podríamos construir una función para cada situación, pero pronto tendríamos demasiadas funciones.
+
+También podríamos construir funciones cada vez más generales, capaces de recibir diferentes variables y operaciones.
+
+Eso es precisamente lo que hemos venido haciendo.
+
+Sin embargo, aparece una pregunta nueva:
+
+**¿Y si pudiéramos describir un análisis completo mediante nuestras propias instrucciones?**
+
+Por ejemplo:
+
+```text
+analizar:
+
+    datos = superstore
+
+    resumen:
+        ventas por categoría
+
+    modelo:
+        Profit ~ Sales
+
+    resultado:
+        tabla y gráfico
+```
+
+Esta descripción todavía no es código ejecutable.
+
+Es una manera de expresar lo que queremos que haga nuestro programa.
+
+Y aquí comienza nuestro siguiente problema.
+
+Queremos pasar de escribir instrucciones individuales a diseñar una forma organizada de describir análisis.
+
+# 2. La pregunta: ¿qué hace que algo sea un lenguaje?
+
+Pensemos en algo que utilizamos todos los días: el lenguaje natural.
+
+Podemos escribir:
+
+"Calcula las ventas totales de cada categoría".
+
+Esta frase comunica una intención.
+
+Sin embargo, para que R pueda realizar ese trabajo, necesitamos expresar esa intención mediante instrucciones que el lenguaje pueda ejecutar.
+
+Por ejemplo:
+
+```{r}
+superstore |>
+  group_by(Category) |>
+  summarise(
+    ventas = sum(Sales),
+    .groups = "drop"
+  )
+```
+
+Observemos que tenemos dos maneras de expresar una misma intención:
+
+| Lenguaje natural | Instrucciones en R |
+|---|---|
+| Calcula las ventas | `sum(Sales)` |
+| Para cada categoría | `group_by(Category)` |
+| Presenta el resultado | `summarise()` |
+
+El lenguaje natural permite comunicar una idea a una persona.
+
+El código permite expresar operaciones siguiendo las reglas de un lenguaje de programación.
+
+Pero ¿qué elementos encontramos en cualquier lenguaje de programación?
+
+Podemos comenzar identificando cinco:
+
+1. **Símbolos:** los elementos que utilizamos para escribir.
+2. **Sintaxis:** las reglas que indican cómo podemos combinarlos.
+3. **Instrucciones:** las construcciones que expresan qué queremos hacer.
+4. **Significado:** lo que representa cada construcción.
+5. **Ejecución:** el proceso mediante el cual se realiza la operación solicitada.
+
+No necesitamos todavía estudiar teoría formal de lenguajes.
+
+Nos basta con comprender que un lenguaje proporciona una manera organizada de expresar instrucciones y establecer qué significan.
+
+# 3. El experimento: R ya contiene pequeños lenguajes
+
+Antes de construir uno propio, observemos algo interesante.
+
+Dentro de R existen herramientas que utilizan formas particulares de expresar operaciones.
+
+Por ejemplo, `dplyr`.
+
+Ejecutemos:
+
+```{r}
+names(superstore)
+```
+
+
+```{r}
+superstore |>
+  filter(Category == "Technology") |>
+  group_by(`Sub-Category`) |>
+  summarise(
+    ventas = sum(Sales),
+    .groups = "drop"
+  )
+```
+
+¿Qué estamos haciendo?
+
+Estamos utilizando una secuencia de instrucciones que permite expresar un análisis.
+
+Podemos identificar:
+
+- `filter()` para seleccionar observaciones.
+- `group_by()` para definir agrupaciones.
+- `summarise()` para calcular resúmenes.
+- `sum()` para obtener totales.
+
+Ahora observemos otra forma de escribirlo:
+
+```{r}
+superstore |>
+  filter(Category == "Furniture") |>
+  summarise(
+    ventas_totales = sum(Sales),
+    ganancia_total = sum(Profit)
+  )
+```
+
+La estructura general es familiar.
+
+Cambiamos algunos elementos, pero seguimos utilizando las mismas reglas.
+
+Esto nos permite realizar una primera observación:
+
+**No necesitamos construir un lenguaje completamente nuevo para expresar instrucciones especializadas. Podemos utilizar las capacidades de un lenguaje existente para crear formas de expresión orientadas a un dominio concreto.**
+
+En este caso, R proporciona el lenguaje general y `dplyr` ofrece una interfaz especializada para expresar operaciones sobre datos.
+
+Más adelante veremos que también podemos construir nuestras propias interfaces.
+
+# 4. Una observación importante: las instrucciones tienen estructura
+
+Veamos una llamada sencilla:
+
+```r
+sum(superstore$Sales)
+```
+
+Podemos identificar tres elementos:
+
+- El nombre de una operación: `sum`.
+- Los argumentos de esa operación: `superstore$Sales`.
+- Una relación entre ambos: estamos solicitando que se aplique `sum()` a esos datos.
+
+Ahora observemos:
+
+```r
+mean(superstore$Profit)
+```
+
+La estructura es prácticamente la misma.
+
+Cambiamos la operación, pero mantenemos la forma general.
+
+Esto es importante porque un lenguaje no consiste solamente en una colección de palabras.
+
+También necesita reglas que permitan combinar sus elementos.
+
+Por ejemplo, podríamos imaginar una instrucción para nuestro futuro lenguaje:
+
+```text
+resumir ventas por categoría
+```
+
+Y otra:
+
+```text
+resumir ganancias por segmento
+```
+
+Aunque utilizan palabras diferentes, ambas expresan una operación de resumen.
+
+Todavía no sabemos cómo representaremos esas instrucciones internamente.
+
+Eso será parte del trabajo de los siguientes capítulos.
+
+Por ahora, lo importante es reconocer que estamos comenzando a diseñar una forma de expresión.
+
+# 5. Sintaxis y significado: dos cosas diferentes
+
+Imaginemos que escribimos lo siguiente:
+
+```r
+sum(superstore$Sales)
+```
+
+La instrucción respeta las reglas sintácticas de R.
+
+Ahora imaginemos que escribimos:
+
+```r
+sum(superstore$Sales
+```
+
+Nos falta cerrar un paréntesis.
+
+R no puede interpretar correctamente la instrucción porque su estructura está incompleta.
+
+Esto nos permite distinguir dos conceptos.
+
+## 5.1. Sintaxis
+
+La sintaxis establece cómo deben organizarse los elementos de un lenguaje.
+
+Por ejemplo, en R podemos escribir:
+
+```r
+sum(superstore$Sales)
+```
+
+Pero no podemos escribir:
+
+```r
+sum superstore$Sales
+```
+
+como si ambas formas fueran equivalentes.
+
+La primera respeta la sintaxis de una llamada a función.
+
+La segunda no representa una llamada válida con esa estructura.
+
+## 5.2. Significado
+
+Ahora imaginemos que escribimos:
+
+```r
+sum(superstore$Sales)
+```
+
+La instrucción es sintácticamente válida.
+
+Pero ¿qué significa?
+
+Significa que queremos calcular la suma de los valores contenidos en la variable `Sales`.
+
+Podemos comprobarlo:
+
+```{r}
+sum(superstore$Sales)
+```
+
+La sintaxis nos permite construir una instrucción válida.
+
+Su significado nos indica qué operación representa.
+
+Esta distinción será fundamental cuando construyamos nuestro propio lenguaje.
+
+No bastará con decidir cómo escribir las instrucciones.
+
+También tendremos que decidir qué debe hacer R cuando encuentre cada una de ellas.
+
+# 6. ¿Qué es un DSL?
+
+Hasta ahora hemos hablado de lenguajes en general.
+
+Pero nuestro objetivo es más específico.
+
+No queremos construir otro lenguaje de programación que permita resolver cualquier problema.
+
+Queremos construir uno que permita describir análisis de Business Analytics.
+
+Aquí aparece el concepto de:
+
+**DSL — Domain Specific Language.**
+
+Podemos traducirlo como lenguaje específico de dominio.
+
+Un DSL es un lenguaje diseñado para expresar de manera conveniente problemas pertenecientes a un área particular.
+
+Por ejemplo:
+
+| Dominio | Tipo de lenguaje especializado |
+|---|---|
+| Bases de datos | SQL |
+| Manipulación de datos en R | dplyr |
+| Visualización estadística | Gramática de gráficos de ggplot2 |
+| Diseño de páginas web | HTML |
+| Análisis de datos | Nuestro futuro DSL |
+
+Cada uno permite expresar operaciones relacionadas con un dominio particular.
+
+SQL, por ejemplo, está diseñado para trabajar con datos almacenados en bases de datos.
+
+Podemos escribir:
+
+```sql
+SELECT
+    Category,
+    SUM(Sales)
+FROM superstore
+GROUP BY Category;
+```
+
+No necesitamos explicar al sistema cómo recorrer cada fila individualmente.
+
+Expresamos qué resultado queremos obtener mediante una sintaxis especializada.
+
+Algo parecido queremos conseguir con nuestro lenguaje.
+
+## 6.1. Un lenguaje general y un lenguaje especializado
+
+Podemos distinguir:
+
+**Lenguaje de propósito general**
+
+R permite realizar tareas muy diferentes:
+
+- Cálculos.
+- Manipulación de datos.
+- Visualización.
+- Programación.
+- Modelado estadístico.
+- Automatización.
+
+**Lenguaje específico de dominio**
+
+Nuestro futuro lenguaje estará diseñado para expresar operaciones de Business Analytics.
+
+Por ejemplo:
+
+```text
+analizar:
+
+    datos = superstore
+
+    describir:
+        Sales por Category
+
+    visualizar:
+        ventas por categoría
+
+    modelar:
+        Profit ~ Sales
+```
+
+No necesitamos que nuestro lenguaje pueda crear videojuegos, administrar sistemas operativos o construir aplicaciones móviles.
+
+Necesitamos que pueda describir análisis de datos.
+
+Esa especialización permite simplificar su diseño.
+
+# 7. Conexión con Racket: los lenguajes también pueden construirse
+
+Aquí tenemos una conexión muy interesante con Racket.
+
+Recordemos que en Racket podemos escribir:
+
+```racket
+(+ 10 20)
+```
+
+Y también:
+
+```racket
+(define (doble x)
+  (* x 2))
+```
+
+Una característica importante de la familia Lisp es que el código puede representarse mediante estructuras de datos.
+
+Por ejemplo, podemos escribir:
+
+```racket
+'(+ 10 20)
+```
+
+La comilla evita que la expresión se ejecute inmediatamente.
+
+En lugar de obtener el resultado de la suma, obtenemos una representación de la expresión.
+
+Podemos observar la misma idea general en R:
+
+```r
+quote(10 + 20)
+```
+
+El resultado no es 30.
+
+Es una expresión que representa el código:
+
+```r
+10 + 20
+```
+
+Podemos comprobarlo:
+
+```{r}
+expresion <- quote(10 + 20)
+
+expresion
+
+typeof(expresion)
+
+class(expresion)
+```
+
+Y podemos evaluar esa expresión:
+
+```{r}
+eval(expresion)
+```
+
+Obtenemos:
+
+```text
+[1] 30
+```
+
+Esto conecta directamente con lo que hemos aprendido en las secciones anteriores.
+
+En Racket y en R podemos separar, mediante mecanismos distintos pero relacionados, la representación de una expresión de su evaluación.
+
+Esta capacidad es especialmente importante para construir herramientas que manipulan código.
+
+## 7.1. ¿Qué relación tiene esto con nuestro DSL?
+
+Imaginemos que queremos describir esta operación:
+
+```text
+calcular ventas por categoría
+```
+
+Nuestro programa necesitará reconocer:
+
+- Que queremos realizar un cálculo.
+- Que la variable es `Sales`.
+- Que la agrupación corresponde a `Category`.
+- Que debemos obtener un resultado.
+
+Después tendrá que traducir esa descripción a operaciones que R pueda ejecutar.
+
+En Racket, podríamos pensar en construir un intérprete que reciba expresiones y determine qué hacer con ellas.
+
+En R podemos seguir una estrategia conceptualmente semejante.
+
+La diferencia es que no debemos asumir que ambos lenguajes tienen idénticas reglas de evaluación o representación.
+
+R tiene sus propios mecanismos:
+
+- Expressions.
+- Calls.
+- Environments.
+- Evaluation.
+- Functions.
+- Formulas.
+
+Precisamente esos mecanismos son los que hemos estudiado en los capítulos anteriores.
+
+Ahora comenzaremos a utilizarlos para diseñar un lenguaje especializado.
+
+# 8. Nuestro dominio: Business Analytics
+
+Antes de diseñar un lenguaje necesitamos delimitar qué tipo de problemas queremos expresar.
+
+Nuestro dominio será el análisis de datos para apoyar decisiones de negocio.
+
+Podemos organizarlo en seis actividades.
+
+## 8.1. Datos
+
+Todo análisis comienza con una fuente de información.
+
+Por ejemplo:
+
+```r
+superstore
+```
+
+## 8.2. Descripción
+
+Queremos comprender qué contienen los datos.
+
+Podemos solicitar:
+
+- Número de observaciones.
+- Variables disponibles.
+- Ventas totales.
+- Ganancias.
+- Promedios.
+- Distribuciones.
+
+## 8.3. Resumen
+
+Queremos obtener indicadores agrupados.
+
+Por ejemplo:
+
+```text
+ventas por categoría
+```
+
+O:
+
+```text
+ganancias por segmento
+```
+
+## 8.4. Visualización
+
+Queremos representar gráficamente los resultados.
+
+Por ejemplo:
+
+```text
+gráfico de ventas por categoría
+```
+
+## 8.5. Modelado
+
+Queremos explorar relaciones entre variables.
+
+Por ejemplo:
+
+```text
+Profit ~ Sales
+```
+
+En capítulos anteriores ya hemos aprendido a construir modelos mediante funciones.
+
+También sabemos que podemos utilizar `rstanarm` para construir modelos bayesianos.
+
+## 8.6. Resultado
+
+Finalmente, queremos organizar los resultados para que puedan interpretarse.
+
+Podríamos solicitar:
+
+- Tablas.
+- Gráficos.
+- Resúmenes de modelos.
+- Estimaciones.
+- Información relevante para una decisión.
+
+Estas actividades delimitan nuestro dominio.
+
+No estamos diseñando un lenguaje para realizar cualquier análisis estadístico imaginable.
+
+Estamos diseñando una herramienta para organizar y ejecutar análisis de Business Analytics.
+
+# 9. ¿Qué queremos conseguir?
+
+Regresemos a nuestro problema inicial.
+
+Hasta ahora hemos construido funciones independientes:
+
+```r
+crear_formula()
+```
+
+```r
+analisis_descriptivo()
+```
+
+```r
+crear_grafico()
+```
+
+```r
+crear_pipeline()
+```
+
+```r
+crear_modelo()
+```
+
+Cada función resuelve una tarea.
+
+Nuestro siguiente objetivo consiste en conseguir que esas herramientas puedan trabajar coordinadamente.
+
+Imaginemos que un usuario quiere realizar este análisis:
+
+```text
+ANALIZAR SUPERSTORE
+
+1. Calcular ventas por categoría.
+2. Calcular ganancias por categoría.
+3. Crear un gráfico de ventas.
+4. Ajustar un modelo Profit ~ Sales.
+5. Organizar los resultados.
+```
+
+La intención está clara.
+
+Pero todavía necesitamos resolver una cuestión:
+
+¿Cómo representaremos estas instrucciones para que R pueda interpretarlas?
+
+Esta pregunta nos conduce al siguiente capítulo.
+
+En el capítulo 17 comenzaremos a diseñar las especificaciones de nuestro lenguaje.
+
+No construiremos todavía el intérprete.
+
+Primero necesitamos decidir qué información debe contener una descripción de análisis y cómo vamos a organizarla.
+
+# 10. Ejercicios
+
+Los siguientes ejercicios no requieren construir todavía nuestro DSL.
+
+Su objetivo es reconocer los elementos que intervienen en un lenguaje y comenzar a diseñar instrucciones para nuestro dominio.
+
+## Ejercicio 1. Describir un análisis
+
+Imagina que trabajas con el dataset Superstore.
+
+Quieres conocer las ventas totales por categoría.
+
+Escribe en lenguaje natural las instrucciones necesarias para realizar ese análisis.
+
+Identifica:
+
+1. Los datos que necesitas.
+2. La operación que deseas realizar.
+3. La variable que utilizarás para agrupar.
+4. El resultado que esperas obtener.
+
+No escribas código todavía.
+
+## Ejercicio 2. Identificar los elementos de un lenguaje
+
+Observa esta instrucción:
+
+```text
+resumir ventas por categoría
+```
+
+Identifica:
+
+1. ¿Qué palabra representa la operación?
+2. ¿Qué palabra representa la variable?
+3. ¿Qué palabra representa la agrupación?
+4. ¿Qué información necesitaría R para ejecutar esta instrucción?
+
+No necesitas construir ninguna función.
+
+## Ejercicio 3. Reconocer un lenguaje especializado
+
+Observa este código:
+
+```r
+superstore |>
+  filter(Category == "Technology") |>
+  group_by(Sub.Category) |>
+  summarise(
+    ventas = sum(Sales),
+    .groups = "drop"
+  )
+```
+
+Responde:
+
+1. ¿Qué operación realiza `filter()`?
+2. ¿Qué función cumple `group_by()`?
+3. ¿Qué calcula `summarise()`?
+4. ¿Por qué podemos considerar que `dplyr` ofrece una forma especializada de expresar operaciones sobre datos?
+
+## Ejercicio 4. Diseñar una pequeña sintaxis
+
+Imagina que quieres expresar un análisis de ganancias por segmento.
+
+Diseña una instrucción utilizando lenguaje natural estructurado.
+
+Por ejemplo:
+
+```text
+analizar:
+
+    datos = superstore
+
+    resumen:
+        ganancias por segmento
+```
+
+Ahora modifica tu descripción para solicitar también un gráfico.
+
+No necesitas preocuparte todavía por cómo ejecutarías esas instrucciones.
+
+Lo importante es que sean comprensibles y consistentes.
+
+# 11. Cierre: de utilizar lenguajes a diseñarlos
+
+En este capítulo hemos comenzado a cambiar nuestra perspectiva sobre la programación.
+
+Hasta ahora hemos utilizado R para ejecutar instrucciones y construir funciones que automatizan tareas.
+
+Ahora hemos comenzado a pensar en algo diferente:
+
+**¿Cómo podemos diseñar una forma propia de expresar los problemas que queremos resolver?**
+
+Hemos descubierto que un lenguaje necesita:
+
+- Elementos que podamos utilizar.
+- Reglas para combinarlos.
+- Instrucciones que expresen operaciones.
+- Un significado asociado a esas instrucciones.
+- Mecanismos para ejecutarlas.
+
+También hemos conocido los DSL, lenguajes especializados en un dominio particular.
+
+Nuestro dominio será Business Analytics.
+
+No necesitamos construir un lenguaje de propósito general. Queremos una herramienta que permita describir análisis mediante instrucciones sencillas y organizadas.
+
+La conexión con Racket nos recuerda que los programas pueden representarse como estructuras que posteriormente podemos interpretar.
+
+En R contamos con mecanismos para trabajar con expresiones, llamadas, entornos y evaluación.
+
+Ya conocemos buena parte de esas herramientas.
+
+Ahora debemos aprender a organizarlas para construir algo más grande.
+
+## Lo que viene
+
+En el próximo capítulo abordaremos una pregunta fundamental:
+
+**¿Cómo debemos representar un análisis para que un programa pueda comprenderlo y ejecutarlo?**
+
+Comenzaremos a diseñar las especificaciones de nuestro lenguaje.
+
+Pasaremos de describir informalmente un análisis a construir una estructura organizada que pueda utilizar nuestro futuro intérprete.
+
+Ese será el primer paso para convertir nuestras funciones independientes en un pequeño sistema de análisis programable.
