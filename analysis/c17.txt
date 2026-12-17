@@ -1,0 +1,674 @@
+---
+title: "17. Diseñar una especificación de análisis"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| message: false
+#| echo: false
+ 
+library(tidyverse)
+library(dplyr)
+#library(ggplot2)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+
+
+options(scipen = 999)
+```
+
+# 1. El problema: ¿podemos describir un análisis sin ejecutarlo?
+
+Imaginemos que trabajamos con los datos de Superstore y queremos responder una pregunta sencilla:
+
+¿Cuál es el promedio de ventas por categoría?
+
+Podemos resolverla directamente con una instrucción:
+
+```{r}
+superstore |>
+  dplyr::group_by(Category) |>
+  dplyr::summarise(
+    promedio = mean(Sales)
+  )
+```
+
+El problema aparece cuando queremos realizar diferentes análisis.
+
+Por ejemplo:
+
+- Promedio de ventas por categoría.
+- Suma de ganancias por segmento.
+- Promedio de ventas por subcategoría.
+- Suma de ganancias por categoría.
+
+Podríamos escribir una función para cada situación, pero terminaríamos repitiendo bastante código.
+
+En capítulos anteriores aprendimos a construir funciones que reciben datos y variables como argumentos.
+
+Ahora queremos dar un paso adicional.
+
+Imaginemos que podemos describir un análisis de esta manera:
+
+```r
+especificacion <- list(
+  datos = "superstore",
+  grupo = "Category",
+  variable = "Sales",
+  operacion = "promedio"
+)
+```
+
+Esta estructura contiene información suficiente para comunicar qué análisis queremos realizar.
+
+Sin embargo, todavía no calcula nada.
+
+Y precisamente ahí comienza nuestro problema:
+
+**¿Cómo podemos representar una operación para que otro programa pueda comprenderla y ejecutarla posteriormente?**
+
+# 2. La idea: separar la descripción de la ejecución
+
+Hasta ahora hemos trabajado principalmente con instrucciones que producen resultados.
+
+Por ejemplo:
+
+```r
+mean(superstore$Sales)
+```
+
+Cuando R evalúa esta expresión, calcula directamente el promedio.
+
+Pero podemos separar el proceso en dos momentos:
+
+1. Describir lo que queremos hacer.
+2. Ejecutar posteriormente lo que hemos descrito.
+
+Esta separación tiene una ventaja importante.
+
+Podemos almacenar diferentes análisis, inspeccionarlos, modificarlos y decidir cuándo ejecutarlos.
+
+La estructura que construimos en este capítulo será nuestra primera especificación de análisis.
+
+No es todavía un intérprete ni un lenguaje completo. Es una representación de las instrucciones que queremos que un programa pueda interpretar.
+
+# 3. Primer experimento: construir una especificación
+
+Comencemos creando una lista.
+
+```{r}
+especificacion <- list(
+  datos = "superstore",
+  grupo = "Category",
+  variable = "Sales",
+  operacion = "promedio"
+)
+```
+
+Inspeccionemos el objeto:
+
+```{r}
+str(especificacion)
+```
+
+También podemos consultar sus nombres:
+
+```{r}
+names(especificacion)
+```
+
+Y acceder individualmente a sus componentes:
+
+```{r}
+especificacion$datos
+
+especificacion$grupo
+
+especificacion$variable
+
+especificacion$operacion
+```
+
+Observemos algo importante.
+
+La lista contiene cuatro elementos:
+
+| Elemento | Significado |
+|:---|:---|
+| datos | Nombre del conjunto de datos |
+| grupo | Variable utilizada para agrupar |
+| variable | Variable que queremos analizar |
+| operacion | Cálculo que deseamos realizar |
+
+La lista no contiene instrucciones ejecutables para realizar el análisis.
+
+Contiene una descripción de lo que queremos hacer.
+
+## 3.1. ¿Por qué utilizamos nombres como texto?
+
+Observemos esta parte:
+
+```r
+grupo = "Category",
+variable = "Sales"
+```
+
+Estamos almacenando los nombres de las variables como cadenas de caracteres.
+
+Esto es deliberado.
+
+No estamos guardando directamente las columnas del data frame. Estamos guardando sus nombres.
+
+Podemos comprobarlo:
+
+```r
+class(especificacion$grupo)
+
+class(especificacion$variable)
+```
+
+Ambos elementos son caracteres.
+
+Esto significa que podemos consultar qué variable queremos utilizar sin tener que utilizarla inmediatamente.
+
+Más adelante, un intérprete podrá leer el nombre `"Sales"` y localizar la columna correspondiente dentro de `superstore`.
+
+Por ahora solamente estamos construyendo la descripción.
+
+## 3.2. ¿Qué ocurre con los datos?
+
+También hemos escrito:
+
+```r
+datos = "superstore"
+```
+
+Aquí guardamos el nombre del objeto como texto.
+
+Esto tiene una consecuencia importante:
+
+```r
+especificacion$datos
+```
+
+devuelve el texto `"superstore"`.
+
+No devuelve automáticamente el data frame.
+
+R no interpreta una cadena de caracteres como el nombre de un objeto.
+
+Tendremos que construir posteriormente un mecanismo que permita resolver ese nombre.
+
+Este será uno de los problemas que abordaremos en el capítulo 18.
+
+# 4. Modificar una especificación
+
+Una de las ventajas de representar un análisis mediante una lista es que podemos modificarlo sin ejecutar ninguna operación estadística.
+
+Por ejemplo, cambiemos la variable que queremos analizar:
+
+```r
+especificacion$variable <- "Profit"
+```
+
+Ahora consultemos el objeto:
+
+```r
+str(especificacion)
+```
+
+Podemos cambiar también la operación:
+
+```r
+especificacion$operacion <- "suma"
+```
+
+Nuestra especificación ahora describe otro análisis.
+
+Antes queríamos calcular el promedio de ventas.
+
+Ahora queremos calcular la suma de ganancias por categoría.
+
+Observemos que no hemos ejecutado ningún cálculo.
+
+Simplemente hemos modificado la descripción.
+
+Esto nos permite distinguir dos actividades:
+
+- Modificar una especificación.
+- Ejecutar el análisis que representa.
+
+Son operaciones diferentes.
+
+## 4.1. Construir otra especificación
+
+Creemos una segunda descripción:
+
+```r
+especificacion_ventas <- list(
+  datos = "superstore",
+  grupo = "Category",
+  variable = "Sales",
+  operacion = "promedio"
+)
+
+especificacion_ganancias <- list(
+  datos = "superstore",
+  grupo = "Segment",
+  variable = "Profit",
+  operacion = "suma"
+)
+```
+
+Podemos inspeccionar ambas:
+
+```r
+str(especificacion_ventas)
+
+str(especificacion_ganancias)
+```
+
+Y consultar sus componentes:
+
+```r
+especificacion_ventas$grupo
+
+especificacion_ganancias$grupo
+```
+
+Tenemos dos objetos diferentes que describen dos análisis diferentes.
+
+La estructura es la misma.
+
+Lo que cambia es la información almacenada.
+
+Esta es una característica importante de una buena representación: podemos utilizar la misma estructura para describir operaciones distintas.
+
+# 5. Una especificación también puede ser inspeccionada y comparada
+
+Ahora que tenemos dos especificaciones, podemos trabajar con ellas como cualquier otro objeto de R.
+
+Por ejemplo, podemos comparar sus componentes.
+
+```r
+especificacion_ventas$variable ==
+  especificacion_ganancias$variable
+```
+
+También podemos comprobar si sus operaciones son iguales:
+
+```r
+especificacion_ventas$operacion ==
+  especificacion_ganancias$operacion
+```
+
+Y podemos comparar las listas completas:
+
+```r
+identical(
+  especificacion_ventas,
+  especificacion_ganancias
+)
+```
+
+El resultado nos permite comprobar si ambas estructuras contienen exactamente los mismos componentes y valores.
+
+Esto es interesante porque ahora podemos trabajar con análisis como objetos.
+
+Podemos:
+
+- almacenarlos;
+- inspeccionarlos;
+- compararlos;
+- modificarlos;
+- utilizarlos como entrada de otras funciones.
+
+Todavía no sabemos cómo ejecutarlos automáticamente.
+
+Pero ya tenemos una representación que hace posible construir ese mecanismo.
+
+# 6. ¿Qué relación tiene esto con quote() y las expresiones?
+
+En los capítulos anteriores estudiamos que R puede representar código mediante objetos.
+
+Por ejemplo:
+
+```r
+codigo <- quote(
+  mean(Sales)
+)
+```
+
+Podemos inspeccionarlo:
+
+```r
+codigo
+```
+
+Y examinar su estructura:
+
+```r
+typeof(codigo)
+
+as.list(codigo)
+```
+
+En este caso estamos representando una expresión de R.
+
+Nuestra especificación es diferente:
+
+```r
+especificacion_ventas <- list(
+  datos = "superstore",
+  grupo = "Category",
+  variable = "Sales",
+  operacion = "promedio"
+)
+```
+
+No estamos representando directamente una expresión ejecutable de R.
+
+Estamos construyendo una estructura de datos que describe una operación.
+
+Esta diferencia es importante.
+
+Una expresión como:
+
+```r
+mean(Sales)
+```
+
+representa una llamada a una función de R.
+
+En cambio:
+
+```r
+list(
+  variable = "Sales",
+  operacion = "promedio"
+)
+```
+
+representa una descripción que nosotros hemos diseñado.
+
+No es necesario que todo programa que construya otros programas utilice directamente expresiones ejecutables.
+
+También podemos diseñar representaciones propias y después construir programas que las interpreten.
+
+Precisamente eso comenzaremos a hacer en los siguientes capítulos.
+
+# 7. Conexión con Racket
+
+Esta idea tiene una conexión interesante con Racket y Lisp.
+
+En Racket podemos representar una instrucción mediante una lista citada:
+
+```racket
+'(analizar superstore Category Sales promedio)
+```
+
+El apóstrofo evita que Racket evalúe inmediatamente la expresión.
+
+La lista representa una estructura que podemos inspeccionar y manipular.
+
+Nuestra especificación en R utiliza una idea relacionada:
+
+```r
+especificacion <- list(
+  accion = "analizar",
+  datos = "superstore",
+  grupo = "Category",
+  variable = "Sales",
+  operacion = "promedio"
+)
+```
+
+Ambas estructuras permiten representar información antes de ejecutar una operación.
+
+Sin embargo, no son exactamente equivalentes.
+
+En Racket, la lista citada contiene símbolos que pueden representar los elementos de una expresión.
+
+En nuestro ejemplo de R, utilizamos una lista cuyos componentes son cadenas de caracteres.
+
+La diferencia es importante:
+
+- En Racket estamos utilizando una estructura tradicional de código como dato.
+- En R estamos diseñando una estructura de datos que representa las instrucciones de nuestro futuro sistema analítico.
+
+La idea conceptual común es que podemos separar la representación de una operación de su ejecución.
+
+# 8. Aplicación a Business Analytics
+
+Volvamos a nuestro problema original.
+
+Queremos construir un sistema que permita describir diferentes análisis de Superstore.
+
+Por ejemplo:
+
+1. Calcular el promedio de ventas por categoría.
+2. Calcular la suma de ganancias por segmento.
+3. Calcular el promedio de ganancias por subcategoría.
+
+Podemos representar los tres análisis mediante una lista de especificaciones.
+
+```{r}
+analisis_1 <- list(
+  datos = "superstore",
+  grupo = "Category",
+  variable = "Sales",
+  operacion = "promedio"
+)
+
+analisis_2 <- list(
+  datos = "superstore",
+  grupo = "Segment",
+  variable = "Profit",
+  operacion = "suma"
+)
+
+analisis_3 <- list(
+  datos = "superstore",
+  grupo = "Sub.Category",
+  variable = "Profit",
+  operacion = "promedio"
+)
+```
+
+Ahora agrupemos las especificaciones en una lista:
+
+```{r}
+mis_analisis <- list(
+  analisis_1,
+  analisis_2,
+  analisis_3
+)
+```
+
+Inspeccionemos el resultado:
+
+```r
+str(mis_analisis)
+```
+
+Podemos consultar cuántos análisis hemos almacenado:
+
+```r
+length(mis_analisis)
+```
+
+Y acceder a una especificación concreta:
+
+```r
+mis_analisis[[1]]
+
+mis_analisis[[2]]
+
+mis_analisis[[3]]
+```
+
+Acabamos de construir una pequeña colección de análisis.
+
+Cada elemento describe una operación diferente.
+
+Pero hay algo que todavía no hemos hecho:
+
+**No hemos ejecutado ninguno de los tres análisis.**
+
+Y esto no es un error.
+
+Es precisamente el comportamiento que buscamos en este capítulo.
+
+Hemos creado una estructura que almacena lo que queremos hacer.
+
+Más adelante construiremos una función que pueda leer estas especificaciones y realizar las operaciones correspondientes.
+
+# 9. ¿Qué hemos construido realmente?
+
+Es importante no exagerar lo que acabamos de conseguir.
+
+Todavía no tenemos un lenguaje de análisis completo.
+
+Nuestra lista tampoco valida que los nombres de las variables existan en el conjunto de datos.
+
+Por ejemplo, podríamos escribir:
+
+```r
+especificacion_incorrecta <- list(
+  datos = "superstore",
+  grupo = "Producto",
+  variable = "Ingresos",
+  operacion = "promedio"
+)
+```
+
+La lista se construye sin problemas.
+
+Pero eso no significa que las columnas `Producto` e `Ingresos` existan en `superstore`.
+
+Tampoco significa que nuestro futuro sistema sepa qué hacer con la operación `"promedio"`.
+
+Hemos descubierto una distinción importante:
+
+**Que una especificación pueda construirse no significa que sea válida ni que pueda ejecutarse.**
+
+Nuestro futuro intérprete tendrá que resolver estos problemas.
+
+Por ahora nos interesa establecer una representación clara y consistente.
+
+## 9.1. Las tres etapas que queremos separar
+
+Podemos representar nuestro proyecto mediante este esquema:
+
+**Primera etapa: descripción**
+
+```r
+especificacion <- list(
+  datos = "superstore",
+  grupo = "Category",
+  variable = "Sales",
+  operacion = "promedio"
+)
+```
+
+**Segunda etapa: interpretación**
+
+Un programa deberá leer la especificación, comprobar sus componentes y determinar qué operación corresponde realizar.
+
+Todavía no construiremos este programa.
+
+**Tercera etapa: ejecución**
+
+El sistema realizará el análisis y devolverá el resultado.
+
+Esta arquitectura será el punto de partida de los próximos capítulos.
+
+# 10. Ejercicios
+
+Los siguientes ejercicios tienen como objetivo practicar la construcción y manipulación de especificaciones.
+
+No necesitas construir funciones nuevas ni utilizar `eval()`.
+
+Concéntrate en modificar las listas y observar su comportamiento.
+
+## Ejercicio 1. Describir un análisis de ventas
+
+Crea una especificación para calcular el promedio de ventas por categoría.
+
+Debe contener:
+
+- datos;
+- grupo;
+- variable;
+- operacion.
+
+Después utiliza `str()` para inspeccionar el objeto.
+
+## Ejercicio 2. Cambiar la operación
+
+Partiendo de la especificación anterior, modifica:
+
+```r
+operacion = "suma"
+```
+
+Inspecciona nuevamente el objeto.
+
+¿Se ejecutó algún cálculo al modificar la operación?
+
+## Ejercicio 3. Crear una especificación de ganancias
+
+Construye una especificación que describa el promedio de `Profit` por `Segment`.
+
+Utiliza los mismos cuatro componentes del ejemplo original.
+
+Después compara ambas especificaciones.
+
+## Ejercicio 4. Almacenar varios análisis
+
+Construye una lista llamada `mis_analisis` que contenga tres especificaciones diferentes:
+
+1. Promedio de ventas por categoría.
+2. Suma de ganancias por segmento.
+3. Promedio de ganancias por subcategoría.
+
+Utiliza `length()` para comprobar cuántas especificaciones contiene.
+
+Después accede a cada una mediante `[[ ]]`.
+
+# 11. Cierre: describir antes de ejecutar
+
+En este capítulo hemos introducido una idea que será fundamental para nuestro proyecto.
+
+Hasta ahora habíamos construido funciones que reciben información y realizan operaciones.
+
+Ahora hemos aprendido que también podemos representar las operaciones mediante estructuras de datos.
+
+Una especificación permite describir:
+
+- qué datos queremos utilizar;
+- qué variable queremos analizar;
+- cómo queremos agruparlos;
+- qué operación deseamos realizar.
+
+Y lo más importante: podemos almacenar esa descripción sin ejecutar inmediatamente el análisis.
+
+Hemos dado el primer paso hacia un pequeño lenguaje especializado en Business Analytics.
+
+**En el próximo capítulo construiremos un intérprete.**
+
+Su responsabilidad será leer una especificación, comprender sus componentes y decidir qué operación debe ejecutar.
+
+Así comenzaremos a pasar de una simple lista de instrucciones a un programa capaz de interpretar lo que hemos descrito.

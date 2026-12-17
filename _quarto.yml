@@ -50,11 +50,11 @@ website:
         - analysis/c13.qmd
         - analysis/c14.qmd
         - analysis/c15.qmd
-      #- section: "PARTE IV — ABSTRACCIÓN DE DATOS."
+      - section: "PARTE IV — CONSTRUIR UN MINILENGUAJES."
         #href: analysis/m04.qmd
-        #contents:
-        #- analysis/c22.qmd
-        #- analysis/c23.qmd
+        contents:
+        - analysis/c16.qmd
+        - analysis/c17.qmd
         #- analysis/c24.qmd
         #- analysis/c25.qmd
         #- analysis/c26.qmd
