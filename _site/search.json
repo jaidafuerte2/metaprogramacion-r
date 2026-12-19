@@ -4322,5 +4322,437 @@
       "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
       "17. Diseñar una especificación de análisis"
     ]
+  },
+  {
+    "objectID": "analysis/c18.html",
+    "href": "analysis/c18.html",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "",
+    "text": "En el capítulo anterior aprendimos a construir especificaciones: estructuras que describen qué análisis queremos realizar.\nPor ejemplo:\n\nespecificacion_ventas &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Category\",\n  variable = \"Sales\",\n  operacion = \"promedio\"\n)\n\nespecificacion_ventas\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Sales\"\n\n$operacion\n[1] \"promedio\"\n\n\nEsta lista describe un análisis:\n\nUtilizar los datos de Superstore.\nAgrupar por categoría.\nExaminar la variable Sales.\nCalcular el promedio.\n\nPero hay un problema: la especificación describe una operación, pero no la ejecuta.\nPodemos construir muchas especificaciones, almacenarlas y modificarlas, pero necesitamos algo que las interprete y convierta sus instrucciones en acciones.\nEse será el propósito de este capítulo.\nVamos a construir una función que reciba una especificación, reconozca la operación solicitada y la ejecute sobre una tabla de datos.\nLa arquitectura que comenzaremos a construir es:\nESPECIFICACIÓN\n      |\n      v\n  INTÉRPRETE\n      |\n      v\n  OPERACIÓN\n      |\n      v\n  RESULTADO\nLa pregunta central es:\n¿Cómo podemos construir una función que interprete instrucciones almacenadas en una estructura de datos y las convierta en operaciones concretas?",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#ejecutar-el-primer-análisis",
+    "href": "analysis/c18.html#ejecutar-el-primer-análisis",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "3.1. Ejecutar el primer análisis",
+    "text": "3.1. Ejecutar el primer análisis\nAhora podemos llamar al intérprete:\n\nresultado_ventas &lt;- interpretar(\n  especificacion_ventas,\n  superstore\n)\n\nresultado_ventas\n\n# A tibble: 3 × 2\n  Category        promedio\n  &lt;chr&gt;              &lt;dbl&gt;\n1 Furniture           350.\n2 Office Supplies     119.\n3 Technology          453.\n\n\nLa función recibe dos argumentos:\n\nespecificacion_ventas: describe qué análisis queremos realizar.\nsuperstore: proporciona los datos sobre los que se ejecutará.\n\nEl intérprete lee la operación y reconoce que debe calcular un promedio.\nDespués utiliza los nombres de las variables almacenados en la especificación.\nObservemos algo importante:\nNo hemos escrito directamente Category ni Sales dentro de la función.\nLa función puede trabajar con otras variables sin necesidad de modificar su código.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#añadir-la-operación-suma",
+    "href": "analysis/c18.html#añadir-la-operación-suma",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "4.1. Añadir la operación suma",
+    "text": "4.1. Añadir la operación suma\nImaginemos que queremos conocer las ganancias totales por segmento de clientes.\nPodemos construir una nueva especificación:\n\nespecificacion_ganancias &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Segment\",\n  variable = \"Profit\",\n  operacion = \"suma\"\n)\n\nespecificacion_ganancias\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Segment\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"suma\"\n\n\nLa estructura mantiene los mismos campos.\nLo único que cambia es el contenido de la operación y las variables que queremos analizar.\nAhora modificaremos el intérprete para reconocer \"suma\".\n\ninterpretar &lt;- function(especificacion, datos) {\n\n  if (especificacion$operacion == \"promedio\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        promedio = mean(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"suma\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        suma = sum(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  }\n\n}\n\nEjecutamos:\n\nresultado_ganancias &lt;- interpretar(\n  especificacion_ganancias,\n  superstore\n)\n\nresultado_ganancias\n\n# A tibble: 3 × 2\n  Segment        suma\n  &lt;chr&gt;         &lt;dbl&gt;\n1 Consumer    134119.\n2 Corporate    91979.\n3 Home Office  60299.\n\n\nEl intérprete reconoce la palabra \"suma\" y ejecuta una operación diferente.\nLa estructura de la especificación permanece igual.\nLo que cambia es el valor del campo operacion.\nEsto significa que podemos ampliar las capacidades del intérprete sin modificar la representación de nuestros análisis.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#añadir-la-operación-mediana",
+    "href": "analysis/c18.html#añadir-la-operación-mediana",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "4.2. Añadir la operación mediana",
+    "text": "4.2. Añadir la operación mediana\nVamos a realizar un último experimento.\nQueremos conocer la mediana de las ganancias por subcategoría de productos.\nConstruimos la especificación:\n\nespecificacion_mediana &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Sub-Category\",\n  variable = \"Profit\",\n  operacion = \"mediana\"\n)\n\nespecificacion_mediana\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Sub-Category\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"mediana\"\n\n\nAhora ampliamos nuevamente el intérprete:\n\ninterpretar &lt;- function(especificacion, datos) {\n\n  if (especificacion$operacion == \"promedio\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        promedio = mean(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"suma\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        suma = sum(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"mediana\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        mediana = median(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  }\n\n}\n\nEjecutamos:\n\nresultado_mediana &lt;- interpretar(\n  especificacion_mediana,\n  superstore\n)\n\nresultado_mediana\n\n# A tibble: 17 × 2\n   `Sub-Category` mediana\n   &lt;chr&gt;            &lt;dbl&gt;\n 1 Accessories      21   \n 2 Appliances       17.4 \n 3 Art               3.72\n 4 Binders           3.98\n 5 Bookcases         4.13\n 6 Chairs           13.3 \n 7 Copiers         333.  \n 8 Envelopes        12.7 \n 9 Fasteners         2.84\n10 Furnishings       9.10\n11 Labels            6.87\n12 Machines         39.0 \n13 Paper            11.5 \n14 Phones           23.5 \n15 Storage           7.76\n16 Supplies          3.96\n17 Tables          -31.4 \n\n\nAhora nuestro intérprete reconoce tres operaciones:\n\n\n\nInstrucción\nFunción de R\n\n\n\n\n\"promedio\"\nmean()\n\n\n\"suma\"\nsum()\n\n\n\"mediana\"\nmedian()\n\n\n\nHemos construido un pequeño vocabulario.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#ejercicio-1.-crear-una-operación-de-suma",
+    "href": "analysis/c18.html#ejercicio-1.-crear-una-operación-de-suma",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "Ejercicio 1. Crear una operación de suma",
+    "text": "Ejercicio 1. Crear una operación de suma\nUtiliza la siguiente especificación:\n\nespecificacion1 &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Category\",\n  variable = \"Sales\",\n  operacion = \"suma\"\n)\n\nEjecuta el intérprete.\n¿Qué resultado obtienes?",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#ejercicio-2.-añadir-la-mediana",
+    "href": "analysis/c18.html#ejercicio-2.-añadir-la-mediana",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "Ejercicio 2. Añadir la mediana",
+    "text": "Ejercicio 2. Añadir la mediana\nAñade la operación \"mediana\" al intérprete.\nUtiliza:\ngrupo = \"Segment\"\nvariable = \"Sales\"\nComprueba que obtienes un resultado para cada segmento.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#ejercicio-3.-crear-una-especificación-diferente",
+    "href": "analysis/c18.html#ejercicio-3.-crear-una-especificación-diferente",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "Ejercicio 3. Crear una especificación diferente",
+    "text": "Ejercicio 3. Crear una especificación diferente\nConstruye una especificación que calcule el promedio de Profit por Sub-Category.\nNo modifiques el intérprete.\nSolamente cambia la especificación.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#ejercicio-4.-ejecutar-varias-especificaciones",
+    "href": "analysis/c18.html#ejercicio-4.-ejecutar-varias-especificaciones",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "Ejercicio 4. Ejecutar varias especificaciones",
+    "text": "Ejercicio 4. Ejecutar varias especificaciones\nConstruye una lista con tres especificaciones diferentes.\nUtiliza lapply() para ejecutarlas mediante el mismo intérprete.\nComprueba que obtienes tres resultados.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#ejercicio-5.-probar-una-instrucción-desconocida",
+    "href": "analysis/c18.html#ejercicio-5.-probar-una-instrucción-desconocida",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "Ejercicio 5. Probar una instrucción desconocida",
+    "text": "Ejercicio 5. Probar una instrucción desconocida\nCrea una especificación con:\noperacion = \"moda\"\nEjecuta el intérprete.\n¿Qué ocurre?\nExplica por qué es importante que un intérprete pueda reconocer las instrucciones que no pertenecen a su vocabulario.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#qué-hace-.data",
+    "href": "analysis/c18.html#qué-hace-.data",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "4.1. ¿Qué hace .data?",
+    "text": "4.1. ¿Qué hace .data?\nEn nuestro intérprete encontramos esta expresión:\n.data[[especificacion$grupo]]\nSu propósito es permitir que dplyr acceda a una columna cuyo nombre está almacenado en una cadena de caracteres.\nPor ejemplo:\ngrupo &lt;- \"Category\"\n\nvariable &lt;- \"Sales\"\nPodemos utilizar esas cadenas para seleccionar las columnas:\nsuperstore %&gt;%\n  group_by(.data[[grupo]]) %&gt;%\n  summarise(\n    promedio = mean(\n      .data[[variable]],\n      na.rm = TRUE\n    ),\n    .groups = \"drop\"\n  )\n.data es un pronombre especial reconocido por el sistema de evaluación de datos de dplyr.\nNo debemos confundirlo con una conversión de cadenas en símbolos.\nLa expresión:\n.data[[variable]]\nutiliza el contenido de variable como nombre de columna para acceder a los datos.\nEsta capacidad es fundamental para nuestro intérprete: permite que las especificaciones indiquen nombres de columnas sin tener que escribir directamente esos nombres dentro de la función.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#incorporar-la-suma",
+    "href": "analysis/c18.html#incorporar-la-suma",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "5.1. Incorporar la suma",
+    "text": "5.1. Incorporar la suma\nConstruimos una nueva especificación:\n\nespecificacion_ganancias &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Segment\",\n  variable = \"Profit\",\n  operacion = \"suma\"\n)\n\nespecificacion_ganancias\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Segment\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"suma\"\n\n\nAhora ampliamos el intérprete:\n\ninterpretar &lt;- function(especificacion, datos) {\n\n  if (especificacion$operacion == \"promedio\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        promedio = mean(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"suma\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        suma = sum(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  }\n\n}\n\nEjecutamos:\n\nresultado_ganancias &lt;- interpretar(\n  especificacion_ganancias,\n  superstore\n)\n\nresultado_ganancias\n\n# A tibble: 3 × 2\n  Segment        suma\n  &lt;chr&gt;         &lt;dbl&gt;\n1 Consumer    134119.\n2 Corporate    91979.\n3 Home Office  60299.\n\n\nResultados obtenidos:\n\n\n\nSegment\nsuma\n\n\n\n\nConsumer\n134119.21\n\n\nCorporate\n91979.13\n\n\nHome Office\n60298.68\n\n\n\nAhora nuestro intérprete reconoce dos instrucciones diferentes.\nLa especificación determina qué operación se ejecuta, mientras que el intérprete contiene las reglas que permiten ejecutar cada operación.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#incorporar-la-mediana",
+    "href": "analysis/c18.html#incorporar-la-mediana",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "5.2. Incorporar la mediana",
+    "text": "5.2. Incorporar la mediana\nVamos a incorporar una tercera operación.\n\nespecificacion_mediana &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Sub-Category\",\n  variable = \"Profit\",\n  operacion = \"mediana\"\n)\n\nespecificacion_mediana\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Sub-Category\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"mediana\"\n\n\nAmpliamos nuevamente el intérprete:\n\ninterpretar &lt;- function(especificacion, datos) {\n\n  if (especificacion$operacion == \"promedio\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        promedio = mean(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"suma\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        suma = sum(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"mediana\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        mediana = median(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  }\n\n}\n\nEjecutamos:\n\nresultado_mediana &lt;- interpretar(\n  especificacion_mediana,\n  superstore\n)\n\nresultado_mediana\n\n# A tibble: 17 × 2\n   `Sub-Category` mediana\n   &lt;chr&gt;            &lt;dbl&gt;\n 1 Accessories      21   \n 2 Appliances       17.4 \n 3 Art               3.72\n 4 Binders           3.98\n 5 Bookcases         4.13\n 6 Chairs           13.3 \n 7 Copiers         333.  \n 8 Envelopes        12.7 \n 9 Fasteners         2.84\n10 Furnishings       9.10\n11 Labels            6.87\n12 Machines         39.0 \n13 Paper            11.5 \n14 Phones           23.5 \n15 Storage           7.76\n16 Supplies          3.96\n17 Tables          -31.4 \n\n\nResultados obtenidos:\n\n\n\nSub-Category\nmediana\n\n\n\n\nAccessories\n21.00000\n\n\nAppliances\n17.44650\n\n\nArt\n3.72360\n\n\nBinders\n3.97710\n\n\nBookcases\n4.13330\n\n\nChairs\n13.31760\n\n\nCopiers\n332.99420\n\n\nEnvelopes\n12.71835\n\n\nFasteners\n2.84160\n\n\nFurnishings\n9.10200\n\n\nLabels\n6.87140\n\n\nMachines\n38.99740\n\n\nPaper\n11.54320\n\n\nPhones\n23.52480\n\n\nStorage\n7.75700\n\n\nSupplies\n3.95930\n\n\nTables\n-31.37220\n\n\n\nNuestro intérprete reconoce ahora tres operaciones:\n\n\n\nInstrucción\nOperación ejecutada\n\n\n\n\n\"promedio\"\nmean()\n\n\n\"suma\"\nsum()\n\n\n\"mediana\"\nmedian()\n\n\n\nHemos construido un vocabulario inicial.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#qué-hace-stop",
+    "href": "analysis/c18.html#qué-hace-stop",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "6.1. ¿Qué hace stop()?",
+    "text": "6.1. ¿Qué hace stop()?\nLa función stop() genera un error e interrumpe la ejecución normal de la función.\nPor ejemplo:\n\ncalcular_promedio &lt;- function(x) {\n\n  if (!is.numeric(x)) {\n\n    stop(\"El argumento debe ser numérico.\")\n\n  }\n\n  mean(x)\n\n}\n\nProbamos con un argumento numérico:\n\ncalcular_promedio(c(10, 20, 30))\n\n[1] 20\n\n\nResultado:\n[1] 20\nAhora probamos con una cadena:\ncalcular_promedio(\"hola\")\nSe genera un error porque el argumento no cumple la condición establecida.\nEs importante distinguir dos operaciones:\n\nstop() genera un error.\ntryCatch() permite capturar y manejar errores.\n\nPor ejemplo:\n\nresultado &lt;- tryCatch(\n\n  calcular_promedio(\"hola\"),\n\n  error = function(e) {\n    paste(\n      \"Se produjo un error:\",\n      conditionMessage(e)\n    )\n  }\n\n)\n\nresultado\n\n[1] \"Se produjo un error: El argumento debe ser numérico.\"\n\n\nEn este caso, tryCatch() captura el error y devuelve un mensaje.\nEn nuestro intérprete utilizamos stop() para comunicar que una instrucción no pertenece al vocabulario que hemos definido.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#por-qué-aparece-datos-como-argumento-adicional-de-lapply",
+    "href": "analysis/c18.html#por-qué-aparece-datos-como-argumento-adicional-de-lapply",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "7.1. ¿Por qué aparece datos como argumento adicional de lapply()?",
+    "text": "7.1. ¿Por qué aparece datos como argumento adicional de lapply()?\nLa estructura general de lapply() es:\nlapply(X, FUN, ...)\nSus argumentos son:\n\n\n\nArgumento\nFunción\n\n\n\n\nX\nColección que queremos recorrer.\n\n\nFUN\nFunción que aplicaremos a cada elemento.\n\n\n...\nArgumentos adicionales que se transmitirán a FUN.\n\n\n\nEn nuestro ejemplo:\nlapply(\n  mis_analisis,\n  interpretar,\n  datos = superstore\n)\nlapply() utiliza cada elemento de mis_analisis como primer argumento de interpretar().\nAdemás, transmite datos = superstore como segundo argumento.\nConceptualmente, es equivalente a ejecutar:\ninterpretar(\n  mis_analisis[[1]],\n  datos = superstore\n)\n\ninterpretar(\n  mis_analisis[[2]],\n  datos = superstore\n)\n\ninterpretar(\n  mis_analisis[[3]],\n  datos = superstore\n)\nY reunir los resultados en una lista.\nLos tres puntos ... permiten transmitir argumentos adicionales a la función que estamos aplicando.\nPor ejemplo:\n\ncalcular &lt;- function(x, multiplicador, sumar) {\n\n  x * multiplicador + sumar\n\n}\n\nnumeros &lt;- list(2, 4, 6)\n\nlapply(\n  numeros,\n  calcular,\n  multiplicador = 10,\n  sumar = 5\n)\n\n[[1]]\n[1] 25\n\n[[2]]\n[1] 45\n\n[[3]]\n[1] 65\n\n\nObtenemos:\n[[1]]\n[1] 25\n\n[[2]]\n[1] 45\n\n[[3]]\n[1] 65\nEsta capacidad es especialmente útil cuando queremos aplicar una misma función a muchos objetos, utilizando argumentos comunes.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#cadenas-y-símbolos",
+    "href": "analysis/c18.html#cadenas-y-símbolos",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "8.1. Cadenas y símbolos",
+    "text": "8.1. Cadenas y símbolos\nDefinimos dos objetos:\n\nvariable &lt;- \"Sales\"\n\nquote(Sales)\n\nSales\n\n\nComprobamos sus tipos:\n\ntypeof(variable)\n\n[1] \"character\"\n\ntypeof(quote(Sales))\n\n[1] \"symbol\"\n\n\nResultados:\n[1] \"character\"\n\n[1] \"symbol\"\nUna cadena de caracteres representa texto.\nUn símbolo representa un nombre dentro del lenguaje R.\nEsta distinción será importante cuando estudiemos la construcción y manipulación de expresiones.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#recorrer-una-lista-mediante-recursividad",
+    "href": "analysis/c18.html#recorrer-una-lista-mediante-recursividad",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "8.2. Recorrer una lista mediante recursividad",
+    "text": "8.2. Recorrer una lista mediante recursividad\nR permite construir funciones recursivas: funciones que se llaman a sí mismas.\nRecordemos nuestra lista:\n\nmis_analisis\n\n[[1]]\n[[1]]$datos\n[1] \"superstore\"\n\n[[1]]$grupo\n[1] \"Category\"\n\n[[1]]$variable\n[1] \"Sales\"\n\n[[1]]$operacion\n[1] \"promedio\"\n\n\n[[2]]\n[[2]]$datos\n[1] \"superstore\"\n\n[[2]]$grupo\n[1] \"Segment\"\n\n[[2]]$variable\n[1] \"Profit\"\n\n[[2]]$operacion\n[1] \"suma\"\n\n\n[[3]]\n[[3]]$datos\n[1] \"superstore\"\n\n[[3]]$grupo\n[1] \"Sub-Category\"\n\n[[3]]$variable\n[1] \"Profit\"\n\n[[3]]$operacion\n[1] \"mediana\"\n\n\nPodemos eliminar el primer elemento utilizando:\n\nmis_analisis[-1]\n\n[[1]]\n[[1]]$datos\n[1] \"superstore\"\n\n[[1]]$grupo\n[1] \"Segment\"\n\n[[1]]$variable\n[1] \"Profit\"\n\n[[1]]$operacion\n[1] \"suma\"\n\n\n[[2]]\n[[2]]$datos\n[1] \"superstore\"\n\n[[2]]$grupo\n[1] \"Sub-Category\"\n\n[[2]]$variable\n[1] \"Profit\"\n\n[[2]]$operacion\n[1] \"mediana\"\n\n\nEl resultado es una lista que contiene los elementos restantes.\nTambién podemos extraer el primer elemento mediante:\n\nmis_analisis[[1]]\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Sales\"\n\n$operacion\n[1] \"promedio\"\n\n\nCon estas operaciones construimos una función recursiva:\n\nrecorrer_lista &lt;- function(x) {\n\n  if (length(x) == 0) {\n\n    return(invisible(NULL))\n\n  }\n\n  print(x[[1]])\n\n  recorrer_lista(x[-1])\n\n}\n\nLa ejecutamos:\n\nrecorrer_lista(mis_analisis)\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Sales\"\n\n$operacion\n[1] \"promedio\"\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Segment\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"suma\"\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Sub-Category\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"mediana\"\n\n\nLa función realiza estos pasos:\n\nComprueba si la lista está vacía.\nSi no está vacía, imprime el primer elemento.\nSe llama nuevamente, pero recibe una lista sin el primer elemento.\nRepite el proceso hasta que la lista queda vacía.\n\nToda función recursiva necesita:\n\nUn caso base que detenga las llamadas.\nUn caso recursivo que reduzca el problema.\n\nEn R también podemos recorrer listas mediante lapply(), vapply() o ciclos for.\nPor ejemplo:\n\nlapply(mis_analisis, print)\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Sales\"\n\n$operacion\n[1] \"promedio\"\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Segment\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"suma\"\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Sub-Category\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"mediana\"\n\n\n[[1]]\n[[1]]$datos\n[1] \"superstore\"\n\n[[1]]$grupo\n[1] \"Category\"\n\n[[1]]$variable\n[1] \"Sales\"\n\n[[1]]$operacion\n[1] \"promedio\"\n\n\n[[2]]\n[[2]]$datos\n[1] \"superstore\"\n\n[[2]]$grupo\n[1] \"Segment\"\n\n[[2]]$variable\n[1] \"Profit\"\n\n[[2]]$operacion\n[1] \"suma\"\n\n\n[[3]]\n[[3]]$datos\n[1] \"superstore\"\n\n[[3]]$grupo\n[1] \"Sub-Category\"\n\n[[3]]$variable\n[1] \"Profit\"\n\n[[3]]$operacion\n[1] \"mediana\"\n\n\nLa recursividad es útil cuando trabajamos con estructuras jerárquicas, árboles, listas anidadas y otras estructuras que contienen elementos dentro de otros elementos.\nNo debemos pensar que R carece de recursividad. Simplemente ofrece otras herramientas que suelen ser más convenientes para recorrer colecciones ordinarias.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#generar-errores-con-stop",
+    "href": "analysis/c18.html#generar-errores-con-stop",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "8.3. Generar errores con stop()",
+    "text": "8.3. Generar errores con stop()\nYa hemos utilizado stop() en el intérprete.\nPodemos experimentar con una función más sencilla:\n\ncalcular_promedio &lt;- function(x) {\n\n  if (!is.numeric(x)) {\n\n    stop(\"El argumento debe ser numérico.\")\n\n  }\n\n  mean(x)\n\n}\n\nProbamos:\n\ncalcular_promedio(c(10, 20, 30))\n\n[1] 20\n\n\nResultado:\n[1] 20\nLa siguiente llamada genera un error:\ncalcular_promedio(\"hola\")\nLa función no continúa porque el argumento no cumple el requisito establecido.\nEste mecanismo nos permite construir funciones que comuniquen claramente cuándo reciben instrucciones o datos incorrectos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#solución-del-ejercicio-1",
+    "href": "analysis/c18.html#solución-del-ejercicio-1",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "Solución del ejercicio 1",
+    "text": "Solución del ejercicio 1\nCreamos la especificación:\n\nespecificacion1 &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Category\",\n  variable = \"Sales\",\n  operacion = \"suma\"\n)\n\nEl intérprete debe reconocer \"suma\" y ejecutar sum().\nEl resultado obtenido fue:\n\n\n\nCategory\nsuma\n\n\n\n\nFurniture\n741999.8\n\n\nOffice Supplies\n719047.0\n\n\nTechnology\n836154.0\n\n\n\nLa especificación determina qué variable se agrupa y cuál se suma.\nNo necesitamos escribir una función diferente para cada categoría.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#solución-del-ejercicio-2",
+    "href": "analysis/c18.html#solución-del-ejercicio-2",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "Solución del ejercicio 2",
+    "text": "Solución del ejercicio 2\nConstruimos la especificación:\n\nespecificacion2 &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Segment\",\n  variable = \"Sales\",\n  operacion = \"mediana\"\n)\n\nAñadimos la condición correspondiente a la mediana:\n\ninterpretar &lt;- function(especificacion, datos) {\n\n  if (especificacion$operacion == \"promedio\") {\n\n    datos %&gt;%\n      group_by(.data[[especificacion$grupo]]) %&gt;%\n      summarise(\n        promedio = mean(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"suma\") {\n\n    datos %&gt;%\n      group_by(.data[[especificacion$grupo]]) %&gt;%\n      summarise(\n        suma = sum(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"mediana\") {\n\n    datos %&gt;%\n      group_by(.data[[especificacion$grupo]]) %&gt;%\n      summarise(\n        mediana = median(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else {\n\n    stop(\n      \"Operación no reconocida: \",\n      especificacion$operacion\n    )\n\n  }\n\n}\n\nEjecutamos:\n\ninterpretar(\n  especificacion2,\n  superstore\n)\n\n# A tibble: 3 × 2\n  Segment     mediana\n  &lt;chr&gt;         &lt;dbl&gt;\n1 Consumer       53.7\n2 Corporate      56.5\n3 Home Office    52.4\n\n\nResultado:\n\n\n\nSegment\nmediana\n\n\n\n\nConsumer\n53.72\n\n\nCorporate\n56.54\n\n\nHome Office\n52.44\n\n\n\nObtenemos una mediana para cada uno de los tres segmentos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#solución-del-ejercicio-3",
+    "href": "analysis/c18.html#solución-del-ejercicio-3",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "Solución del ejercicio 3",
+    "text": "Solución del ejercicio 3\nConstruimos una especificación diferente:\n\nespecificacion3 &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Sub-Category\",\n  variable = \"Profit\",\n  operacion = \"promedio\"\n)\n\nLa llamada correcta es:\n\nresultado_ejercicio3 &lt;- interpretar(\n  especificacion3,\n  superstore\n)\n\nresultado_ejercicio3\n\n# A tibble: 17 × 2\n   `Sub-Category` promedio\n   &lt;chr&gt;             &lt;dbl&gt;\n 1 Accessories       54.1 \n 2 Appliances        38.9 \n 3 Art                8.20\n 4 Binders           19.8 \n 5 Bookcases        -15.2 \n 6 Chairs            43.1 \n 7 Copiers          818.  \n 8 Envelopes         27.4 \n 9 Fasteners          4.38\n10 Furnishings       13.6 \n11 Labels            15.2 \n12 Machines          29.4 \n13 Paper             24.9 \n14 Phones            50.1 \n15 Storage           25.2 \n16 Supplies          -6.26\n17 Tables           -55.6 \n\n\nEs importante utilizar especificacion3 en la llamada. En el experimento original se había escrito especificacion, que hacía referencia a un objeto anterior y, por tanto, no ejecutaba el análisis solicitado.\nEl resultado correcto es:\n\n\n\nSub-Category\npromedio\n\n\n\n\nAccessories\n54.111788\n\n\nAppliances\n38.922758\n\n\nArt\n8.200737\n\n\nBinders\n19.843574\n\n\nBookcases\n-15.230509\n\n\nChairs\n43.095894\n\n\nCopiers\n817.909190\n\n\nEnvelopes\n27.418019\n\n\nFasteners\n4.375660\n\n\nFurnishings\n13.645918\n\n\nLabels\n15.236962\n\n\nMachines\n29.432669\n\n\nPaper\n24.856620\n\n\nPhones\n50.073938\n\n\nStorage\n25.152277\n\n\nSupplies\n-6.258418\n\n\nTables\n-55.565771\n\n\n\nLa lección de este ejercicio es importante: podemos cambiar el análisis modificando únicamente la especificación, sin modificar el intérprete.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#solución-del-ejercicio-4",
+    "href": "analysis/c18.html#solución-del-ejercicio-4",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "Solución del ejercicio 4",
+    "text": "Solución del ejercicio 4\nConstruimos una lista con las tres especificaciones:\n\nmis_especificaciones &lt;- list(\n  especificacion1,\n  especificacion2,\n  especificacion3\n)\n\nAplicamos el intérprete a cada elemento:\n\nresultados_ejercicio4 &lt;- lapply(\n  mis_especificaciones,\n  interpretar,\n  datos = superstore\n)\n\nPodemos comprobar que obtenemos tres resultados:\n\nlength(resultados_ejercicio4)\n\n[1] 3\n\n\nResultado:\n[1] 3\nConsultamos cada uno:\n\nresultados_ejercicio4[[1]]\n\n# A tibble: 3 × 2\n  Category           suma\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Furniture       742000.\n2 Office Supplies 719047.\n3 Technology      836154.\n\n\n\nresultados_ejercicio4[[2]]\n\n# A tibble: 3 × 2\n  Segment     mediana\n  &lt;chr&gt;         &lt;dbl&gt;\n1 Consumer       53.7\n2 Corporate      56.5\n3 Home Office    52.4\n\n\n\nresultados_ejercicio4[[3]]\n\n# A tibble: 17 × 2\n   `Sub-Category` promedio\n   &lt;chr&gt;             &lt;dbl&gt;\n 1 Accessories       54.1 \n 2 Appliances        38.9 \n 3 Art                8.20\n 4 Binders           19.8 \n 5 Bookcases        -15.2 \n 6 Chairs            43.1 \n 7 Copiers          818.  \n 8 Envelopes         27.4 \n 9 Fasteners          4.38\n10 Furnishings       13.6 \n11 Labels            15.2 \n12 Machines          29.4 \n13 Paper             24.9 \n14 Phones            50.1 \n15 Storage           25.2 \n16 Supplies          -6.26\n17 Tables           -55.6 \n\n\nLos tres resultados corresponden a:\n\nSuma de ventas por categoría.\nMediana de ventas por segmento.\nPromedio de ganancias por subcategoría.\n\nLa función lapply() permite ejecutar todas las especificaciones mediante el mismo intérprete.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#solución-del-ejercicio-5",
+    "href": "analysis/c18.html#solución-del-ejercicio-5",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "Solución del ejercicio 5",
+    "text": "Solución del ejercicio 5\nConstruimos una especificación que solicita una operación desconocida:\n\nespecificacion4 &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Sub-Category\",\n  variable = \"Profit\",\n  operacion = \"moda\"\n)\n\nEjecutamos:\ninterpretar(\n  especificacion4,\n  superstore\n)\nEl resultado es un error:\nError: Operación no reconocida: moda\nEsto sucede porque nuestro intérprete reconoce únicamente tres operaciones:\n\n\"promedio\"\n\"suma\"\n\"mediana\"\n\nNo hemos definido una regla para ejecutar \"moda\".\nRespuesta conceptual:\nReconocer operaciones que no pertenecen al vocabulario es importante porque permite identificar instrucciones que el intérprete todavía no sabe ejecutar.\nTambién permite detectar qué características u operaciones podrían faltar en nuestro lenguaje y decidir si debemos ampliar su vocabulario.\nEn este caso, el error nos indica que podríamos incorporar una nueva operación para calcular la moda, si esa funcionalidad fuera necesaria.\nHay una distinción importante: reconocer una instrucción desconocida no significa que el intérprete deba ejecutarla. Significa que debe identificarla y comunicar claramente que no dispone de una regla para interpretarla.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#introducción",
+    "href": "analysis/c18.html#introducción",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "",
+    "text": "En el capítulo anterior aprendimos a construir especificaciones: estructuras que describen qué análisis queremos realizar.\nPor ejemplo:\n\nespecificacion_ventas &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Category\",\n  variable = \"Sales\",\n  operacion = \"promedio\"\n)\n\nespecificacion_ventas\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Sales\"\n\n$operacion\n[1] \"promedio\"\n\n\nEsta lista describe un análisis:\n\nUtilizar los datos de Superstore.\nAgrupar por categoría.\nExaminar la variable Sales.\nCalcular el promedio.\n\nPero hay un problema: la especificación describe una operación, pero no la ejecuta.\nPodemos construir muchas especificaciones, almacenarlas y modificarlas, pero necesitamos algo que las interprete y convierta sus instrucciones en acciones.\nEse será el propósito de este capítulo.\nVamos a construir una función que reciba una especificación, reconozca la operación solicitada y la ejecute sobre una tabla de datos.\nLa arquitectura que comenzaremos a construir es:\nESPECIFICACIÓN\n      |\n      v\n  INTÉRPRETE\n      |\n      v\n  OPERACIÓN\n      |\n      v\n  RESULTADO\nLa pregunta central es:\n¿Cómo podemos construir una función que interprete instrucciones almacenadas en una estructura de datos y las convierta en operaciones concretas?",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#preparar-nuestro-entorno",
+    "href": "analysis/c18.html#preparar-nuestro-entorno",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "1. Preparar nuestro entorno",
+    "text": "1. Preparar nuestro entorno\nVamos a trabajar nuevamente con Superstore.\nCargamos las librerías y los datos:\nlibrary(tidyverse)\nlibrary(dplyr)\n\npath &lt;- \"/content/superstore_sales.csv\"\n\nsuperstore &lt;- read_csv(\n  path,\n  guess_max = 10000,\n  show_col_types = FALSE\n)\n\noptions(scipen = 999)\nLa ruta anterior corresponde al entorno de Google Colab utilizado en los experimentos. Si trabajamos en otro entorno, debemos adaptar la ruta del archivo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#recordar-qué-contiene-una-especificación",
+    "href": "analysis/c18.html#recordar-qué-contiene-una-especificación",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "2. Recordar qué contiene una especificación",
+    "text": "2. Recordar qué contiene una especificación\nConstruimos una especificación para calcular el promedio de ventas por categoría:\n\nespecificacion_ventas &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Category\",\n  variable = \"Sales\",\n  operacion = \"promedio\"\n)\n\nespecificacion_ventas\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Sales\"\n\n$operacion\n[1] \"promedio\"\n\n\nPodemos consultar individualmente sus elementos:\n\nespecificacion_ventas$grupo\n\n[1] \"Category\"\n\nespecificacion_ventas$variable\n\n[1] \"Sales\"\n\nespecificacion_ventas$operacion\n\n[1] \"promedio\"\n\n\nCada elemento contiene una cadena de caracteres.\nPor ejemplo, \"Sales\" no contiene los valores de las ventas. Es simplemente el nombre de la columna que queremos utilizar.\nPodemos comprobarlo:\n\ntypeof(\"Sales\")\n\n[1] \"character\"\n\ntypeof(quote(Sales))\n\n[1] \"symbol\"\n\n\nLa primera expresión devuelve:\n[1] \"character\"\nLa segunda:\n[1] \"symbol\"\nUna cadena de caracteres y un símbolo son objetos diferentes en R.\nEsta distinción será importante cuando estudiemos cómo construir y manipular expresiones.\nPor ahora, nuestra especificación utiliza cadenas para describir las columnas.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#el-problema-una-especificación-todavía-no-ejecuta-nada",
+    "href": "analysis/c18.html#el-problema-una-especificación-todavía-no-ejecuta-nada",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "3. El problema: una especificación todavía no ejecuta nada",
+    "text": "3. El problema: una especificación todavía no ejecuta nada\nSabemos que queremos calcular el promedio de ventas por categoría.\nSi escribimos directamente:\n\nsuperstore %&gt;%\n  group_by(Category) %&gt;%\n  summarise(\n    promedio = mean(Sales, na.rm = TRUE),\n    .groups = \"drop\"\n  )\n\n# A tibble: 3 × 2\n  Category        promedio\n  &lt;chr&gt;              &lt;dbl&gt;\n1 Furniture           350.\n2 Office Supplies     119.\n3 Technology          453.\n\n\nObtenemos:\n\n\n\nCategory\npromedio\n\n\n\n\nFurniture\n349.8349\n\n\nOffice Supplies\n119.3241\n\n\nTechnology\n452.7093\n\n\n\nPero este código está escrito específicamente para las columnas Category y Sales.\n¿Qué sucede si queremos calcular el promedio de ganancias por subcategoría?\nTendríamos que escribir otra operación, cambiando los nombres de las columnas.\nPodemos evitar repetir el código si construimos una función que reciba los nombres de las columnas mediante nuestra especificación.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#construir-nuestro-primer-intérprete",
+    "href": "analysis/c18.html#construir-nuestro-primer-intérprete",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "4. Construir nuestro primer intérprete",
+    "text": "4. Construir nuestro primer intérprete\nVamos a comenzar con una función sencilla.\nSu trabajo será recibir dos argumentos:\n\nUna especificación.\nUna tabla de datos.\n\n\ninterpretar &lt;- function(especificacion, datos) {\n\n  if (especificacion$operacion == \"promedio\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        promedio = mean(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  }\n\n}\n\nObservemos qué sucede cuando ejecutamos:\n\nresultado_ventas &lt;- interpretar(\n  especificacion_ventas,\n  superstore\n)\n\nresultado_ventas\n\n# A tibble: 3 × 2\n  Category        promedio\n  &lt;chr&gt;              &lt;dbl&gt;\n1 Furniture           350.\n2 Office Supplies     119.\n3 Technology          453.\n\n\nObtenemos:\n\n\n\nCategory\npromedio\n\n\n\n\nFurniture\n349.8349\n\n\nOffice Supplies\n119.3241\n\n\nTechnology\n452.7093\n\n\n\nLa función ha interpretado la especificación y ha ejecutado el análisis solicitado.\n\n4.1. ¿Qué hace .data?\nEn nuestro intérprete encontramos esta expresión:\n.data[[especificacion$grupo]]\nSu propósito es permitir que dplyr acceda a una columna cuyo nombre está almacenado en una cadena de caracteres.\nPor ejemplo:\ngrupo &lt;- \"Category\"\n\nvariable &lt;- \"Sales\"\nPodemos utilizar esas cadenas para seleccionar las columnas:\nsuperstore %&gt;%\n  group_by(.data[[grupo]]) %&gt;%\n  summarise(\n    promedio = mean(\n      .data[[variable]],\n      na.rm = TRUE\n    ),\n    .groups = \"drop\"\n  )\n.data es un pronombre especial reconocido por el sistema de evaluación de datos de dplyr.\nNo debemos confundirlo con una conversión de cadenas en símbolos.\nLa expresión:\n.data[[variable]]\nutiliza el contenido de variable como nombre de columna para acceder a los datos.\nEsta capacidad es fundamental para nuestro intérprete: permite que las especificaciones indiquen nombres de columnas sin tener que escribir directamente esos nombres dentro de la función.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#ampliar-el-vocabulario-del-intérprete",
+    "href": "analysis/c18.html#ampliar-el-vocabulario-del-intérprete",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "5. Ampliar el vocabulario del intérprete",
+    "text": "5. Ampliar el vocabulario del intérprete\nNuestro primer intérprete solamente reconoce una operación:\npromedio\nPero un lenguaje necesita un vocabulario. Si queremos que nuestro intérprete pueda realizar otros análisis, debemos enseñarle a reconocer nuevas instrucciones.\nVamos a incorporar dos operaciones:\n\nsuma\nmediana\n\n\n5.1. Incorporar la suma\nConstruimos una nueva especificación:\n\nespecificacion_ganancias &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Segment\",\n  variable = \"Profit\",\n  operacion = \"suma\"\n)\n\nespecificacion_ganancias\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Segment\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"suma\"\n\n\nAhora ampliamos el intérprete:\n\ninterpretar &lt;- function(especificacion, datos) {\n\n  if (especificacion$operacion == \"promedio\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        promedio = mean(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"suma\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        suma = sum(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  }\n\n}\n\nEjecutamos:\n\nresultado_ganancias &lt;- interpretar(\n  especificacion_ganancias,\n  superstore\n)\n\nresultado_ganancias\n\n# A tibble: 3 × 2\n  Segment        suma\n  &lt;chr&gt;         &lt;dbl&gt;\n1 Consumer    134119.\n2 Corporate    91979.\n3 Home Office  60299.\n\n\nResultados obtenidos:\n\n\n\nSegment\nsuma\n\n\n\n\nConsumer\n134119.21\n\n\nCorporate\n91979.13\n\n\nHome Office\n60298.68\n\n\n\nAhora nuestro intérprete reconoce dos instrucciones diferentes.\nLa especificación determina qué operación se ejecuta, mientras que el intérprete contiene las reglas que permiten ejecutar cada operación.\n\n\n5.2. Incorporar la mediana\nVamos a incorporar una tercera operación.\n\nespecificacion_mediana &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Sub-Category\",\n  variable = \"Profit\",\n  operacion = \"mediana\"\n)\n\nespecificacion_mediana\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Sub-Category\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"mediana\"\n\n\nAmpliamos nuevamente el intérprete:\n\ninterpretar &lt;- function(especificacion, datos) {\n\n  if (especificacion$operacion == \"promedio\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        promedio = mean(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"suma\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        suma = sum(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"mediana\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        mediana = median(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  }\n\n}\n\nEjecutamos:\n\nresultado_mediana &lt;- interpretar(\n  especificacion_mediana,\n  superstore\n)\n\nresultado_mediana\n\n# A tibble: 17 × 2\n   `Sub-Category` mediana\n   &lt;chr&gt;            &lt;dbl&gt;\n 1 Accessories      21   \n 2 Appliances       17.4 \n 3 Art               3.72\n 4 Binders           3.98\n 5 Bookcases         4.13\n 6 Chairs           13.3 \n 7 Copiers         333.  \n 8 Envelopes        12.7 \n 9 Fasteners         2.84\n10 Furnishings       9.10\n11 Labels            6.87\n12 Machines         39.0 \n13 Paper            11.5 \n14 Phones           23.5 \n15 Storage           7.76\n16 Supplies          3.96\n17 Tables          -31.4 \n\n\nResultados obtenidos:\n\n\n\nSub-Category\nmediana\n\n\n\n\nAccessories\n21.00000\n\n\nAppliances\n17.44650\n\n\nArt\n3.72360\n\n\nBinders\n3.97710\n\n\nBookcases\n4.13330\n\n\nChairs\n13.31760\n\n\nCopiers\n332.99420\n\n\nEnvelopes\n12.71835\n\n\nFasteners\n2.84160\n\n\nFurnishings\n9.10200\n\n\nLabels\n6.87140\n\n\nMachines\n38.99740\n\n\nPaper\n11.54320\n\n\nPhones\n23.52480\n\n\nStorage\n7.75700\n\n\nSupplies\n3.95930\n\n\nTables\n-31.37220\n\n\n\nNuestro intérprete reconoce ahora tres operaciones:\n\n\n\nInstrucción\nOperación ejecutada\n\n\n\n\n\"promedio\"\nmean()\n\n\n\"suma\"\nsum()\n\n\n\"mediana\"\nmedian()\n\n\n\nHemos construido un vocabulario inicial.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#qué-sucede-cuando-recibimos-una-instrucción-desconocida",
+    "href": "analysis/c18.html#qué-sucede-cuando-recibimos-una-instrucción-desconocida",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "6. ¿Qué sucede cuando recibimos una instrucción desconocida?",
+    "text": "6. ¿Qué sucede cuando recibimos una instrucción desconocida?\nHasta ahora, nuestro intérprete reconoce tres operaciones.\nPero ¿qué sucedería si alguien escribiera:\noperacion = \"moda\"\nLa moda es una medida estadística que no hemos incorporado a nuestro intérprete.\nConstruimos una especificación:\n\nespecificacion_invalida &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Category\",\n  variable = \"Sales\",\n  operacion = \"moda\"\n)\n\nespecificacion_invalida\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Sales\"\n\n$operacion\n[1] \"moda\"\n\n\nNuestro intérprete actual no tiene una regla para ejecutar esa operación.\nPor eso debemos incorporar una condición final que permita reconocer las instrucciones desconocidas.\n\ninterpretar &lt;- function(especificacion, datos) {\n\n  if (especificacion$operacion == \"promedio\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        promedio = mean(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"suma\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        suma = sum(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"mediana\") {\n\n    datos %&gt;%\n      group_by(\n        .data[[especificacion$grupo]]\n      ) %&gt;%\n      summarise(\n        mediana = median(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else {\n\n    stop(\n      \"Operación no reconocida: \",\n      especificacion$operacion\n    )\n\n  }\n\n}\n\nProbamos:\ninterpretar(\n  especificacion_invalida,\n  superstore\n)\nLa ejecución produce un error:\nError: Operación no reconocida: moda\nEsto es importante.\nUn intérprete no solamente debe saber qué hacer con las instrucciones que reconoce. También debe identificar las instrucciones que no pertenecen a su vocabulario.\nSi no lo hace, podríamos obtener resultados incompletos o comportamientos difíciles de comprender.\n\n6.1. ¿Qué hace stop()?\nLa función stop() genera un error e interrumpe la ejecución normal de la función.\nPor ejemplo:\n\ncalcular_promedio &lt;- function(x) {\n\n  if (!is.numeric(x)) {\n\n    stop(\"El argumento debe ser numérico.\")\n\n  }\n\n  mean(x)\n\n}\n\nProbamos con un argumento numérico:\n\ncalcular_promedio(c(10, 20, 30))\n\n[1] 20\n\n\nResultado:\n[1] 20\nAhora probamos con una cadena:\ncalcular_promedio(\"hola\")\nSe genera un error porque el argumento no cumple la condición establecida.\nEs importante distinguir dos operaciones:\n\nstop() genera un error.\ntryCatch() permite capturar y manejar errores.\n\nPor ejemplo:\n\nresultado &lt;- tryCatch(\n\n  calcular_promedio(\"hola\"),\n\n  error = function(e) {\n    paste(\n      \"Se produjo un error:\",\n      conditionMessage(e)\n    )\n  }\n\n)\n\nresultado\n\n[1] \"Se produjo un error: El argumento debe ser numérico.\"\n\n\nEn este caso, tryCatch() captura el error y devuelve un mensaje.\nEn nuestro intérprete utilizamos stop() para comunicar que una instrucción no pertenece al vocabulario que hemos definido.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#ejecutar-varias-especificaciones",
+    "href": "analysis/c18.html#ejecutar-varias-especificaciones",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "7. Ejecutar varias especificaciones",
+    "text": "7. Ejecutar varias especificaciones\nHasta ahora hemos llamado al intérprete individualmente:\ninterpretar(\n  especificacion_ventas,\n  superstore\n)\nPero imaginemos que tenemos muchas especificaciones.\n¿Tenemos que llamar manualmente al intérprete para cada una?\nNo necesariamente.\nPodemos almacenar las especificaciones en una lista:\n\nmis_analisis &lt;- list(\n\n  especificacion_ventas,\n\n  especificacion_ganancias,\n\n  especificacion_mediana\n\n)\n\nstr(mis_analisis)\n\nList of 3\n $ :List of 4\n  ..$ datos    : chr \"superstore\"\n  ..$ grupo    : chr \"Category\"\n  ..$ variable : chr \"Sales\"\n  ..$ operacion: chr \"promedio\"\n $ :List of 4\n  ..$ datos    : chr \"superstore\"\n  ..$ grupo    : chr \"Segment\"\n  ..$ variable : chr \"Profit\"\n  ..$ operacion: chr \"suma\"\n $ :List of 4\n  ..$ datos    : chr \"superstore\"\n  ..$ grupo    : chr \"Sub-Category\"\n  ..$ variable : chr \"Profit\"\n  ..$ operacion: chr \"mediana\"\n\n\nTenemos una lista que contiene tres especificaciones diferentes.\nAhora podemos utilizar lapply():\n\nresultados &lt;- lapply(\n  mis_analisis,\n  interpretar,\n  datos = superstore\n)\n\nresultados\n\n[[1]]\n# A tibble: 3 × 2\n  Category        promedio\n  &lt;chr&gt;              &lt;dbl&gt;\n1 Furniture           350.\n2 Office Supplies     119.\n3 Technology          453.\n\n[[2]]\n# A tibble: 3 × 2\n  Segment        suma\n  &lt;chr&gt;         &lt;dbl&gt;\n1 Consumer    134119.\n2 Corporate    91979.\n3 Home Office  60299.\n\n[[3]]\n# A tibble: 17 × 2\n   `Sub-Category` mediana\n   &lt;chr&gt;            &lt;dbl&gt;\n 1 Accessories      21   \n 2 Appliances       17.4 \n 3 Art               3.72\n 4 Binders           3.98\n 5 Bookcases         4.13\n 6 Chairs           13.3 \n 7 Copiers         333.  \n 8 Envelopes        12.7 \n 9 Fasteners         2.84\n10 Furnishings       9.10\n11 Labels            6.87\n12 Machines         39.0 \n13 Paper            11.5 \n14 Phones           23.5 \n15 Storage           7.76\n16 Supplies          3.96\n17 Tables          -31.4 \n\n\nLa función lapply() aplica interpretar() a cada elemento de mis_analisis.\nEl argumento datos = superstore se transmite a cada llamada del intérprete.\nObtenemos una lista con tres resultados.\nPodemos consultarlos individualmente:\n\nresultados[[1]]\n\n# A tibble: 3 × 2\n  Category        promedio\n  &lt;chr&gt;              &lt;dbl&gt;\n1 Furniture           350.\n2 Office Supplies     119.\n3 Technology          453.\n\n\n\nresultados[[2]]\n\n# A tibble: 3 × 2\n  Segment        suma\n  &lt;chr&gt;         &lt;dbl&gt;\n1 Consumer    134119.\n2 Corporate    91979.\n3 Home Office  60299.\n\n\n\nresultados[[3]]\n\n# A tibble: 17 × 2\n   `Sub-Category` mediana\n   &lt;chr&gt;            &lt;dbl&gt;\n 1 Accessories      21   \n 2 Appliances       17.4 \n 3 Art               3.72\n 4 Binders           3.98\n 5 Bookcases         4.13\n 6 Chairs           13.3 \n 7 Copiers         333.  \n 8 Envelopes        12.7 \n 9 Fasteners         2.84\n10 Furnishings       9.10\n11 Labels            6.87\n12 Machines         39.0 \n13 Paper            11.5 \n14 Phones           23.5 \n15 Storage           7.76\n16 Supplies          3.96\n17 Tables          -31.4 \n\n\nLos resultados corresponden a:\n\nPromedio de ventas por categoría.\nSuma de ganancias por segmento.\nMediana de ganancias por subcategoría.\n\n\n7.1. ¿Por qué aparece datos como argumento adicional de lapply()?\nLa estructura general de lapply() es:\nlapply(X, FUN, ...)\nSus argumentos son:\n\n\n\nArgumento\nFunción\n\n\n\n\nX\nColección que queremos recorrer.\n\n\nFUN\nFunción que aplicaremos a cada elemento.\n\n\n...\nArgumentos adicionales que se transmitirán a FUN.\n\n\n\nEn nuestro ejemplo:\nlapply(\n  mis_analisis,\n  interpretar,\n  datos = superstore\n)\nlapply() utiliza cada elemento de mis_analisis como primer argumento de interpretar().\nAdemás, transmite datos = superstore como segundo argumento.\nConceptualmente, es equivalente a ejecutar:\ninterpretar(\n  mis_analisis[[1]],\n  datos = superstore\n)\n\ninterpretar(\n  mis_analisis[[2]],\n  datos = superstore\n)\n\ninterpretar(\n  mis_analisis[[3]],\n  datos = superstore\n)\nY reunir los resultados en una lista.\nLos tres puntos ... permiten transmitir argumentos adicionales a la función que estamos aplicando.\nPor ejemplo:\n\ncalcular &lt;- function(x, multiplicador, sumar) {\n\n  x * multiplicador + sumar\n\n}\n\nnumeros &lt;- list(2, 4, 6)\n\nlapply(\n  numeros,\n  calcular,\n  multiplicador = 10,\n  sumar = 5\n)\n\n[[1]]\n[1] 25\n\n[[2]]\n[1] 45\n\n[[3]]\n[1] 65\n\n\nObtenemos:\n[[1]]\n[1] 25\n\n[[2]]\n[1] 45\n\n[[3]]\n[1] 65\nEsta capacidad es especialmente útil cuando queremos aplicar una misma función a muchos objetos, utilizando argumentos comunes.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#experimentos-complementarios",
+    "href": "analysis/c18.html#experimentos-complementarios",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "8. Experimentos complementarios",
+    "text": "8. Experimentos complementarios\nLos siguientes experimentos nos ayudan a comprender algunas herramientas que aparecen en el código del intérprete.\nNo constituyen nuevos componentes de nuestro lenguaje. Son conceptos de R que necesitamos reconocer para entender mejor lo que estamos construyendo.\n\n8.1. Cadenas y símbolos\nDefinimos dos objetos:\n\nvariable &lt;- \"Sales\"\n\nquote(Sales)\n\nSales\n\n\nComprobamos sus tipos:\n\ntypeof(variable)\n\n[1] \"character\"\n\ntypeof(quote(Sales))\n\n[1] \"symbol\"\n\n\nResultados:\n[1] \"character\"\n\n[1] \"symbol\"\nUna cadena de caracteres representa texto.\nUn símbolo representa un nombre dentro del lenguaje R.\nEsta distinción será importante cuando estudiemos la construcción y manipulación de expresiones.\n\n\n8.2. Recorrer una lista mediante recursividad\nR permite construir funciones recursivas: funciones que se llaman a sí mismas.\nRecordemos nuestra lista:\n\nmis_analisis\n\n[[1]]\n[[1]]$datos\n[1] \"superstore\"\n\n[[1]]$grupo\n[1] \"Category\"\n\n[[1]]$variable\n[1] \"Sales\"\n\n[[1]]$operacion\n[1] \"promedio\"\n\n\n[[2]]\n[[2]]$datos\n[1] \"superstore\"\n\n[[2]]$grupo\n[1] \"Segment\"\n\n[[2]]$variable\n[1] \"Profit\"\n\n[[2]]$operacion\n[1] \"suma\"\n\n\n[[3]]\n[[3]]$datos\n[1] \"superstore\"\n\n[[3]]$grupo\n[1] \"Sub-Category\"\n\n[[3]]$variable\n[1] \"Profit\"\n\n[[3]]$operacion\n[1] \"mediana\"\n\n\nPodemos eliminar el primer elemento utilizando:\n\nmis_analisis[-1]\n\n[[1]]\n[[1]]$datos\n[1] \"superstore\"\n\n[[1]]$grupo\n[1] \"Segment\"\n\n[[1]]$variable\n[1] \"Profit\"\n\n[[1]]$operacion\n[1] \"suma\"\n\n\n[[2]]\n[[2]]$datos\n[1] \"superstore\"\n\n[[2]]$grupo\n[1] \"Sub-Category\"\n\n[[2]]$variable\n[1] \"Profit\"\n\n[[2]]$operacion\n[1] \"mediana\"\n\n\nEl resultado es una lista que contiene los elementos restantes.\nTambién podemos extraer el primer elemento mediante:\n\nmis_analisis[[1]]\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Sales\"\n\n$operacion\n[1] \"promedio\"\n\n\nCon estas operaciones construimos una función recursiva:\n\nrecorrer_lista &lt;- function(x) {\n\n  if (length(x) == 0) {\n\n    return(invisible(NULL))\n\n  }\n\n  print(x[[1]])\n\n  recorrer_lista(x[-1])\n\n}\n\nLa ejecutamos:\n\nrecorrer_lista(mis_analisis)\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Sales\"\n\n$operacion\n[1] \"promedio\"\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Segment\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"suma\"\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Sub-Category\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"mediana\"\n\n\nLa función realiza estos pasos:\n\nComprueba si la lista está vacía.\nSi no está vacía, imprime el primer elemento.\nSe llama nuevamente, pero recibe una lista sin el primer elemento.\nRepite el proceso hasta que la lista queda vacía.\n\nToda función recursiva necesita:\n\nUn caso base que detenga las llamadas.\nUn caso recursivo que reduzca el problema.\n\nEn R también podemos recorrer listas mediante lapply(), vapply() o ciclos for.\nPor ejemplo:\n\nlapply(mis_analisis, print)\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Sales\"\n\n$operacion\n[1] \"promedio\"\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Segment\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"suma\"\n\n$datos\n[1] \"superstore\"\n\n$grupo\n[1] \"Sub-Category\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"mediana\"\n\n\n[[1]]\n[[1]]$datos\n[1] \"superstore\"\n\n[[1]]$grupo\n[1] \"Category\"\n\n[[1]]$variable\n[1] \"Sales\"\n\n[[1]]$operacion\n[1] \"promedio\"\n\n\n[[2]]\n[[2]]$datos\n[1] \"superstore\"\n\n[[2]]$grupo\n[1] \"Segment\"\n\n[[2]]$variable\n[1] \"Profit\"\n\n[[2]]$operacion\n[1] \"suma\"\n\n\n[[3]]\n[[3]]$datos\n[1] \"superstore\"\n\n[[3]]$grupo\n[1] \"Sub-Category\"\n\n[[3]]$variable\n[1] \"Profit\"\n\n[[3]]$operacion\n[1] \"mediana\"\n\n\nLa recursividad es útil cuando trabajamos con estructuras jerárquicas, árboles, listas anidadas y otras estructuras que contienen elementos dentro de otros elementos.\nNo debemos pensar que R carece de recursividad. Simplemente ofrece otras herramientas que suelen ser más convenientes para recorrer colecciones ordinarias.\n\n\n8.3. Generar errores con stop()\nYa hemos utilizado stop() en el intérprete.\nPodemos experimentar con una función más sencilla:\n\ncalcular_promedio &lt;- function(x) {\n\n  if (!is.numeric(x)) {\n\n    stop(\"El argumento debe ser numérico.\")\n\n  }\n\n  mean(x)\n\n}\n\nProbamos:\n\ncalcular_promedio(c(10, 20, 30))\n\n[1] 20\n\n\nResultado:\n[1] 20\nLa siguiente llamada genera un error:\ncalcular_promedio(\"hola\")\nLa función no continúa porque el argumento no cumple el requisito establecido.\nEste mecanismo nos permite construir funciones que comuniquen claramente cuándo reciben instrucciones o datos incorrectos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#conexión-con-racket",
+    "href": "analysis/c18.html#conexión-con-racket",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "9. Conexión con Racket",
+    "text": "9. Conexión con Racket\nEn Racket hemos estudiado que una expresión puede ser representada como un objeto y posteriormente evaluada.\nPor ejemplo:\n(+ 2 3)\nUna expresión de Racket puede ser interpretada por el evaluador del lenguaje.\nEn nuestro capítulo estamos trabajando con una idea relacionada, pero no idéntica.\nTenemos una lista:\nespecificacion_ventas &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Category\",\n  variable = \"Sales\",\n  operacion = \"promedio\"\n)\nEsta lista no es una expresión de R.\nEs una estructura de datos que hemos decidido utilizar como lenguaje de instrucciones.\nNuestra función interpretar() define qué significa cada instrucción.\nPor tanto, podemos establecer esta comparación:\n\n\n\nRacket\nNuestro intérprete en R\n\n\n\n\nExpresión\nEspecificación\n\n\nEvaluador\nFunción intérprete\n\n\nReglas de evaluación\nReglas implementadas con if y else if\n\n\nResultado de evaluar\nResultado del análisis\n\n\n\nLa semejanza está en la separación entre una descripción y el mecanismo que le da significado.\nPero hay una diferencia importante:\nNuestro intérprete no está evaluando expresiones de R mediante eval().\nEstá leyendo una estructura de datos ordinaria y ejecutando las operaciones que hemos definido explícitamente.\nEsto es suficiente para construir un pequeño lenguaje de análisis.\nMás adelante veremos cuándo necesitamos trabajar directamente con expresiones del lenguaje R.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#qué-hemos-construido-realmente",
+    "href": "analysis/c18.html#qué-hemos-construido-realmente",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "10. ¿Qué hemos construido realmente?",
+    "text": "10. ¿Qué hemos construido realmente?\nAl comenzar el capítulo teníamos una lista que describía un análisis.\nAhora tenemos una función capaz de interpretar varias instrucciones.\nNuestro pequeño lenguaje reconoce:\npromedio\nsuma\nmediana\nCada instrucción tiene una regla de ejecución.\nAdemás, el intérprete reconoce una instrucción desconocida y comunica el problema mediante un error.\nLa arquitectura actual es:\n       ESPECIFICACIÓN\n              |\n              v\n         INTERPRETAR()\n              |\n       +------+------+ \n       |      |      |\n       v      v      v\n    promedio suma  mediana\n       |      |      |\n       v      v      v\n     mean() sum() median()\n       |      |      |\n       +------+------+\n              |\n              v\n           RESULTADO\nLa idea más importante no es haber calculado promedios, sumas o medianas.\nLo importante es que hemos separado:\n\nLa descripción del análisis: qué queremos hacer.\nLa interpretación: cómo reconocemos las instrucciones.\nLa ejecución: qué operaciones concretas realiza R.\n\nEsta separación permite que una misma función ejecute análisis diferentes sin tener que escribir nuevamente todo el código.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#ejercicios",
+    "href": "analysis/c18.html#ejercicios",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "11. Ejercicios",
+    "text": "11. Ejercicios\nLos siguientes ejercicios permiten comprobar que comprendemos cómo funciona el intérprete.\n\nEjercicio 1. Crear una operación de suma\nUtiliza la siguiente especificación:\n\nespecificacion1 &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Category\",\n  variable = \"Sales\",\n  operacion = \"suma\"\n)\n\nEjecuta el intérprete.\n¿Qué resultado obtienes?\n\n\nEjercicio 2. Añadir la mediana\nAñade la operación \"mediana\" al intérprete.\nUtiliza:\ngrupo = \"Segment\"\nvariable = \"Sales\"\nComprueba que obtienes un resultado para cada segmento.\n\n\nEjercicio 3. Crear una especificación diferente\nConstruye una especificación que calcule el promedio de Profit por Sub-Category.\nNo modifiques el intérprete.\nSolamente cambia la especificación.\n\n\nEjercicio 4. Ejecutar varias especificaciones\nConstruye una lista con tres especificaciones diferentes.\nUtiliza lapply() para ejecutarlas mediante el mismo intérprete.\nComprueba que obtienes tres resultados.\n\n\nEjercicio 5. Probar una instrucción desconocida\nCrea una especificación con:\noperacion = \"moda\"\nEjecuta el intérprete.\n¿Qué ocurre?\nExplica por qué es importante que un intérprete pueda reconocer las instrucciones que no pertenecen a su vocabulario.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#soluciones-y-revisión-de-los-ejercicios",
+    "href": "analysis/c18.html#soluciones-y-revisión-de-los-ejercicios",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "12. Soluciones y revisión de los ejercicios",
+    "text": "12. Soluciones y revisión de los ejercicios\nEn esta sección incorporamos las soluciones experimentadas y revisadas.\n\nSolución del ejercicio 1\nCreamos la especificación:\n\nespecificacion1 &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Category\",\n  variable = \"Sales\",\n  operacion = \"suma\"\n)\n\nEl intérprete debe reconocer \"suma\" y ejecutar sum().\nEl resultado obtenido fue:\n\n\n\nCategory\nsuma\n\n\n\n\nFurniture\n741999.8\n\n\nOffice Supplies\n719047.0\n\n\nTechnology\n836154.0\n\n\n\nLa especificación determina qué variable se agrupa y cuál se suma.\nNo necesitamos escribir una función diferente para cada categoría.\n\n\nSolución del ejercicio 2\nConstruimos la especificación:\n\nespecificacion2 &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Segment\",\n  variable = \"Sales\",\n  operacion = \"mediana\"\n)\n\nAñadimos la condición correspondiente a la mediana:\n\ninterpretar &lt;- function(especificacion, datos) {\n\n  if (especificacion$operacion == \"promedio\") {\n\n    datos %&gt;%\n      group_by(.data[[especificacion$grupo]]) %&gt;%\n      summarise(\n        promedio = mean(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"suma\") {\n\n    datos %&gt;%\n      group_by(.data[[especificacion$grupo]]) %&gt;%\n      summarise(\n        suma = sum(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else if (especificacion$operacion == \"mediana\") {\n\n    datos %&gt;%\n      group_by(.data[[especificacion$grupo]]) %&gt;%\n      summarise(\n        mediana = median(\n          .data[[especificacion$variable]],\n          na.rm = TRUE\n        ),\n        .groups = \"drop\"\n      )\n\n  } else {\n\n    stop(\n      \"Operación no reconocida: \",\n      especificacion$operacion\n    )\n\n  }\n\n}\n\nEjecutamos:\n\ninterpretar(\n  especificacion2,\n  superstore\n)\n\n# A tibble: 3 × 2\n  Segment     mediana\n  &lt;chr&gt;         &lt;dbl&gt;\n1 Consumer       53.7\n2 Corporate      56.5\n3 Home Office    52.4\n\n\nResultado:\n\n\n\nSegment\nmediana\n\n\n\n\nConsumer\n53.72\n\n\nCorporate\n56.54\n\n\nHome Office\n52.44\n\n\n\nObtenemos una mediana para cada uno de los tres segmentos.\n\n\nSolución del ejercicio 3\nConstruimos una especificación diferente:\n\nespecificacion3 &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Sub-Category\",\n  variable = \"Profit\",\n  operacion = \"promedio\"\n)\n\nLa llamada correcta es:\n\nresultado_ejercicio3 &lt;- interpretar(\n  especificacion3,\n  superstore\n)\n\nresultado_ejercicio3\n\n# A tibble: 17 × 2\n   `Sub-Category` promedio\n   &lt;chr&gt;             &lt;dbl&gt;\n 1 Accessories       54.1 \n 2 Appliances        38.9 \n 3 Art                8.20\n 4 Binders           19.8 \n 5 Bookcases        -15.2 \n 6 Chairs            43.1 \n 7 Copiers          818.  \n 8 Envelopes         27.4 \n 9 Fasteners          4.38\n10 Furnishings       13.6 \n11 Labels            15.2 \n12 Machines          29.4 \n13 Paper             24.9 \n14 Phones            50.1 \n15 Storage           25.2 \n16 Supplies          -6.26\n17 Tables           -55.6 \n\n\nEl resultado es:\n\n\n\nSub-Category\npromedio\n\n\n\n\nAccessories\n54.111788\n\n\nAppliances\n38.922758\n\n\nArt\n8.200737\n\n\nBinders\n19.843574\n\n\nBookcases\n-15.230509\n\n\nChairs\n43.095894\n\n\nCopiers\n817.909190\n\n\nEnvelopes\n27.418019\n\n\nFasteners\n4.375660\n\n\nFurnishings\n13.645918\n\n\nLabels\n15.236962\n\n\nMachines\n29.432669\n\n\nPaper\n24.856620\n\n\nPhones\n50.073938\n\n\nStorage\n25.152277\n\n\nSupplies\n-6.258418\n\n\nTables\n-55.565771\n\n\n\nLa lección de este ejercicio es importante: podemos cambiar el análisis modificando únicamente la especificación, sin modificar el intérprete.\n\n\nSolución del ejercicio 4\nConstruimos una lista con las tres especificaciones:\n\nmis_especificaciones &lt;- list(\n  especificacion1,\n  especificacion2,\n  especificacion3\n)\n\nAplicamos el intérprete a cada elemento:\n\nresultados_ejercicio4 &lt;- lapply(\n  mis_especificaciones,\n  interpretar,\n  datos = superstore\n)\n\nPodemos comprobar que obtenemos tres resultados:\n\nlength(resultados_ejercicio4)\n\n[1] 3\n\n\nResultado:\n[1] 3\nConsultamos cada uno:\n\nresultados_ejercicio4[[1]]\n\n# A tibble: 3 × 2\n  Category           suma\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Furniture       742000.\n2 Office Supplies 719047.\n3 Technology      836154.\n\n\n\nresultados_ejercicio4[[2]]\n\n# A tibble: 3 × 2\n  Segment     mediana\n  &lt;chr&gt;         &lt;dbl&gt;\n1 Consumer       53.7\n2 Corporate      56.5\n3 Home Office    52.4\n\n\n\nresultados_ejercicio4[[3]]\n\n# A tibble: 17 × 2\n   `Sub-Category` promedio\n   &lt;chr&gt;             &lt;dbl&gt;\n 1 Accessories       54.1 \n 2 Appliances        38.9 \n 3 Art                8.20\n 4 Binders           19.8 \n 5 Bookcases        -15.2 \n 6 Chairs            43.1 \n 7 Copiers          818.  \n 8 Envelopes         27.4 \n 9 Fasteners          4.38\n10 Furnishings       13.6 \n11 Labels            15.2 \n12 Machines          29.4 \n13 Paper             24.9 \n14 Phones            50.1 \n15 Storage           25.2 \n16 Supplies          -6.26\n17 Tables           -55.6 \n\n\nLos tres resultados corresponden a:\n\nSuma de ventas por categoría.\nMediana de ventas por segmento.\nPromedio de ganancias por subcategoría.\n\nLa función lapply() permite ejecutar todas las especificaciones mediante el mismo intérprete.\n\n\nSolución del ejercicio 5\nConstruimos una especificación que solicita una operación desconocida:\n\nespecificacion4 &lt;- list(\n  datos = \"superstore\",\n  grupo = \"Sub-Category\",\n  variable = \"Profit\",\n  operacion = \"moda\"\n)\n\nEjecutamos:\ninterpretar(\n  especificacion4,\n  superstore\n)\nEl resultado es un error:\nError: Operación no reconocida: moda\nEsto sucede porque nuestro intérprete reconoce únicamente tres operaciones:\n\n\"promedio\"\n\"suma\"\n\"mediana\"\n\nNo hemos definido una regla para ejecutar \"moda\".\nRespuesta conceptual:\nReconocer operaciones que no pertenecen al vocabulario es importante porque permite identificar instrucciones que el intérprete todavía no sabe ejecutar.\nTambién permite detectar qué características u operaciones podrían faltar en nuestro lenguaje y decidir si debemos ampliar su vocabulario.\nEn este caso, el error nos indica que podríamos incorporar una nueva operación para calcular la moda, si esa funcionalidad fuera necesaria.\nHay una distinción importante: reconocer una instrucción desconocida no significa que el intérprete deba ejecutarla. Significa que debe identificarla y comunicar claramente que no dispone de una regla para interpretarla.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
+  },
+  {
+    "objectID": "analysis/c18.html#conclusiones",
+    "href": "analysis/c18.html#conclusiones",
+    "title": "18. El intérprete: convertir instrucciones en acciones",
+    "section": "13. Conclusiones",
+    "text": "13. Conclusiones\nEn este capítulo hemos dado un paso importante.\nEn el capítulo anterior construimos especificaciones que describían análisis.\nAhora hemos construido una función capaz de interpretar esas especificaciones y convertirlas en operaciones concretas.\nHemos aprendido que:\n\nUna especificación describe una instrucción, pero no la ejecuta.\nUn intérprete reconoce instrucciones y define cómo ejecutarlas.\nLas cadenas de caracteres permiten almacenar nombres de columnas y operaciones.\n.data[[...]] permite acceder dinámicamente a columnas mediante nombres almacenados como cadenas.\nstop() permite comunicar instrucciones que el intérprete no reconoce.\nlapply() permite aplicar el mismo intérprete a una colección de especificaciones.\nR permite utilizar recursividad, aunque también ofrece herramientas como lapply() para recorrer colecciones.\n\nLa idea central del capítulo puede resumirse así:\nUna especificación describe qué queremos hacer; un intérprete establece qué significa esa descripción y cómo convertirla en una acción.\nNuestro intérprete todavía es pequeño. Reconoce solamente tres operaciones y no valida todos los posibles errores de una especificación.\nPor ejemplo, todavía no comprueba si las columnas indicadas existen, si la variable es numérica o si todos los campos obligatorios están presentes.\nNo necesitamos resolver todavía esos problemas.\nLo importante es que ya tenemos una arquitectura inicial que separa las instrucciones de las operaciones que las ejecutan.\nEn el siguiente capítulo avanzaremos hacia la construcción de un lenguaje de análisis más organizado. Comenzaremos a pensar en cómo diseñar un vocabulario y una estructura de instrucciones que permitan expresar análisis de Business Analytics de manera más clara y sistemática.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "18. El intérprete: convertir instrucciones en acciones"
+    ]
   }
 ]

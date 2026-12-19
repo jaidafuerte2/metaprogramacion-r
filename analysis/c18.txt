@@ -1,0 +1,890 @@
+---
+title: "18. El intérprete: convertir instrucciones en acciones"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| message: false
+#| echo: false
+ 
+library(tidyverse)
+library(dplyr)
+#library(ggplot2)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+
+
+options(scipen = 999)
+```
+
+# Introducción
+
+En los capítulos anteriores hemos aprendido a construir funciones, trabajar con expresiones y describir análisis mediante estructuras de datos.
+
+Ahora vamos a dar un paso más.
+
+Hasta ahora hemos conseguido representar un análisis mediante una especificación. Sin embargo, esa especificación todavía no ejecuta ninguna operación.
+
+Necesitamos construir una función que pueda recibirla, examinar su contenido y determinar qué debe hacer.
+
+Esta función será nuestro primer intérprete.
+
+La idea central del capítulo es sencilla:
+
+**Una especificación describe lo que queremos hacer. Un intérprete determina cómo hacerlo.**
+
+No construiremos un intérprete de R. Construiremos un pequeño intérprete especializado en operaciones de Business Analytics.
+
+Nuestro objetivo será que pueda reconocer diferentes instrucciones y ejecutar el análisis correspondiente sobre un conjunto de datos.
+
+Al finalizar el capítulo tendremos un intérprete capaz de realizar tres operaciones:
+
+- Calcular promedios.
+- Calcular sumas.
+- Calcular medianas.
+
+# 1. El problema: tenemos una especificación, pero todavía no hace nada
+
+En el capítulo anterior construimos estructuras que describen análisis.
+
+Por ejemplo:
+
+```{r}
+especificacion_ventas <- list(
+  datos = "superstore",
+  grupo = "Category",
+  variable = "Sales",
+  operacion = "promedio"
+)
+
+especificacion_ventas
+```
+
+Esta estructura describe una tarea:
+
+- Utilizar los datos de Superstore.
+- Agrupar por categoría.
+- Examinar la variable Sales.
+- Calcular su promedio.
+
+Podemos consultar individualmente sus componentes:
+
+```{r}
+especificacion_ventas$grupo
+
+especificacion_ventas$variable
+
+especificacion_ventas$operacion
+```
+
+Sin embargo, la especificación solamente contiene información.
+
+No calcula nada.
+
+Si queremos obtener el promedio de ventas por categoría, todavía necesitamos escribir las instrucciones correspondientes:
+
+```{r}
+library(dplyr)
+
+superstore %>%
+  group_by(Category) %>%
+  summarise(
+    promedio = mean(Sales, na.rm = TRUE),
+    .groups = "drop"
+  )
+```
+
+Tenemos dos representaciones de una misma tarea:
+
+1. Una especificación que describe el análisis.
+2. Un conjunto de instrucciones R que lo ejecuta.
+
+Esto plantea una pregunta:
+
+**¿Podemos construir una función que reciba la especificación y ejecute automáticamente el análisis descrito?**
+
+# 2. La idea: construir un intérprete
+
+Vamos a crear una función llamada `interpretar()`.
+
+Su responsabilidad será leer la especificación y decidir qué operación debe ejecutar.
+
+La arquitectura será:
+
+```{mermaid}
+flowchart TD
+    A["Especificación"] --> B["interpretar()"]
+    B --> C["Reconocer la operación"]
+    C --> D["Ejecutar la operación"]
+    D --> E["Resultado"]
+```
+
+La especificación contendrá la información necesaria para describir el análisis.
+
+El intérprete utilizará esa información para seleccionar las instrucciones correspondientes.
+
+Por ahora, nuestra función reconocerá una sola operación: `"promedio"`.
+
+# 3. Primer experimento: interpretar una operación
+
+Comenzaremos con una versión deliberadamente sencilla.
+
+```{r}
+interpretar <- function(especificacion, datos) {
+
+  if (especificacion$operacion == "promedio") {
+
+    datos %>%
+      group_by(
+        .data[[especificacion$grupo]]
+      ) %>%
+      summarise(
+        promedio = mean(
+          .data[[especificacion$variable]],
+          na.rm = TRUE
+        ),
+        .groups = "drop"
+      )
+
+  }
+
+}
+```
+
+Observemos cómo funciona.
+
+La expresión:
+
+```r
+especificacion$grupo
+```
+
+devuelve el nombre de la variable de agrupación almacenado como texto.
+
+En nuestro ejemplo:
+
+```r
+especificacion_ventas$grupo
+```
+
+El resultado es:
+
+```text
+"Category"
+```
+
+De manera similar:
+
+```r
+especificacion_ventas$variable
+```
+
+devuelve:
+
+```text
+"Sales"
+```
+
+Para utilizar esos nombres dentro de `dplyr`, empleamos:
+
+```r
+.data[[especificacion$grupo]]
+```
+
+Esta expresión permite acceder a una columna utilizando un nombre almacenado en una variable.
+
+No necesitamos construir una expresión mediante `quote()` ni utilizar `eval()`.
+
+Estamos utilizando una interfaz de programación de `dplyr` que permite trabajar con nombres de columnas almacenados como texto.
+
+## 3.1. Ejecutar el primer análisis
+
+Ahora podemos llamar al intérprete:
+
+```{r}
+resultado_ventas <- interpretar(
+  especificacion_ventas,
+  superstore
+)
+
+resultado_ventas
+```
+
+La función recibe dos argumentos:
+
+- `especificacion_ventas`: describe qué análisis queremos realizar.
+- `superstore`: proporciona los datos sobre los que se ejecutará.
+
+El intérprete lee la operación y reconoce que debe calcular un promedio.
+
+Después utiliza los nombres de las variables almacenados en la especificación.
+
+Observemos algo importante:
+
+**No hemos escrito directamente `Category` ni `Sales` dentro de la función.**
+
+La función puede trabajar con otras variables sin necesidad de modificar su código.
+
+# 4. Ampliar el vocabulario del intérprete
+
+Nuestro intérprete ya puede calcular promedios.
+
+Pero en Business Analytics necesitamos realizar otras operaciones.
+
+Vamos a ampliar sus capacidades.
+
+## 4.1. Añadir la operación suma
+
+Imaginemos que queremos conocer las ganancias totales por segmento de clientes.
+
+Podemos construir una nueva especificación:
+
+```{r}
+especificacion_ganancias <- list(
+  datos = "superstore",
+  grupo = "Segment",
+  variable = "Profit",
+  operacion = "suma"
+)
+
+especificacion_ganancias
+```
+
+La estructura mantiene los mismos campos.
+
+Lo único que cambia es el contenido de la operación y las variables que queremos analizar.
+
+Ahora modificaremos el intérprete para reconocer `"suma"`.
+
+```{r}
+interpretar <- function(especificacion, datos) {
+
+  if (especificacion$operacion == "promedio") {
+
+    datos %>%
+      group_by(
+        .data[[especificacion$grupo]]
+      ) %>%
+      summarise(
+        promedio = mean(
+          .data[[especificacion$variable]],
+          na.rm = TRUE
+        ),
+        .groups = "drop"
+      )
+
+  } else if (especificacion$operacion == "suma") {
+
+    datos %>%
+      group_by(
+        .data[[especificacion$grupo]]
+      ) %>%
+      summarise(
+        suma = sum(
+          .data[[especificacion$variable]],
+          na.rm = TRUE
+        ),
+        .groups = "drop"
+      )
+
+  }
+
+}
+```
+
+Ejecutamos:
+
+```{r}
+resultado_ganancias <- interpretar(
+  especificacion_ganancias,
+  superstore
+)
+
+resultado_ganancias
+```
+
+El intérprete reconoce la palabra `"suma"` y ejecuta una operación diferente.
+
+La estructura de la especificación permanece igual.
+
+Lo que cambia es el valor del campo `operacion`.
+
+Esto significa que podemos ampliar las capacidades del intérprete sin modificar la representación de nuestros análisis.
+
+## 4.2. Añadir la operación mediana
+
+Vamos a realizar un último experimento.
+
+Queremos conocer la mediana de las ganancias por subcategoría de productos.
+
+Construimos la especificación:
+
+```{r}
+especificacion_mediana <- list(
+  datos = "superstore",
+  grupo = "Sub-Category",
+  variable = "Profit",
+  operacion = "mediana"
+)
+
+especificacion_mediana
+```
+
+Ahora ampliamos nuevamente el intérprete:
+
+```{r}
+interpretar <- function(especificacion, datos) {
+
+  if (especificacion$operacion == "promedio") {
+
+    datos %>%
+      group_by(
+        .data[[especificacion$grupo]]
+      ) %>%
+      summarise(
+        promedio = mean(
+          .data[[especificacion$variable]],
+          na.rm = TRUE
+        ),
+        .groups = "drop"
+      )
+
+  } else if (especificacion$operacion == "suma") {
+
+    datos %>%
+      group_by(
+        .data[[especificacion$grupo]]
+      ) %>%
+      summarise(
+        suma = sum(
+          .data[[especificacion$variable]],
+          na.rm = TRUE
+        ),
+        .groups = "drop"
+      )
+
+  } else if (especificacion$operacion == "mediana") {
+
+    datos %>%
+      group_by(
+        .data[[especificacion$grupo]]
+      ) %>%
+      summarise(
+        mediana = median(
+          .data[[especificacion$variable]],
+          na.rm = TRUE
+        ),
+        .groups = "drop"
+      )
+
+  }
+
+}
+```
+
+Ejecutamos:
+
+```{r}
+resultado_mediana <- interpretar(
+  especificacion_mediana,
+  superstore
+)
+
+resultado_mediana
+```
+
+Ahora nuestro intérprete reconoce tres operaciones:
+
+| Instrucción | Función de R |
+|---|---|
+| `"promedio"` | `mean()` |
+| `"suma"` | `sum()` |
+| `"mediana"` | `median()` |
+
+Hemos construido un pequeño vocabulario.
+
+# 5. La especificación no ejecuta nada
+
+Detengámonos un momento.
+
+Podemos crear muchas especificaciones:
+
+```{r}
+mis_analisis <- list(
+
+  especificacion_ventas,
+
+  especificacion_ganancias,
+
+  especificacion_mediana
+
+)
+
+str(mis_analisis)
+```
+
+Crear esta colección no ejecuta los análisis.
+
+Para ejecutar una especificación necesitamos llamar al intérprete:
+
+```{r}
+interpretar(
+  mis_analisis[[1]],
+  superstore
+)
+```
+
+Y podemos hacer lo mismo con las demás:
+
+```{r}
+interpretar(
+  mis_analisis[[2]],
+  superstore
+)
+
+interpretar(
+  mis_analisis[[3]],
+  superstore
+)
+```
+
+Esta separación es fundamental.
+
+La especificación es una descripción.
+
+El intérprete es el mecanismo que le da significado operativo.
+
+# 6. Reconocer instrucciones desconocidas
+
+Nuestro intérprete todavía tiene una limitación.
+
+¿Qué ocurre si alguien escribe una operación que no conocemos?
+
+Construyamos una especificación incorrecta:
+
+```{r}
+especificacion_invalida <- list(
+  datos = "superstore",
+  grupo = "Category",
+  variable = "Sales",
+  operacion = "moda"
+)
+```
+
+La operación `"moda"` no está definida en nuestro intérprete.
+
+Podemos mejorar la función incorporando una condición final.
+
+```{r}
+interpretar <- function(especificacion, datos) {
+
+  if (especificacion$operacion == "promedio") {
+
+    datos %>%
+      group_by(.data[[especificacion$grupo]]) %>%
+      summarise(
+        promedio = mean(
+          .data[[especificacion$variable]],
+          na.rm = TRUE
+        ),
+        .groups = "drop"
+      )
+
+  } else if (especificacion$operacion == "suma") {
+
+    datos %>%
+      group_by(.data[[especificacion$grupo]]) %>%
+      summarise(
+        suma = sum(
+          .data[[especificacion$variable]],
+          na.rm = TRUE
+        ),
+        .groups = "drop"
+      )
+
+  } else if (especificacion$operacion == "mediana") {
+
+    datos %>%
+      group_by(.data[[especificacion$grupo]]) %>%
+      summarise(
+        mediana = median(
+          .data[[especificacion$variable]],
+          na.rm = TRUE
+        ),
+        .groups = "drop"
+      )
+
+  } else {
+
+    stop(
+      "Operación no reconocida: ",
+      especificacion$operacion
+    )
+
+  }
+
+}
+```
+
+Probemos:
+
+```r
+interpretar(
+  especificacion_invalida,
+  superstore
+)
+```
+
+Ahora el intérprete comunica que recibió una instrucción que no reconoce.
+
+Esto también forma parte de un lenguaje.
+
+No solamente debe saber qué hacer con las instrucciones válidas. También debe poder reconocer las que no pertenecen a su vocabulario.
+
+# 7. Ejecutar varias especificaciones
+
+Hasta ahora hemos ejecutado los análisis individualmente.
+
+Pero si tenemos una colección de especificaciones, podemos utilizar `lapply()`.
+
+Recordemos nuestra lista:
+
+```{r}
+mis_analisis <- list(
+
+  especificacion_ventas,
+
+  especificacion_ganancias,
+
+  especificacion_mediana
+
+)
+```
+
+Ahora ejecutamos:
+
+```{r}
+resultados <- lapply(
+  mis_analisis,
+  interpretar,
+  datos = superstore
+)
+```
+
+Podemos consultar los resultados:
+
+```{r}
+resultados
+```
+
+También podemos acceder individualmente a ellos:
+
+```{r}
+resultados[[1]]
+
+resultados[[2]]
+
+resultados[[3]]
+```
+
+Acabamos de conseguir algo interesante.
+
+Podemos describir varios análisis mediante estructuras de datos y después ejecutarlos utilizando el mismo intérprete.
+
+Esto empieza a parecerse a una pequeña herramienta de Business Analytics.
+
+# 8. ¿Cómo funciona realmente nuestro intérprete?
+
+Hasta ahora hemos escrito bastante código para una tarea relativamente sencilla.
+
+Pero lo importante no es la cantidad de instrucciones.
+
+Lo importante es comprender la arquitectura.
+
+Nuestra función recibe una estructura:
+
+```r
+list(
+  datos = "superstore",
+  grupo = "Category",
+  variable = "Sales",
+  operacion = "promedio"
+)
+```
+
+Después consulta sus componentes:
+
+```r
+especificacion$operacion
+
+especificacion$grupo
+
+especificacion$variable
+```
+
+Con esa información decide qué función de R debe ejecutar.
+
+Podemos resumir el proceso:
+
+1. Recibe una especificación.
+2. Lee la operación solicitada.
+3. Identifica las variables involucradas.
+4. Selecciona la operación correspondiente.
+5. Ejecuta el análisis sobre los datos.
+6. Devuelve el resultado.
+
+Hay una distinción que merece especial atención.
+
+**El intérprete no necesita construir código R como texto para ejecutar el análisis.**
+
+En nuestro ejemplo, las operaciones ya están escritas dentro de la función.
+
+El intérprete selecciona cuál utilizar.
+
+Esto es suficiente para construir un primer intérprete.
+
+Más adelante podremos explorar cómo ampliar esta arquitectura y cómo representar instrucciones más complejas.
+
+# 9. Conexión con Racket
+
+Aquí aparece una conexión muy interesante con Racket.
+
+En Racket podemos trabajar con expresiones que representan instrucciones:
+
+```racket
+'(+ 2 3)
+```
+
+La expresión está representada como una estructura de datos.
+
+Pero todavía no hemos solicitado su evaluación.
+
+Podemos evaluarla:
+
+```racket
+(eval '(+ 2 3))
+```
+
+Y obtenemos:
+
+```racket
+5
+```
+
+Nuestro intérprete de R funciona de una manera conceptualmente relacionada:
+
+- En Racket tenemos una expresión que representa una operación.
+- En nuestro DSL tenemos una lista que describe un análisis.
+- En ambos casos existe una separación entre representar una instrucción y llevarla a cabo.
+
+Sin embargo, hay una diferencia importante.
+
+En Racket estamos utilizando el mecanismo de evaluación del lenguaje para evaluar una expresión Racket.
+
+En nuestro ejemplo de R estamos implementando manualmente las reglas de interpretación de un lenguaje especializado.
+
+No estamos utilizando `eval()`.
+
+Estamos construyendo una función que reconoce determinadas instrucciones y decide qué operación ejecutar.
+
+Esta diferencia será importante cuando avancemos hacia la construcción de nuestro DSL.
+
+# 10. Aplicación a Business Analytics
+
+Imaginemos que trabajamos como analistas y necesitamos producir diferentes resúmenes de Superstore.
+
+Podríamos necesitar:
+
+| Pregunta de negocio | Operación |
+|---|---|
+| ¿Cuál es la venta promedio por categoría? | promedio |
+| ¿Cuáles son las ganancias totales por segmento? | suma |
+| ¿Cuál es la ganancia mediana por subcategoría? | mediana |
+
+Sin un intérprete, tendríamos que escribir una función diferente para cada análisis.
+
+Con nuestro intérprete podemos separar las instrucciones de ejecución.
+
+Por ejemplo:
+
+```{r}
+analisis_1 <- list(
+  datos = "superstore",
+  grupo = "Category",
+  variable = "Sales",
+  operacion = "promedio"
+)
+
+analisis_2 <- list(
+  datos = "superstore",
+  grupo = "Segment",
+  variable = "Profit",
+  operacion = "suma"
+)
+
+analisis_3 <- list(
+  datos = "superstore",
+  grupo = "Sub-Category",
+  variable = "Profit",
+  operacion = "mediana"
+)
+```
+
+Podemos reunirlas:
+
+```{r}
+analisis <- list(
+  analisis_1,
+  analisis_2,
+  analisis_3
+)
+```
+
+Y ejecutarlas mediante un ciclo:
+
+```{r}
+resultados <- lapply(
+  analisis,
+  interpretar,
+  datos = superstore
+)
+```
+
+Finalmente:
+
+```{r}
+resultados
+```
+
+Hemos separado la descripción de los análisis de su ejecución.
+
+Esto permite almacenar, modificar y reutilizar especificaciones sin tener que escribir nuevamente las instrucciones de cada análisis.
+
+# 11. Limitaciones del prototipo
+
+Nuestro intérprete todavía tiene limitaciones.
+
+Por ejemplo:
+
+- No comprueba que todos los campos estén presentes.
+- No verifica que las variables existan en el data frame.
+- No comprueba que las variables sean numéricas.
+- No permite combinar operaciones.
+- No permite especificar filtros.
+- No permite utilizar varias variables de agrupación.
+
+No vamos a resolver todo esto en este capítulo.
+
+Primero necesitamos comprender la idea fundamental:
+
+**Una estructura de datos puede representar una instrucción y una función puede interpretar esa instrucción.**
+
+En el capítulo 19 podremos avanzar hacia un lenguaje de análisis más organizado, con un vocabulario y unas reglas más claros.
+
+# 12. Ejercicios
+
+Los ejercicios están diseñados para modificar directamente el código del capítulo.
+
+No es necesario construir funciones complicadas. El objetivo es experimentar con las especificaciones y observar cómo responde nuestro intérprete.
+
+## Ejercicio 1. Crear una operación de suma
+
+Utiliza la siguiente especificación:
+
+```r
+especificacion <- list(
+  datos = "superstore",
+  grupo = "Category",
+  variable = "Sales",
+  operacion = "suma"
+)
+```
+
+Ejecuta el intérprete.
+
+¿Qué resultado obtienes?
+
+## Ejercicio 2. Añadir la mediana
+
+Añade la operación `"mediana"` al intérprete.
+
+Utiliza:
+
+```r
+grupo = "Segment"
+
+variable = "Sales"
+```
+
+Comprueba que obtienes un resultado para cada segmento.
+
+## Ejercicio 3. Crear una especificación diferente
+
+Construye una especificación que calcule el promedio de `Profit` por `Sub.Category`.
+
+No modifiques el intérprete.
+
+Solamente cambia la especificación.
+
+## Ejercicio 4. Ejecutar varias especificaciones
+
+Construye una lista con tres especificaciones diferentes.
+
+Utiliza `lapply()` para ejecutarlas mediante el mismo intérprete.
+
+Comprueba que obtienes tres resultados.
+
+## Ejercicio 5. Probar una instrucción desconocida
+
+Crea una especificación con:
+
+```r
+operacion = "moda"
+```
+
+Ejecuta el intérprete.
+
+¿Qué ocurre?
+
+Explica por qué es importante que un intérprete pueda reconocer las instrucciones que no pertenecen a su vocabulario.
+
+# 13. Cierre
+
+En este capítulo hemos dado un paso importante.
+
+Hasta ahora habíamos aprendido a construir estructuras que describen análisis.
+
+Ahora hemos construido una función capaz de interpretar esas estructuras y ejecutar las operaciones correspondientes.
+
+Hemos separado dos responsabilidades:
+
+- La especificación describe qué queremos hacer.
+- El intérprete determina cómo hacerlo.
+
+También hemos visto que no necesitamos evaluar código arbitrario para construir un intérprete.
+
+Podemos implementar nuestras propias reglas utilizando funciones ordinarias de R.
+
+La idea que debemos conservar es:
+
+**Un lenguaje especializado necesita representaciones para sus instrucciones y un mecanismo que determine qué significan y cómo ejecutarlas.**
+
+En el siguiente capítulo ampliaremos esta idea.
+
+Nuestro objetivo será dejar de tener solamente unas cuantas instrucciones aisladas y comenzar a organizar un verdadero lenguaje de análisis para Business Analytics.
+
+---
+
+**En el capítulo 19: construir un lenguaje de análisis.**
