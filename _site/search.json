@@ -4754,5 +4754,401 @@
       "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
       "18. El intérprete: convertir instrucciones en acciones"
     ]
+  },
+  {
+    "objectID": "analysis/c19.html",
+    "href": "analysis/c19.html",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "",
+    "text": "En los capítulos anteriores hemos construido funciones capaces de realizar diferentes tareas de análisis:\n\nanalizar_resumen() calcula resúmenes de datos.\nanalizar_grafico() construye gráficos.\nanalizar_modelo() ajusta modelos estadísticos.\n\nTambién hemos aprendido a representar instrucciones mediante listas y a construir funciones que interpretan esas instrucciones.\nHasta ahora, sin embargo, hemos trabajado principalmente con operaciones individuales.\n¿Qué ocurriría si quisiéramos describir un proyecto completo de análisis mediante una sola estructura?\nImaginemos que queremos realizar el siguiente trabajo con el conjunto de datos Superstore:\n\nCalcular las ventas totales por categoría.\nConstruir un gráfico de ventas por categoría.\nAjustar un modelo que explique las ganancias mediante las ventas.\n\nPodríamos ejecutar cada función por separado. Pero también podemos describir las tres operaciones dentro de una única especificación y construir una función que se encargue de ejecutarlas.\nEl objetivo de este capítulo es precisamente ese: construir un pequeño lenguaje para describir proyectos de análisis y un intérprete que convierta esas descripciones en acciones.\nLa idea central será separar dos cosas:\n\nQué queremos hacer: la especificación del proyecto.\nCómo lo hacemos: las funciones que ejecutan cada operación.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#modificar-la-especificación",
+    "href": "analysis/c19.html#modificar-la-especificación",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Modificar la especificación",
+    "text": "Modificar la especificación\nModifiquemos el nombre de la variable del resumen:\n\nproyecto$resumen$variable &lt;- \"Profit\"\n\nDespués consultamos:\n\nproyecto$resumen\n\n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"suma\"\n\n\nLa especificación ha cambiado sin necesidad de modificar ninguna función de análisis.\nEsto nos proporciona una primera capacidad interesante: podemos modificar la descripción de un proyecto independientemente del programa que lo ejecutará.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#una-diferencia-importante",
+    "href": "analysis/c19.html#una-diferencia-importante",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Una diferencia importante",
+    "text": "Una diferencia importante\nHasta ahora hemos escrito código que ejecuta operaciones.\nAhora estamos construyendo una estructura que describe qué operaciones queremos ejecutar.\nPor ejemplo:\n\nvariable &lt;- \"Sales\"\n\nmean(superstore[[variable]])\n\n[1] 229.858\n\n\nAquí ejecutamos directamente un cálculo.\nEn cambio:\n\nespecificacion &lt;- list(\n  variable = \"Sales\",\n  operacion = \"promedio\"\n)\n\nAquí describimos el cálculo.\nLa diferencia es fundamental:\n\nEl código de ejecución indica cómo realizar una operación.\nLa especificación indica qué operación queremos realizar.\n\nEsta separación será la base de nuestro pequeño lenguaje.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#consultar-cada-especificación",
+    "href": "analysis/c19.html#consultar-cada-especificación",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Consultar cada especificación",
+    "text": "Consultar cada especificación\nPodemos utilizar el nombre de cada operación para acceder a su contenido:\n\nfor (operacion in operaciones) {\n\n  cat(\"\\nOperación:\", operacion, \"\\n\")\n\n  print(proyecto[[operacion]])\n\n}\n\n\nOperación: resumen \n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"suma\"\n\n\nOperación: grafico \n$x\n[1] \"Category\"\n\n$y\n[1] \"Sales\"\n\n\nOperación: modelo \n$respuesta\n[1] \"Profit\"\n\n$predictor\n[1] \"Sales\"\n\n\nObserva que utilizamos:\nproyecto[[operacion]]\nEl nombre de la operación se utiliza como índice para consultar la lista.\nEsto permite que el programa trabaje con operaciones cuyos nombres no conoce de antemano.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#función-para-resumir",
+    "href": "analysis/c19.html#función-para-resumir",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Función para resumir",
+    "text": "Función para resumir\n\nanalizar_resumen &lt;- function(datos, especificacion) {\n\n  grupo &lt;- especificacion$grupo\n\n  variable &lt;- especificacion$variable\n\n  operacion &lt;- especificacion$operacion\n\n  if (operacion == \"suma\") {\n\n    resultado &lt;- aggregate(\n      datos[[variable]],\n      by = list(datos[[grupo]]),\n      FUN = sum\n    )\n\n  } else if (operacion == \"promedio\") {\n\n    resultado &lt;- aggregate(\n      datos[[variable]],\n      by = list(datos[[grupo]]),\n      FUN = mean\n    )\n\n  } else {\n\n    stop(\"Operación de resumen desconocida.\")\n\n  }\n\n  names(resultado) &lt;- c(grupo, variable)\n\n  resultado\n\n}\n\nEsta función recibe los datos y una especificación.\nObserva que no indicamos directamente Category ni Sales dentro del cálculo.\nLas variables se obtienen de la especificación.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#función-para-crear-un-gráfico",
+    "href": "analysis/c19.html#función-para-crear-un-gráfico",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Función para crear un gráfico",
+    "text": "Función para crear un gráfico\n\nanalizar_grafico &lt;- function(datos, especificacion) {\n\n  x &lt;- especificacion$x\n\n  y &lt;- especificacion$y\n\n  datos_grafico &lt;- aggregate(\n    datos[[y]],\n    by = list(datos[[x]]),\n    FUN = sum\n  )\n\n  names(datos_grafico) &lt;- c(x, y)\n\n  grafico &lt;- ggplot2::ggplot(\n    datos_grafico,\n    ggplot2::aes(\n      x = .data[[x]],\n      y = .data[[y]]\n    )\n  ) +\n\n    ggplot2::geom_col() +\n\n    ggplot2::labs(\n      title = paste(y, \"por\", x),\n      x = x,\n      y = y\n    ) +\n\n    ggplot2::theme_minimal()\n\n  grafico\n\n}\n\nAquí utilizamos .data[[x]] y .data[[y]] para indicar a ggplot2 que los nombres almacenados en las variables x e y corresponden a columnas del data frame.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#función-para-construir-un-modelo",
+    "href": "analysis/c19.html#función-para-construir-un-modelo",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Función para construir un modelo",
+    "text": "Función para construir un modelo\nPara mantener la continuidad con los capítulos anteriores, utilizaremos lm() en este primer experimento.\n\nanalizar_modelo &lt;- function(datos, especificacion) {\n\n  respuesta &lt;- especificacion$respuesta\n\n  predictor &lt;- especificacion$predictor\n\n  formula &lt;- reformulate(\n    predictor,\n    response = respuesta\n  )\n\n  modelo &lt;- lm(\n    formula,\n    data = datos\n  )\n\n  modelo\n\n}\n\nLa función recibe los nombres de las variables y construye una fórmula.\nPor ejemplo, si recibe:\n\nlist(\n  respuesta = \"Profit\",\n  predictor = \"Sales\"\n)\n\n$respuesta\n[1] \"Profit\"\n\n$predictor\n[1] \"Sales\"\n\n\nconstruirá una fórmula equivalente a:\nProfit ~ Sales\nEste ejemplo recupera una capacidad que hemos desarrollado en capítulos anteriores: construir análisis utilizando nombres de variables almacenados como datos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#ejecutar-las-tres-funciones-manualmente",
+    "href": "analysis/c19.html#ejecutar-las-tres-funciones-manualmente",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Ejecutar las tres funciones manualmente",
+    "text": "Ejecutar las tres funciones manualmente\nAntes de construir el intérprete completo, probemos cada función.\n\nresultado_resumen &lt;- analizar_resumen(\n  superstore,\n  proyecto$resumen\n)\n\nresultado_grafico &lt;- analizar_grafico(\n  superstore,\n  proyecto$grafico\n)\n\nresultado_modelo &lt;- analizar_modelo(\n  superstore,\n  proyecto$modelo\n)\n\nExaminemos los resultados:\n\nprint(resultado_resumen)\n\n         Category    Profit\n1       Furniture  18451.27\n2 Office Supplies 122490.80\n3      Technology 145454.95\n\nprint(resultado_grafico)\n\n\n\n\n\n\n\nsummary(resultado_modelo)\n\n\nCall:\nlm(formula = formula, data = datos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-7397.5     2.6    14.6    21.7  5261.6 \n\nCoefficients:\n              Estimate Std. Error t value             Pr(&gt;|t|)    \n(Intercept) -12.732867   2.192459  -5.808        0.00000000653 ***\nSales         0.180067   0.003301  54.555 &lt; 0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 205.6 on 9992 degrees of freedom\nMultiple R-squared:  0.2295,    Adjusted R-squared:  0.2294 \nF-statistic:  2976 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\n\nHasta aquí, hemos construido tres funciones que trabajan con especificaciones.\nPero todavía debemos escribir manualmente las tres llamadas.\nEn el siguiente experimento vamos a eliminar esa necesidad.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#una-pequeña-corrección-en-la-función-del-gráfico",
+    "href": "analysis/c19.html#una-pequeña-corrección-en-la-función-del-gráfico",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Una pequeña corrección en la función del gráfico",
+    "text": "Una pequeña corrección en la función del gráfico\nComo Superstore contiene varias filas por categoría, no debemos utilizar directamente geom_col() sobre las transacciones originales. Primero necesitamos agregar las ventas.\nLa función que acabamos de construir ya realiza esa agregación mediante aggregate().",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#construir-el-intérprete",
+    "href": "analysis/c19.html#construir-el-intérprete",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Construir el intérprete",
+    "text": "Construir el intérprete\nVamos a crear una función llamada ejecutar_proyecto().\n\nejecutar_proyecto &lt;- function(proyecto, datos_disponibles) {\n\n  # 1. Identificar los datos\n\n  nombre_datos &lt;- proyecto$datos\n\n  datos &lt;- datos_disponibles[[nombre_datos]]\n\n  if (is.null(datos)) {\n    stop(\"No se encontraron los datos especificados.\")\n  }\n\n  # 2. Identificar las operaciones\n\n  operaciones &lt;- names(proyecto)[\n    names(proyecto) != \"datos\"\n  ]\n\n  # 3. Preparar una lista para los resultados\n\n  resultados &lt;- list()\n\n  # 4. Ejecutar cada operación\n\n  for (operacion in operaciones) {\n\n    especificacion &lt;- proyecto[[operacion]]\n\n    if (operacion == \"resumen\") {\n\n      resultados$resumen &lt;- analizar_resumen(\n        datos,\n        especificacion\n      )\n\n    } else if (operacion == \"grafico\") {\n\n      resultados$grafico &lt;- analizar_grafico(\n        datos,\n        especificacion\n      )\n\n    } else if (operacion == \"modelo\") {\n\n      resultados$modelo &lt;- analizar_modelo(\n        datos,\n        especificacion\n      )\n\n    } else {\n\n      stop(\n        paste(\n          \"Operación desconocida:\",\n          operacion\n        )\n      )\n\n    }\n\n  }\n\n  # 5. Devolver todos los resultados\n\n  resultados\n\n}\n\nObserva la estructura de esta función.\nPrimero identifica los datos.\nDespués descubre qué operaciones contiene el proyecto.\nFinalmente, recorre las operaciones y llama a la función correspondiente.\nEl intérprete no necesita conocer anticipadamente los valores concretos de las variables. Estos se encuentran en las especificaciones.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#ejecutar-el-proyecto",
+    "href": "analysis/c19.html#ejecutar-el-proyecto",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Ejecutar el proyecto",
+    "text": "Ejecutar el proyecto\nPreparamos una lista que contiene nuestros datos:\n\ndatos_disponibles &lt;- list(\n  superstore = superstore\n)\n\nAhora ejecutamos:\n\nresultados &lt;- ejecutar_proyecto(\n  proyecto,\n  datos_disponibles\n)\n\nPodemos consultar los resultados:\n\nresultados$resumen\n\n         Category    Profit\n1       Furniture  18451.27\n2 Office Supplies 122490.80\n3      Technology 145454.95\n\nprint(resultados$grafico)\n\n\n\n\n\n\n\nsummary(resultados$modelo)\n\n\nCall:\nlm(formula = formula, data = datos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-7397.5     2.6    14.6    21.7  5261.6 \n\nCoefficients:\n              Estimate Std. Error t value             Pr(&gt;|t|)    \n(Intercept) -12.732867   2.192459  -5.808        0.00000000653 ***\nSales         0.180067   0.003301  54.555 &lt; 0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 205.6 on 9992 degrees of freedom\nMultiple R-squared:  0.2295,    Adjusted R-squared:  0.2294 \nF-statistic:  2976 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\n\nUna sola llamada a ejecutar_proyecto() puede producir los resultados correspondientes a las tres operaciones descritas en proyecto.\nNo hemos escrito las tres llamadas analíticas en el momento de ejecutar el proyecto. El intérprete las ha coordinado a partir de la especificación.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#proyecto-a-analizar-ventas",
+    "href": "analysis/c19.html#proyecto-a-analizar-ventas",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Proyecto A: analizar ventas",
+    "text": "Proyecto A: analizar ventas\n\nproyecto_ventas &lt;- list(\n\n  datos = \"superstore\",\n\n  resumen = list(\n    grupo = \"Category\",\n    variable = \"Sales\",\n    operacion = \"suma\"\n  ),\n\n  grafico = list(\n    x = \"Category\",\n    y = \"Sales\"\n  ),\n\n  modelo = list(\n    respuesta = \"Profit\",\n    predictor = \"Sales\"\n  )\n\n)",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#proyecto-b-analizar-ganancias",
+    "href": "analysis/c19.html#proyecto-b-analizar-ganancias",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Proyecto B: analizar ganancias",
+    "text": "Proyecto B: analizar ganancias\n\nproyecto_ganancias &lt;- list(\n\n  datos = \"superstore\",\n\n  resumen = list(\n    grupo = \"Category\",\n    variable = \"Profit\",\n    operacion = \"suma\"\n  ),\n\n  grafico = list(\n    x = \"Category\",\n    y = \"Profit\"\n  ),\n\n  modelo = list(\n    respuesta = \"Profit\",\n    predictor = \"Discount\"\n  )\n\n)\n\nAmbos proyectos utilizan las mismas funciones y el mismo intérprete.\nLa diferencia está en lo que describen.\nEsta idea tiene aplicaciones interesantes:\n\nAutomatizar informes periódicos.\nConstruir análisis configurables.\nReutilizar procedimientos analíticos.\nComparar diferentes especificaciones.\nPreparar proyectos de análisis sin reescribir todo el código.\n\nEn capítulos posteriores podremos incorporar modelos bayesianos mediante rstanarm, manteniendo esta misma arquitectura.\nLa idea es que el modelo sea otra operación que nuestro lenguaje pueda reconocer y ejecutar.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#ejercicio-1.-cambiar-el-predictor",
+    "href": "analysis/c19.html#ejercicio-1.-cambiar-el-predictor",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Ejercicio 1. Cambiar el predictor",
+    "text": "Ejercicio 1. Cambiar el predictor\nUtiliza el proyecto de ventas:\nproyecto_ventas\nModifica la especificación del modelo para que utilice Discount como predictor de Profit.\nEjecuta nuevamente el proyecto.\n¿Qué cambió en el modelo?",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#ejercicio-2.-cambiar-la-operación-del-resumen",
+    "href": "analysis/c19.html#ejercicio-2.-cambiar-la-operación-del-resumen",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Ejercicio 2. Cambiar la operación del resumen",
+    "text": "Ejercicio 2. Cambiar la operación del resumen\nActualmente tenemos:\noperacion = \"suma\"\nModifica la especificación para utilizar:\noperacion = \"promedio\"\nEjecuta el proyecto.\n¿Qué diferencia observas entre las ventas totales y las ventas promedio por categoría?",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#ejercicio-3.-crear-otro-proyecto",
+    "href": "analysis/c19.html#ejercicio-3.-crear-otro-proyecto",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Ejercicio 3. Crear otro proyecto",
+    "text": "Ejercicio 3. Crear otro proyecto\nConstruye una nueva especificación llamada proyecto_profit.\nDebe contener:\n\nDatos: superstore.\nResumen: suma de Profit por Category.\nGráfico: Profit por Category.\nModelo: Profit explicado mediante Sales.\n\nEjecuta el nuevo proyecto utilizando el mismo intérprete.\n¿Necesitaste modificar ejecutar_proyecto()?",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#ejercicio-4.-añadir-una-nueva-operación",
+    "href": "analysis/c19.html#ejercicio-4.-añadir-una-nueva-operación",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Ejercicio 4. Añadir una nueva operación",
+    "text": "Ejercicio 4. Añadir una nueva operación\nImagina que queremos incorporar una operación denominada correlacion.\nSu especificación podría ser:\ncorrelacion = list(\n  variable1 = \"Sales\",\n  variable2 = \"Profit\"\n)\nConstruye una función sencilla que calcule la correlación entre ambas variables:\nanalizar_correlacion &lt;- function(datos, especificacion) {\n\n  variable1 &lt;- especificacion$variable1\n\n  variable2 &lt;- especificacion$variable2\n\n  cor(\n    datos[[variable1]],\n    datos[[variable2]]\n  )\n\n}\n¿Qué tendrías que añadir a ejecutar_proyecto() para que reconozca esta nueva operación?",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#qué-nueva-capacidad-hemos-adquirido",
+    "href": "analysis/c19.html#qué-nueva-capacidad-hemos-adquirido",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "¿Qué nueva capacidad hemos adquirido?",
+    "text": "¿Qué nueva capacidad hemos adquirido?\nAhora podemos describir un proyecto analítico mediante una estructura de datos y utilizar un programa para interpretar esa descripción.\nHemos pasado de:\nEscribir manualmente cada análisis\na:\nDescribir las operaciones en una especificación\ny finalmente:\nUtilizar un intérprete para ejecutarlas.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#preparación-para-el-capítulo-20",
+    "href": "analysis/c19.html#preparación-para-el-capítulo-20",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Preparación para el capítulo 20",
+    "text": "Preparación para el capítulo 20\nNuestro intérprete ya puede ejecutar proyectos, pero todavía tiene una estructura bastante rígida.\nTenemos que escribir una función que reconozca cada operación mediante condiciones explícitas.\nAdemás, el usuario debe conocer la estructura interna del proyecto.\nEn el siguiente capítulo queremos dar otro paso:\nConstruir analizar() como una interfaz general para nuestro pequeño lenguaje.\nLa intención será que el usuario pueda entregar una especificación y obtener los resultados sin tener que preocuparse por los detalles internos de ejecución.\nAsí comenzaremos a acercarnos al objetivo final del libro: construir herramientas que permitan describir, organizar y ejecutar análisis de manera programática.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#modificar-una-especificación",
+    "href": "analysis/c19.html#modificar-una-especificación",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "1.1. Modificar una especificación",
+    "text": "1.1. Modificar una especificación\nUna especificación no tiene por qué permanecer fija.\nPodemos modificar sus componentes antes de ejecutarla.\nPor ejemplo:\n\nproyecto$resumen$variable &lt;- \"Profit\"\n\nproyecto$resumen\n\n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"suma\"\n\n\nAhora el resumen utilizará Profit en lugar de Sales.\nPodemos modificar también el modelo:\n\nproyecto$modelo$respuesta &lt;- \"Sales\"\n\nproyecto$modelo$predictor &lt;- \"Profit\"\n\nproyecto$modelo\n\n$respuesta\n[1] \"Sales\"\n\n$predictor\n[1] \"Profit\"\n\n\nLa estructura sigue siendo la misma, pero sus instrucciones han cambiado.\nEsta característica es importante para nuestro propósito: podemos construir diferentes análisis modificando datos que representan instrucciones, sin necesidad de escribir una función nueva para cada proyecto.\nUna precaución: cuando queramos conservar el proyecto original, debemos trabajar sobre una copia o construir una especificación nueva. Una asignación como proyecto &lt;- list(...) reemplaza completamente el objeto anterior.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#recorrer-las-operaciones-con-for",
+    "href": "analysis/c19.html#recorrer-las-operaciones-con-for",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "2.1. Recorrer las operaciones con for",
+    "text": "2.1. Recorrer las operaciones con for\nAhora que tenemos un vector con los nombres de las operaciones, podemos recorrerlo:\n\nfor (operacion in operaciones) {\n\n  cat(\"Operación:\", operacion, \"\\n\")\n\n}\n\nOperación: resumen \nOperación: grafico \nOperación: modelo \n\n\nResultado:\nOperación: resumen\nOperación: grafico\nOperación: modelo\nEl bucle recorre los nombres almacenados en operaciones.\nEn cada repetición, la variable operacion recibe uno de esos nombres.\nPero todavía no estamos ejecutando las operaciones. Solamente estamos recorriendo sus nombres.\n¿Cómo obtenemos las instrucciones correspondientes a cada operación?\nUtilizando doble corchete:\n\nfor (operacion in operaciones) {\n\n  cat(\"\\nOperación:\", operacion, \"\\n\")\n\n  print(proyecto[[operacion]])\n\n}\n\n\nOperación: resumen \n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Profit\"\n\n$operacion\n[1] \"suma\"\n\n\nOperación: grafico \n$x\n[1] \"Category\"\n\n$y\n[1] \"Sales\"\n\n\nOperación: modelo \n$respuesta\n[1] \"Sales\"\n\n$predictor\n[1] \"Profit\"\n\n\nAhora el resultado muestra el contenido de cada especificación.\nPor ejemplo, cuando operacion vale \"resumen\", la expresión:\nproyecto[[operacion]]\nequivale a:\nproyecto[[\"resumen\"]]\ny devuelve la lista que contiene grupo, variable y operacion.\nCuando operacion vale \"grafico\", devuelve la especificación del gráfico.\nCuando vale \"modelo\", devuelve la especificación del modelo.\nHemos conseguido recorrer una estructura de datos que contiene instrucciones para diferentes operaciones.\nEste mecanismo será la base de nuestro intérprete.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#analizar-un-resumen",
+    "href": "analysis/c19.html#analizar-un-resumen",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "3.1. Analizar un resumen",
+    "text": "3.1. Analizar un resumen\nConstruyamos una función que permita calcular sumas y promedios agrupados.\n\nanalizar_resumen &lt;- function(datos, especificacion) {\n\n  grupo &lt;- especificacion$grupo\n\n  variable &lt;- especificacion$variable\n\n  operacion &lt;- especificacion$operacion\n\n  if (operacion == \"suma\") {\n\n    resultado &lt;- aggregate(\n      datos[[variable]],\n      by = list(datos[[grupo]]),\n      FUN = sum\n    )\n\n  } else if (operacion == \"promedio\") {\n\n    resultado &lt;- aggregate(\n      datos[[variable]],\n      by = list(datos[[grupo]]),\n      FUN = mean\n    )\n\n  } else {\n\n    stop(\"Operación de resumen desconocida.\")\n\n  }\n\n  names(resultado) &lt;- c(grupo, variable)\n\n  resultado\n\n}\n\nLa función recibe una especificación como esta:\n\nresumen &lt;- list(\n  grupo = \"Category\",\n  variable = \"Sales\",\n  operacion = \"suma\"\n)\n\nY podemos ejecutarla directamente:\n\nresultado_resumen &lt;- analizar_resumen(\n  superstore,\n  resumen\n)\n\nresultado_resumen\n\n         Category    Sales\n1       Furniture 741999.8\n2 Office Supplies 719047.0\n3      Technology 836154.0\n\n\nLa función utiliza aggregate() para agrupar las observaciones y calcular la suma o el promedio.\nEs importante recordar que aggregate() genera inicialmente nombres automáticos para las columnas resultantes.\nPor eso utilizamos:\nnames(resultado) &lt;- c(grupo, variable)\nEsta instrucción reemplaza los nombres automáticos por los nombres de las variables que aparecen en la especificación.\nPor ejemplo, si grupo contiene \"Category\" y variable contiene \"Profit\", los nombres de las columnas resultantes serán Category y Profit.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#analizar-un-gráfico",
+    "href": "analysis/c19.html#analizar-un-gráfico",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "3.2. Analizar un gráfico",
+    "text": "3.2. Analizar un gráfico\nAhora construiremos una función que genere gráficos de barras con los totales de una variable por categoría.\n\nanalizar_grafico &lt;- function(datos, especificacion) {\n\n  x &lt;- especificacion$x\n\n  y &lt;- especificacion$y\n\n  datos_grafico &lt;- aggregate(\n    datos[[y]],\n    by = list(datos[[x]]),\n    FUN = sum\n  )\n\n  names(datos_grafico) &lt;- c(x, y)\n\n  grafico &lt;- ggplot2::ggplot(\n    datos_grafico,\n    ggplot2::aes(\n      x = .data[[x]],\n      y = .data[[y]]\n    )\n  ) +\n\n    ggplot2::geom_col() +\n\n    ggplot2::labs(\n      title = paste(y, \"por\", x),\n      x = x,\n      y = y\n    ) +\n\n    ggplot2::theme_minimal()\n\n  grafico\n\n}\n\nPodemos probarla:\n\ngrafico &lt;- analizar_grafico(\n  superstore,\n  proyecto$grafico\n)\n\ngrafico\n\n\n\n\n\n\n\n\nObserva dos detalles.\nPrimero, utilizamos aggregate() para resumir los datos antes de construir el gráfico. Así obtenemos una fila por categoría y podemos representar los totales mediante barras.\nSegundo, utilizamos:\n.data[[x]]\ny:\n.data[[y]]\nEstas expresiones permiten que ggplot2 utilice nombres de columnas almacenados como cadenas de caracteres.\nPor ejemplo, si x contiene \"Category\", .data[[x]] hace referencia a la columna Category dentro de los datos proporcionados a ggplot().\nEsto permite que nuestra función trabaje con diferentes nombres de columnas sin tener que modificar su código.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#analizar-un-modelo",
+    "href": "analysis/c19.html#analizar-un-modelo",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "3.3. Analizar un modelo",
+    "text": "3.3. Analizar un modelo\nFinalmente, construiremos una función para ajustar un modelo lineal.\n\nanalizar_modelo &lt;- function(datos, especificacion) {\n\n  respuesta &lt;- especificacion$respuesta\n\n  predictor &lt;- especificacion$predictor\n\n  formula &lt;- reformulate(\n    predictor,\n    response = respuesta\n  )\n\n  modelo &lt;- lm(\n    formula,\n    data = datos\n  )\n\n  modelo\n\n}\n\nLa función recibe una especificación como esta:\n\nmodelo &lt;- list(\n  respuesta = \"Profit\",\n  predictor = \"Sales\"\n)\n\nLa función reformulate() construye una fórmula utilizando los nombres de las variables almacenados como texto.\nPodemos comprobarlo:\n\nreformulate(\n  \"Sales\",\n  response = \"Profit\"\n)\n\nProfit ~ Sales\n\n\nResultado:\nProfit ~ Sales\nDespués, lm() utiliza la fórmula construida para ajustar el modelo.\nProbemos la función:\n\nresultado_modelo &lt;- analizar_modelo(\n  superstore,\n  proyecto$modelo\n)\n\nsummary(resultado_modelo)\n\n\nCall:\nlm(formula = formula, data = datos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n -192.9  -182.3  -155.3   -20.2 24753.4 \n\nCoefficients:\n             Estimate Std. Error t value            Pr(&gt;|t|)    \n(Intercept) 193.33356    5.51343   35.07 &lt;0.0000000000000002 ***\nProfit        1.27454    0.02336   54.55 &lt;0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 547.1 on 9992 degrees of freedom\nMultiple R-squared:  0.2295,    Adjusted R-squared:  0.2294 \nF-statistic:  2976 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\n\nHemos conseguido que las tres funciones trabajen con especificaciones que describen qué operación queremos realizar.\nAhora falta construir el programa que coordine su ejecución.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#identificar-el-conjunto-de-datos",
+    "href": "analysis/c19.html#identificar-el-conjunto-de-datos",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "4.1. Identificar el conjunto de datos",
+    "text": "4.1. Identificar el conjunto de datos\nPrimero necesitamos un registro de los conjuntos de datos disponibles.\n\ndatos_disponibles &lt;- list(\n  superstore = superstore\n)\n\nEn este caso solamente tenemos superstore, pero podríamos incorporar otros conjuntos de datos:\n# Ejemplo conceptual:\n#\n# datos_disponibles &lt;- list(\n#   superstore = superstore,\n#   telco = telco,\n#   marketing = marketing\n# )\nLa especificación indica el nombre del conjunto de datos que queremos utilizar.\nPodemos obtenerlo mediante:\n\nnombre_datos &lt;- proyecto$datos\n\nnombre_datos\n\n[1] \"superstore\"\n\n\nResultado:\n[1] \"superstore\"\nDespués podemos recuperar el conjunto de datos:\n\ndatos &lt;- datos_disponibles[[nombre_datos]]\n\nhead(datos)\n\n# A tibble: 6 × 21\n  `Row ID` `Order ID`     `Order Date` `Ship Date` `Ship Mode`    `Customer ID`\n     &lt;dbl&gt; &lt;chr&gt;          &lt;chr&gt;        &lt;chr&gt;       &lt;chr&gt;          &lt;chr&gt;        \n1        1 CA-2016-152156 11/8/2016    11/11/2016  Second Class   CG-12520     \n2        2 CA-2016-152156 11/8/2016    11/11/2016  Second Class   CG-12520     \n3        3 CA-2016-138688 6/12/2016    6/16/2016   Second Class   DV-13045     \n4        4 US-2015-108966 10/11/2015   10/18/2015  Standard Class SO-20335     \n5        5 US-2015-108966 10/11/2015   10/18/2015  Standard Class SO-20335     \n6        6 CA-2014-115812 6/9/2014     6/14/2014   Standard Class BH-11710     \n# ℹ 15 more variables: `Customer Name` &lt;chr&gt;, Segment &lt;chr&gt;, Country &lt;chr&gt;,\n#   City &lt;chr&gt;, State &lt;chr&gt;, `Postal Code` &lt;chr&gt;, Region &lt;chr&gt;,\n#   `Product ID` &lt;chr&gt;, Category &lt;chr&gt;, `Sub-Category` &lt;chr&gt;,\n#   `Product Name` &lt;chr&gt;, Sales &lt;dbl&gt;, Quantity &lt;dbl&gt;, Discount &lt;dbl&gt;,\n#   Profit &lt;dbl&gt;\n\n\nLa expresión:\ndatos_disponibles[[nombre_datos]]\nbusca dentro de la lista el componente cuyo nombre está almacenado en nombre_datos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#construir-la-función-completa",
+    "href": "analysis/c19.html#construir-la-función-completa",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "4.2. Construir la función completa",
+    "text": "4.2. Construir la función completa\nAhora combinaremos los mecanismos anteriores.\n\nejecutar_proyecto &lt;- function(proyecto, datos_disponibles) {\n\n  # 1. Identificar y validar los datos\n\n  nombre_datos &lt;- proyecto$datos\n\n  if (\n    is.null(nombre_datos) ||\n    length(nombre_datos) != 1 ||\n    !is.character(nombre_datos) ||\n    is.na(nombre_datos) ||\n    nombre_datos == \"\"\n  ) {\n\n    stop(\n      \"La especificación debe indicar un conjunto de datos válido.\"\n    )\n\n  }\n\n  if (!nombre_datos %in% names(datos_disponibles)) {\n\n    stop(\n      \"No se encontraron los datos especificados.\"\n    )\n\n  }\n\n  datos &lt;- datos_disponibles[[nombre_datos]]\n\n  # 2. Identificar las operaciones\n\n  operaciones &lt;- names(proyecto)[\n    names(proyecto) != \"datos\"\n  ]\n\n  # 3. Preparar una lista para los resultados\n\n  resultados &lt;- list()\n\n  # 4. Ejecutar cada operación\n\n  for (operacion in operaciones) {\n\n    especificacion &lt;- proyecto[[operacion]]\n\n    if (operacion == \"resumen\") {\n\n      resultados$resumen &lt;- analizar_resumen(\n        datos,\n        especificacion\n      )\n\n    } else if (operacion == \"grafico\") {\n\n      resultados$grafico &lt;- analizar_grafico(\n        datos,\n        especificacion\n      )\n\n    } else if (operacion == \"modelo\") {\n\n      resultados$modelo &lt;- analizar_modelo(\n        datos,\n        especificacion\n      )\n\n    } else {\n\n      stop(\n        paste(\n          \"Operación desconocida:\",\n          operacion\n        )\n      )\n\n    }\n\n  }\n\n  # 5. Devolver todos los resultados\n\n  resultados\n\n}\n\nLa función contiene los componentes fundamentales de un intérprete.\nPrimero consulta la especificación para saber qué datos debe utilizar.\nDespués obtiene los nombres de las operaciones y recorre la lista.\nEn cada repetición del bucle:\nespecificacion &lt;- proyecto[[operacion]]\nrecupera la lista que describe la operación actual.\nA continuación, las condiciones if y else if determinan qué función debe ejecutarse.\nPor ejemplo:\nif (operacion == \"resumen\") {\nindica que, si la operación actual se llama \"resumen\", debe ejecutarse analizar_resumen().\nEl resultado se almacena dentro de la lista resultados.\nLa misma lógica se aplica a los gráficos y los modelos.\nFinalmente:\nresultados\ndevuelve la lista que contiene todos los resultados obtenidos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#ejecutar-nuestro-proyecto",
+    "href": "analysis/c19.html#ejecutar-nuestro-proyecto",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "4.3. Ejecutar nuestro proyecto",
+    "text": "4.3. Ejecutar nuestro proyecto\nYa podemos ejecutar el proyecto completo:\n\nresultados &lt;- ejecutar_proyecto(\n  proyecto,\n  datos_disponibles\n)\n\nInspeccionemos los resultados:\n\nresultados\n\n$resumen\n         Category    Profit\n1       Furniture  18451.27\n2 Office Supplies 122490.80\n3      Technology 145454.95\n\n$grafico\n\n\n\n\n\n\n\n\n\n\n$modelo\n\nCall:\nlm(formula = formula, data = datos)\n\nCoefficients:\n(Intercept)       Profit  \n    193.334        1.275  \n\n\nPodemos consultar cada componente por separado:\n\nresultados$resumen\n\n         Category    Profit\n1       Furniture  18451.27\n2 Office Supplies 122490.80\n3      Technology 145454.95\n\n\n\nresultados$grafico\n\n\n\n\n\n\n\n\n\nsummary(resultados$modelo)\n\n\nCall:\nlm(formula = formula, data = datos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n -192.9  -182.3  -155.3   -20.2 24753.4 \n\nCoefficients:\n             Estimate Std. Error t value            Pr(&gt;|t|)    \n(Intercept) 193.33356    5.51343   35.07 &lt;0.0000000000000002 ***\nProfit        1.27454    0.02336   54.55 &lt;0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 547.1 on 9992 degrees of freedom\nMultiple R-squared:  0.2295,    Adjusted R-squared:  0.2294 \nF-statistic:  2976 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\n\nHemos conseguido ejecutar tres operaciones mediante una sola llamada a ejecutar_proyecto().\nEl proyecto contiene las instrucciones, mientras que el intérprete decide qué función debe ejecutar para cada una.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#ampliar-el-intérprete",
+    "href": "analysis/c19.html#ampliar-el-intérprete",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "9.1. Ampliar el intérprete",
+    "text": "9.1. Ampliar el intérprete\nAhora necesitamos enseñarle a ejecutar_proyecto() a reconocer la nueva operación.\nPara ello incorporamos una condición adicional:\nelse if (operacion == \"correlacion\") {\n\n  resultados$correlacion &lt;- analizar_correlacion(\n    datos,\n    especificacion\n  )\n\n}\nLa función completa queda así:\n\nejecutar_proyecto &lt;- function(proyecto, datos_disponibles) {\n\n  # 1. Identificar y validar los datos\n\n  nombre_datos &lt;- proyecto$datos\n\n  if (\n    is.null(nombre_datos) ||\n    length(nombre_datos) != 1 ||\n    !is.character(nombre_datos) ||\n    is.na(nombre_datos) ||\n    nombre_datos == \"\"\n  ) {\n\n    stop(\n      \"La especificación debe indicar un conjunto de datos válido.\"\n    )\n\n  }\n\n  if (!nombre_datos %in% names(datos_disponibles)) {\n\n    stop(\n      \"No se encontraron los datos especificados.\"\n    )\n\n  }\n\n  datos &lt;- datos_disponibles[[nombre_datos]]\n\n  # 2. Identificar las operaciones\n\n  operaciones &lt;- names(proyecto)[\n    names(proyecto) != \"datos\"\n  ]\n\n  # 3. Preparar una lista para los resultados\n\n  resultados &lt;- list()\n\n  # 4. Ejecutar cada operación\n\n  for (operacion in operaciones) {\n\n    especificacion &lt;- proyecto[[operacion]]\n\n    if (operacion == \"resumen\") {\n\n      resultados$resumen &lt;- analizar_resumen(\n        datos,\n        especificacion\n      )\n\n    } else if (operacion == \"grafico\") {\n\n      resultados$grafico &lt;- analizar_grafico(\n        datos,\n        especificacion\n      )\n\n    } else if (operacion == \"modelo\") {\n\n      resultados$modelo &lt;- analizar_modelo(\n        datos,\n        especificacion\n      )\n\n    } else if (operacion == \"correlacion\") {\n\n      resultados$correlacion &lt;- analizar_correlacion(\n        datos,\n        especificacion\n      )\n\n    } else {\n\n      stop(\n        paste(\n          \"Operación desconocida:\",\n          operacion\n        )\n      )\n\n    }\n\n  }\n\n  # 5. Devolver todos los resultados\n\n  resultados\n\n}\n\nObserva que no hemos cambiado la arquitectura general.\nHemos añadido una función especializada y una nueva condición que permite al intérprete reconocer la operación.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#construir-un-proyecto-con-correlación",
+    "href": "analysis/c19.html#construir-un-proyecto-con-correlación",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "9.2. Construir un proyecto con correlación",
+    "text": "9.2. Construir un proyecto con correlación\nPodemos añadir la nueva operación a nuestro proyecto:\n\nproyecto_profit$correlacion &lt;- list(\n  variable1 = \"Sales\",\n  variable2 = \"Profit\"\n)\n\nAhora el proyecto contiene cuatro operaciones:\n\nnames(proyecto_profit)\n\n[1] \"datos\"       \"resumen\"     \"grafico\"     \"modelo\"      \"correlacion\"\n\n\nResultado:\n[1] \"datos\" \"resumen\" \"grafico\" \"modelo\" \"correlacion\"\nEjecutemos el proyecto:\n\nresultados_profit &lt;- ejecutar_proyecto(\n  proyecto_profit,\n  datos_disponibles\n)\n\nConsultemos la correlación:\n\nresultados_profit$correlacion\n\n[1] 0.4790643\n\n\nResultado:\n[1] 0.4790643\nEl intérprete ha reconocido la nueva operación y la ha ejecutado utilizando la misma estructura que ya teníamos.\nHemos ampliado nuestro pequeño lenguaje.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#solución-del-ejercicio-1.-cambiar-el-predictor",
+    "href": "analysis/c19.html#solución-del-ejercicio-1.-cambiar-el-predictor",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Solución del ejercicio 1. Cambiar el predictor",
+    "text": "Solución del ejercicio 1. Cambiar el predictor\nPartimos del proyecto de ventas y modificamos el predictor:\n\nproyecto_ventas$modelo$predictor &lt;- \"Discount\"\n\nPodemos comprobar la especificación:\n\nproyecto_ventas$modelo\n\n$respuesta\n[1] \"Profit\"\n\n$predictor\n[1] \"Discount\"\n\n\nAhora ejecutamos nuevamente el proyecto:\n\nresultado_ejercicio_1 &lt;- ejecutar_proyecto(\n  proyecto_ventas,\n  datos_disponibles\n)\n\nConsultamos el modelo:\n\nresultado_ejercicio_1$modelo\n\n\nCall:\nlm(formula = formula, data = datos)\n\nCoefficients:\n(Intercept)     Discount  \n      67.56      -249.05  \n\n\nEn la ejecución realizada se obtuvieron estos coeficientes:\n(Intercept)    Discount\n     67.56      -249.05\nEl modelo ahora relaciona Profit con Discount, en lugar de relacionar Profit con Sales.\nEl coeficiente de Discount es negativo. En el modelo lineal ajustado, un aumento de una unidad en Discount se asocia con una disminución estimada de aproximadamente 249.05 unidades en Profit, manteniendo la interpretación dentro de este modelo de una sola variable predictora.\nLa respuesta importante es que no modificamos analizar_modelo() ni ejecutar_proyecto().\nCambiamos la especificación y el intérprete construyó y ejecutó una fórmula diferente.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#solución-del-ejercicio-2.-cambiar-la-operación-del-resumen",
+    "href": "analysis/c19.html#solución-del-ejercicio-2.-cambiar-la-operación-del-resumen",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Solución del ejercicio 2. Cambiar la operación del resumen",
+    "text": "Solución del ejercicio 2. Cambiar la operación del resumen\nModificamos la operación:\n\nproyecto_ventas$resumen$operacion &lt;- \"promedio\"\n\nComprobamos la especificación:\n\nproyecto_ventas$resumen\n\n$grupo\n[1] \"Category\"\n\n$variable\n[1] \"Sales\"\n\n$operacion\n[1] \"promedio\"\n\n\nEjecutamos nuevamente el proyecto:\n\nresultado_ejercicio_2 &lt;- ejecutar_proyecto(\n  proyecto_ventas,\n  datos_disponibles\n)\n\nConsultamos el resumen:\n\nresultado_ejercicio_2$resumen\n\n         Category    Sales\n1       Furniture 349.8349\n2 Office Supplies 119.3241\n3      Technology 452.7093\n\n\nEn la ejecución realizada obtuvimos:\n\n\n\nCategory\nSales promedio\n\n\n\n\nFurniture\n349.8349\n\n\nOffice Supplies\n119.3241\n\n\nTechnology\n452.7093\n\n\n\nLa diferencia es que ahora tenemos el promedio de ventas por observación dentro de cada categoría, en lugar de la suma de todas las ventas.\nLos promedios son valores mucho menores que los totales porque responden a preguntas diferentes:\n\nLa suma indica cuánto se vendió en total.\nEl promedio indica cuánto se vendió, en promedio, por observación.\n\nNo debemos interpretar la diferencia como una disminución de las ventas. Simplemente estamos utilizando otra operación de resumen.\nEl intérprete no necesitó cambios: ya reconocía \"promedio\" dentro de analizar_resumen().",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#solución-del-ejercicio-3.-crear-otro-proyecto",
+    "href": "analysis/c19.html#solución-del-ejercicio-3.-crear-otro-proyecto",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Solución del ejercicio 3. Crear otro proyecto",
+    "text": "Solución del ejercicio 3. Crear otro proyecto\nConstruimos una nueva especificación:\n\nproyecto_profit &lt;- list(\n\n  datos = \"superstore\",\n\n  resumen = list(\n    grupo = \"Category\",\n    variable = \"Profit\",\n    operacion = \"suma\"\n  ),\n\n  grafico = list(\n    x = \"Category\",\n    y = \"Profit\"\n  ),\n\n  modelo = list(\n    respuesta = \"Profit\",\n    predictor = \"Sales\"\n  )\n\n)\n\nEjecutamos el proyecto:\n\nresultado_profit &lt;- ejecutar_proyecto(\n  proyecto_profit,\n  datos_disponibles\n)\n\nEl resumen obtenido fue:\n\n\n\nCategory\nProfit\n\n\n\n\nFurniture\n18451.27\n\n\nOffice Supplies\n122490.80\n\n\nTechnology\n145454.95\n\n\n\nEl modelo produjo estos coeficientes:\n(Intercept)       Sales\n   -12.7329       0.1801\nLa respuesta a la pregunta es no: no necesitamos modificar ejecutar_proyecto().\nLa función recibió una especificación diferente, pero con la misma estructura general que los proyectos anteriores.\nPor eso pudo ejecutar las operaciones utilizando las mismas funciones.\nHay aquí una distinción terminológica importante:\nEn la definición:\nejecutar_proyecto &lt;- function(proyecto, datos_disponibles) {\n  # ...\n}\nproyecto y datos_disponibles son los argumentos formales de la función, también llamados parámetros.\nEn la llamada:\nejecutar_proyecto(\n  proyecto_profit,\n  datos_disponibles\n)\nproyecto_profit y datos_disponibles son los argumentos reales, es decir, los valores que proporcionamos a la función.\nLa conclusión conceptual es que podemos crear diferentes proyectos utilizando los mismos argumentos formales y la misma función intérprete. Lo que cambia son los argumentos reales que proporcionamos en cada llamada.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
+  },
+  {
+    "objectID": "analysis/c19.html#solución-del-ejercicio-4.-añadir-una-nueva-operación",
+    "href": "analysis/c19.html#solución-del-ejercicio-4.-añadir-una-nueva-operación",
+    "title": "19. Construir un lenguaje para análisis",
+    "section": "Solución del ejercicio 4. Añadir una nueva operación",
+    "text": "Solución del ejercicio 4. Añadir una nueva operación\nPrimero construimos la especificación de correlación:\n\nproyecto_profit$correlacion &lt;- list(\n  variable1 = \"Sales\",\n  variable2 = \"Profit\"\n)\n\nPodemos consultarla:\n\nproyecto_profit$correlacion\n\n$variable1\n[1] \"Sales\"\n\n$variable2\n[1] \"Profit\"\n\n\nResultado:\n$variable1\n[1] \"Sales\"\n\n$variable2\n[1] \"Profit\"\nDespués definimos la función:\n\nanalizar_correlacion &lt;- function(datos, especificacion) {\n\n  variable1 &lt;- especificacion$variable1\n\n  variable2 &lt;- especificacion$variable2\n\n  cor(\n    datos[[variable1]],\n    datos[[variable2]]\n  )\n\n}\n\nLa probamos directamente:\n\nanalizar_correlacion(\n  superstore,\n  proyecto_profit$correlacion\n)\n\n[1] 0.4790643\n\n\nResultado:\n[1] 0.4790643\nFinalmente, incorporamos una nueva rama al intérprete:\nelse if (operacion == \"correlacion\") {\n\n  resultados$correlacion &lt;- analizar_correlacion(\n    datos,\n    especificacion\n  )\n\n}\nLa función completa se actualizó en la sección 9.1.\nAhora ejecutamos el proyecto:\n\nresultado_profit &lt;- ejecutar_proyecto(\n  proyecto_profit,\n  datos_disponibles\n)\n\nY consultamos la nueva operación:\n\nresultado_profit$correlacion\n\n[1] 0.4790643\n\n\nResultado:\n[1] 0.4790643\nLa respuesta es que tuvimos que añadir una nueva condición else if que reconociera \"correlacion\" y ejecutara analizar_correlacion().\nNo tuvimos que modificar el resto de la arquitectura.\nEste ejercicio muestra que nuestro intérprete puede ampliarse incorporando nuevas operaciones.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "19. Construir un lenguaje para análisis"
+    ]
   }
 ]

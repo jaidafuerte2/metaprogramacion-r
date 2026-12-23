@@ -1,0 +1,1789 @@
+---
+title: "19. Construir un lenguaje para análisis"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| message: false
+#| echo: false
+ 
+library(tidyverse)
+library(dplyr)
+#library(ggplot2)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+
+
+options(scipen = 999)
+```
+
+# Introducción: de las instrucciones a un proyecto completo
+
+En los capítulos anteriores hemos construido funciones capaces de realizar diferentes tareas de análisis:
+
+- `analizar_resumen()` calcula resúmenes de datos.
+- `analizar_grafico()` construye gráficos.
+- `analizar_modelo()` ajusta modelos estadísticos.
+
+También hemos aprendido a representar instrucciones mediante listas y a construir funciones que interpretan esas instrucciones.
+
+Hasta ahora, sin embargo, hemos trabajado principalmente con operaciones individuales.
+
+¿Qué ocurriría si quisiéramos describir un proyecto completo de análisis mediante una sola estructura?
+
+Imaginemos que queremos realizar el siguiente trabajo con el conjunto de datos Superstore:
+
+1. Calcular las ventas totales por categoría.
+2. Construir un gráfico de ventas por categoría.
+3. Ajustar un modelo que explique las ganancias mediante las ventas.
+
+Podríamos ejecutar cada función por separado. Pero también podemos describir las tres operaciones dentro de una única especificación y construir una función que se encargue de ejecutarlas.
+
+El objetivo de este capítulo es precisamente ese: construir un pequeño lenguaje para describir proyectos de análisis y un intérprete que convierta esas descripciones en acciones.
+
+La idea central será separar dos cosas:
+
+- **Qué queremos hacer:** la especificación del proyecto.
+- **Cómo lo hacemos:** las funciones que ejecutan cada operación.
+
+# 1. Construir una especificación compuesta
+
+En el capítulo anterior utilizamos listas para representar instrucciones individuales.
+
+Ahora vamos a combinar varias especificaciones dentro de una estructura mayor.
+
+Primero, necesitamos tener disponible el conjunto de datos `superstore` y las librerías que utilizaremos.
+
+```r
+library(tidyverse)
+library(ggplot2)
+
+options(scipen = 999)
+
+# Si todavía no has cargado los datos:
+# superstore <- read_csv(
+#   "superstore_sales.csv",
+#   show_col_types = FALSE
+# )
+```
+
+Nuestro proyecto tendrá tres operaciones: resumen, gráfico y modelo.
+
+```{r}
+proyecto <- list(
+
+  datos = "superstore",
+
+  resumen = list(
+    grupo = "Category",
+    variable = "Sales",
+    operacion = "suma"
+  ),
+
+  grafico = list(
+    x = "Category",
+    y = "Sales"
+  ),
+
+  modelo = list(
+    respuesta = "Profit",
+    predictor = "Sales"
+  )
+
+)
+
+proyecto
+```
+
+Observa que hemos construido una lista que contiene otras listas.
+
+La estructura puede representarse de la siguiente manera:
+
+```text
+proyecto
+│
+├── datos
+│
+├── resumen
+│   ├── grupo
+│   ├── variable
+│   └── operacion
+│
+├── grafico
+│   ├── x
+│   └── y
+│
+└── modelo
+    ├── respuesta
+    └── predictor
+```
+
+Cada componente describe una parte del análisis.
+
+El componente `datos` indica qué conjunto de datos queremos utilizar.
+
+El componente `resumen` contiene las instrucciones para calcular una suma agrupada.
+
+El componente `grafico` indica qué variables deben representarse.
+
+El componente `modelo` describe la variable respuesta y el predictor.
+
+Podemos inspeccionar la estructura completa:
+
+```{r}
+str(proyecto)
+```
+
+También podemos consultar cada componente por separado:
+
+```{r}
+proyecto$datos
+
+proyecto$resumen
+
+proyecto$grafico
+
+proyecto$modelo
+```
+
+La ventaja de esta estructura es que podemos representar un proyecto completo sin ejecutar todavía ninguna operación.
+
+Estamos describiendo el análisis, no realizándolo.
+
+## 1.1. Modificar una especificación
+
+Una especificación no tiene por qué permanecer fija.
+
+Podemos modificar sus componentes antes de ejecutarla.
+
+Por ejemplo:
+
+```{r}
+proyecto$resumen$variable <- "Profit"
+
+proyecto$resumen
+```
+
+Ahora el resumen utilizará `Profit` en lugar de `Sales`.
+
+Podemos modificar también el modelo:
+
+```{r}
+proyecto$modelo$respuesta <- "Sales"
+
+proyecto$modelo$predictor <- "Profit"
+
+proyecto$modelo
+```
+
+La estructura sigue siendo la misma, pero sus instrucciones han cambiado.
+
+Esta característica es importante para nuestro propósito: podemos construir diferentes análisis modificando datos que representan instrucciones, sin necesidad de escribir una función nueva para cada proyecto.
+
+**Una precaución:** cuando queramos conservar el proyecto original, debemos trabajar sobre una copia o construir una especificación nueva. Una asignación como `proyecto <- list(...)` reemplaza completamente el objeto anterior.
+
+# 2. Recorrer una especificación
+
+Ahora necesitamos aprender a recorrer los componentes de nuestro proyecto.
+
+Comencemos obteniendo sus nombres:
+
+```{r}
+names(proyecto)
+```
+
+El resultado será:
+
+```text
+[1] "datos" "resumen" "grafico" "modelo"
+```
+
+Estos nombres forman un vector de caracteres.
+
+Podemos comprobarlo:
+
+```{r}
+operaciones <- names(proyecto)
+
+typeof(operaciones)
+
+class(operaciones)
+
+is.vector(operaciones)
+```
+
+Ahora queremos excluir el componente `datos`, porque no representa una operación de análisis. Solamente identifica el conjunto de datos que utilizaremos.
+
+Para ello podemos escribir:
+
+```{r}
+names(proyecto) != "datos"
+```
+
+El resultado es un vector lógico:
+
+```text
+[1] FALSE TRUE TRUE TRUE
+```
+
+R compara cada nombre con el texto `"datos"`.
+
+- `FALSE` indica que el primer nombre coincide con `"datos"`.
+- `TRUE` indica que los demás nombres son diferentes.
+
+Podemos utilizar este vector lógico para seleccionar los nombres que necesitamos:
+
+```{r}
+operaciones <- names(proyecto)[
+  names(proyecto) != "datos"
+]
+
+operaciones
+```
+
+Resultado:
+
+```text
+[1] "resumen" "grafico" "modelo"
+```
+
+La expresión utiliza selección mediante índices lógicos.
+
+Recordemos que en R:
+
+- `TRUE` conserva el elemento correspondiente.
+- `FALSE` lo excluye.
+
+Por ejemplo:
+
+```{r}
+elementos <- c(
+  "datos",
+  "resumen",
+  "grafico",
+  "modelo"
+)
+
+elementos[c(FALSE, TRUE, TRUE, TRUE)]
+```
+
+Resultado:
+
+```text
+[1] "resumen" "grafico" "modelo"
+```
+
+También podríamos seleccionar elementos mediante posiciones numéricas:
+
+```{r}
+elementos[c(2, 3, 4)]
+```
+
+La selección lógica resulta especialmente útil cuando no conocemos de antemano las posiciones de los elementos que queremos conservar, pero sí conocemos una condición que deben cumplir.
+
+## 2.1. Recorrer las operaciones con `for`
+
+Ahora que tenemos un vector con los nombres de las operaciones, podemos recorrerlo:
+
+```{r}
+for (operacion in operaciones) {
+
+  cat("Operación:", operacion, "\n")
+
+}
+```
+
+Resultado:
+
+```text
+Operación: resumen
+Operación: grafico
+Operación: modelo
+```
+
+El bucle recorre los nombres almacenados en `operaciones`.
+
+En cada repetición, la variable `operacion` recibe uno de esos nombres.
+
+Pero todavía no estamos ejecutando las operaciones. Solamente estamos recorriendo sus nombres.
+
+¿Cómo obtenemos las instrucciones correspondientes a cada operación?
+
+Utilizando doble corchete:
+
+```{r}
+for (operacion in operaciones) {
+
+  cat("\nOperación:", operacion, "\n")
+
+  print(proyecto[[operacion]])
+
+}
+```
+
+Ahora el resultado muestra el contenido de cada especificación.
+
+Por ejemplo, cuando `operacion` vale `"resumen"`, la expresión:
+
+```r
+proyecto[[operacion]]
+```
+
+equivale a:
+
+```r
+proyecto[["resumen"]]
+```
+
+y devuelve la lista que contiene `grupo`, `variable` y `operacion`.
+
+Cuando `operacion` vale `"grafico"`, devuelve la especificación del gráfico.
+
+Cuando vale `"modelo"`, devuelve la especificación del modelo.
+
+Hemos conseguido recorrer una estructura de datos que contiene instrucciones para diferentes operaciones.
+
+Este mecanismo será la base de nuestro intérprete.
+
+# 3. Las funciones que ejecutan las operaciones
+
+Antes de construir el intérprete necesitamos disponer de las funciones que realizarán cada tarea.
+
+Cada función recibirá dos argumentos:
+
+1. El conjunto de datos.
+2. La especificación de la operación.
+
+## 3.1. Analizar un resumen
+
+Construyamos una función que permita calcular sumas y promedios agrupados.
+
+```{r}
+analizar_resumen <- function(datos, especificacion) {
+
+  grupo <- especificacion$grupo
+
+  variable <- especificacion$variable
+
+  operacion <- especificacion$operacion
+
+  if (operacion == "suma") {
+
+    resultado <- aggregate(
+      datos[[variable]],
+      by = list(datos[[grupo]]),
+      FUN = sum
+    )
+
+  } else if (operacion == "promedio") {
+
+    resultado <- aggregate(
+      datos[[variable]],
+      by = list(datos[[grupo]]),
+      FUN = mean
+    )
+
+  } else {
+
+    stop("Operación de resumen desconocida.")
+
+  }
+
+  names(resultado) <- c(grupo, variable)
+
+  resultado
+
+}
+```
+
+La función recibe una especificación como esta:
+
+```{r}
+resumen <- list(
+  grupo = "Category",
+  variable = "Sales",
+  operacion = "suma"
+)
+```
+
+Y podemos ejecutarla directamente:
+
+```{r}
+resultado_resumen <- analizar_resumen(
+  superstore,
+  resumen
+)
+
+resultado_resumen
+```
+
+La función utiliza `aggregate()` para agrupar las observaciones y calcular la suma o el promedio.
+
+Es importante recordar que `aggregate()` genera inicialmente nombres automáticos para las columnas resultantes.
+
+Por eso utilizamos:
+
+```r
+names(resultado) <- c(grupo, variable)
+```
+
+Esta instrucción reemplaza los nombres automáticos por los nombres de las variables que aparecen en la especificación.
+
+Por ejemplo, si `grupo` contiene `"Category"` y `variable` contiene `"Profit"`, los nombres de las columnas resultantes serán `Category` y `Profit`.
+
+## 3.2. Analizar un gráfico
+
+Ahora construiremos una función que genere gráficos de barras con los totales de una variable por categoría.
+
+```{r}
+analizar_grafico <- function(datos, especificacion) {
+
+  x <- especificacion$x
+
+  y <- especificacion$y
+
+  datos_grafico <- aggregate(
+    datos[[y]],
+    by = list(datos[[x]]),
+    FUN = sum
+  )
+
+  names(datos_grafico) <- c(x, y)
+
+  grafico <- ggplot2::ggplot(
+    datos_grafico,
+    ggplot2::aes(
+      x = .data[[x]],
+      y = .data[[y]]
+    )
+  ) +
+
+    ggplot2::geom_col() +
+
+    ggplot2::labs(
+      title = paste(y, "por", x),
+      x = x,
+      y = y
+    ) +
+
+    ggplot2::theme_minimal()
+
+  grafico
+
+}
+```
+
+Podemos probarla:
+
+```{r}
+grafico <- analizar_grafico(
+  superstore,
+  proyecto$grafico
+)
+
+grafico
+```
+
+Observa dos detalles.
+
+Primero, utilizamos `aggregate()` para resumir los datos antes de construir el gráfico. Así obtenemos una fila por categoría y podemos representar los totales mediante barras.
+
+Segundo, utilizamos:
+
+```r
+.data[[x]]
+```
+
+y:
+
+```r
+.data[[y]]
+```
+
+Estas expresiones permiten que `ggplot2` utilice nombres de columnas almacenados como cadenas de caracteres.
+
+Por ejemplo, si `x` contiene `"Category"`, `.data[[x]]` hace referencia a la columna `Category` dentro de los datos proporcionados a `ggplot()`.
+
+Esto permite que nuestra función trabaje con diferentes nombres de columnas sin tener que modificar su código.
+
+## 3.3. Analizar un modelo
+
+Finalmente, construiremos una función para ajustar un modelo lineal.
+
+```{r}
+analizar_modelo <- function(datos, especificacion) {
+
+  respuesta <- especificacion$respuesta
+
+  predictor <- especificacion$predictor
+
+  formula <- reformulate(
+    predictor,
+    response = respuesta
+  )
+
+  modelo <- lm(
+    formula,
+    data = datos
+  )
+
+  modelo
+
+}
+```
+
+La función recibe una especificación como esta:
+
+```{r}
+modelo <- list(
+  respuesta = "Profit",
+  predictor = "Sales"
+)
+```
+
+La función `reformulate()` construye una fórmula utilizando los nombres de las variables almacenados como texto.
+
+Podemos comprobarlo:
+
+```{r}
+reformulate(
+  "Sales",
+  response = "Profit"
+)
+```
+
+Resultado:
+
+```text
+Profit ~ Sales
+```
+
+Después, `lm()` utiliza la fórmula construida para ajustar el modelo.
+
+Probemos la función:
+
+```{r}
+resultado_modelo <- analizar_modelo(
+  superstore,
+  proyecto$modelo
+)
+
+summary(resultado_modelo)
+```
+
+Hemos conseguido que las tres funciones trabajen con especificaciones que describen qué operación queremos realizar.
+
+Ahora falta construir el programa que coordine su ejecución.
+
+# 4. Construir el intérprete
+
+Hasta este momento hemos ejecutado cada función por separado.
+
+Nuestro siguiente objetivo es construir una función que:
+
+1. Identifique el conjunto de datos.
+2. Identifique las operaciones solicitadas.
+3. Recorra las especificaciones.
+4. Ejecute la función correspondiente.
+5. Almacene los resultados.
+6. Devuelva todos los resultados obtenidos.
+
+A esta función la llamaremos `ejecutar_proyecto()`.
+
+## 4.1. Identificar el conjunto de datos
+
+Primero necesitamos un registro de los conjuntos de datos disponibles.
+
+```{r}
+datos_disponibles <- list(
+  superstore = superstore
+)
+```
+
+En este caso solamente tenemos `superstore`, pero podríamos incorporar otros conjuntos de datos:
+
+```r
+# Ejemplo conceptual:
+#
+# datos_disponibles <- list(
+#   superstore = superstore,
+#   telco = telco,
+#   marketing = marketing
+# )
+```
+
+La especificación indica el nombre del conjunto de datos que queremos utilizar.
+
+Podemos obtenerlo mediante:
+
+```{r}
+nombre_datos <- proyecto$datos
+
+nombre_datos
+```
+
+Resultado:
+
+```text
+[1] "superstore"
+```
+
+Después podemos recuperar el conjunto de datos:
+
+```{r}
+datos <- datos_disponibles[[nombre_datos]]
+
+head(datos)
+```
+
+La expresión:
+
+```r
+datos_disponibles[[nombre_datos]]
+```
+
+busca dentro de la lista el componente cuyo nombre está almacenado en `nombre_datos`.
+
+## 4.2. Construir la función completa
+
+Ahora combinaremos los mecanismos anteriores.
+
+```{r}
+ejecutar_proyecto <- function(proyecto, datos_disponibles) {
+
+  # 1. Identificar y validar los datos
+
+  nombre_datos <- proyecto$datos
+
+  if (
+    is.null(nombre_datos) ||
+    length(nombre_datos) != 1 ||
+    !is.character(nombre_datos) ||
+    is.na(nombre_datos) ||
+    nombre_datos == ""
+  ) {
+
+    stop(
+      "La especificación debe indicar un conjunto de datos válido."
+    )
+
+  }
+
+  if (!nombre_datos %in% names(datos_disponibles)) {
+
+    stop(
+      "No se encontraron los datos especificados."
+    )
+
+  }
+
+  datos <- datos_disponibles[[nombre_datos]]
+
+  # 2. Identificar las operaciones
+
+  operaciones <- names(proyecto)[
+    names(proyecto) != "datos"
+  ]
+
+  # 3. Preparar una lista para los resultados
+
+  resultados <- list()
+
+  # 4. Ejecutar cada operación
+
+  for (operacion in operaciones) {
+
+    especificacion <- proyecto[[operacion]]
+
+    if (operacion == "resumen") {
+
+      resultados$resumen <- analizar_resumen(
+        datos,
+        especificacion
+      )
+
+    } else if (operacion == "grafico") {
+
+      resultados$grafico <- analizar_grafico(
+        datos,
+        especificacion
+      )
+
+    } else if (operacion == "modelo") {
+
+      resultados$modelo <- analizar_modelo(
+        datos,
+        especificacion
+      )
+
+    } else {
+
+      stop(
+        paste(
+          "Operación desconocida:",
+          operacion
+        )
+      )
+
+    }
+
+  }
+
+  # 5. Devolver todos los resultados
+
+  resultados
+
+}
+```
+
+La función contiene los componentes fundamentales de un intérprete.
+
+Primero consulta la especificación para saber qué datos debe utilizar.
+
+Después obtiene los nombres de las operaciones y recorre la lista.
+
+En cada repetición del bucle:
+
+```r
+especificacion <- proyecto[[operacion]]
+```
+
+recupera la lista que describe la operación actual.
+
+A continuación, las condiciones `if` y `else if` determinan qué función debe ejecutarse.
+
+Por ejemplo:
+
+```r
+if (operacion == "resumen") {
+```
+
+indica que, si la operación actual se llama `"resumen"`, debe ejecutarse `analizar_resumen()`.
+
+El resultado se almacena dentro de la lista `resultados`.
+
+La misma lógica se aplica a los gráficos y los modelos.
+
+Finalmente:
+
+```r
+resultados
+```
+
+devuelve la lista que contiene todos los resultados obtenidos.
+
+## 4.3. Ejecutar nuestro proyecto
+
+Ya podemos ejecutar el proyecto completo:
+
+```{r}
+resultados <- ejecutar_proyecto(
+  proyecto,
+  datos_disponibles
+)
+```
+
+Inspeccionemos los resultados:
+
+```{r}
+resultados
+```
+
+Podemos consultar cada componente por separado:
+
+```{r}
+resultados$resumen
+```
+
+```{r}
+resultados$grafico
+```
+
+```{r}
+summary(resultados$modelo)
+```
+
+Hemos conseguido ejecutar tres operaciones mediante una sola llamada a `ejecutar_proyecto()`.
+
+El proyecto contiene las instrucciones, mientras que el intérprete decide qué función debe ejecutar para cada una.
+
+# 5. Modificar el proyecto sin modificar el intérprete
+
+Una de las ventajas de esta arquitectura es que podemos construir proyectos diferentes utilizando las mismas funciones.
+
+Por ejemplo, podemos crear un proyecto que analice las ganancias en lugar de las ventas.
+
+Para evitar modificar accidentalmente el proyecto original, construiremos una especificación independiente.
+
+```{r}
+proyecto_ventas <- list(
+
+  datos = "superstore",
+
+  resumen = list(
+    grupo = "Category",
+    variable = "Sales",
+    operacion = "suma"
+  ),
+
+  grafico = list(
+    x = "Category",
+    y = "Sales"
+  ),
+
+  modelo = list(
+    respuesta = "Profit",
+    predictor = "Sales"
+  )
+
+)
+```
+
+Ahora construiremos otro proyecto:
+
+```{r}
+proyecto_ganancias <- list(
+
+  datos = "superstore",
+
+  resumen = list(
+    grupo = "Category",
+    variable = "Profit",
+    operacion = "suma"
+  ),
+
+  grafico = list(
+    x = "Category",
+    y = "Profit"
+  ),
+
+  modelo = list(
+    respuesta = "Profit",
+    predictor = "Discount"
+  )
+
+)
+```
+
+y otro proyecto:
+
+```{r}
+proyecto_profit <- list(
+
+  datos = "superstore",
+
+  resumen = list(
+    grupo = "Category",
+    variable = "Profit",
+    operacion = "suma"
+  ),
+
+  grafico = list(
+    x = "Category",
+    y = "Profit"
+  ),
+
+  modelo = list(
+    respuesta = "Profit",
+    predictor = "Sales"
+  )
+
+)
+```
+
+
+Observa que los dos proyectos tienen la misma estructura general, pero contienen instrucciones diferentes.
+
+Podemos ejecutar ambos utilizando el mismo intérprete:
+
+```{r}
+resultados_ventas <- ejecutar_proyecto(
+  proyecto_ventas,
+  datos_disponibles
+)
+
+resultados_ganancias <- ejecutar_proyecto(
+  proyecto_ganancias,
+  datos_disponibles
+)
+```
+
+Consultemos los resultados:
+
+```{r}
+resultados_ventas$resumen
+
+resultados_ganancias$resumen
+```
+
+Y los modelos:
+
+```{r}
+summary(resultados_ventas$modelo)
+
+summary(resultados_ganancias$modelo)
+```
+
+No hemos tenido que modificar `ejecutar_proyecto()`.
+
+Solamente hemos cambiado las especificaciones.
+
+Esto es precisamente lo que buscábamos: un programa que pueda ejecutar diferentes proyectos descritos mediante estructuras de datos.
+
+# 6. ¿Qué ocurre cuando aparece una operación desconocida?
+
+Un intérprete debe reconocer las instrucciones que puede ejecutar y detectar aquellas que todavía no están implementadas.
+
+Vamos a probarlo.
+
+Construyamos una copia del proyecto y añadamos una operación llamada `pronostico`:
+
+```{r}
+proyecto_incompleto <- proyecto_ventas
+
+proyecto_incompleto$pronostico <- list(
+  variable = "Sales",
+  horizonte = 12
+)
+```
+
+Ahora intentemos ejecutarlo:
+
+```{r, error=TRUE}
+ejecutar_proyecto(
+  proyecto_incompleto,
+  datos_disponibles
+)
+```
+
+La función debe producir un error parecido a este:
+
+```text
+Error: Operación desconocida: pronostico
+```
+
+¿Por qué ocurre?
+
+Porque el intérprete reconoce tres operaciones:
+
+- `resumen`
+- `grafico`
+- `modelo`
+
+Pero todavía no sabe qué hacer con `pronostico`.
+
+Cuando encuentra una operación que no reconoce, ejecuta:
+
+```r
+stop(
+  paste(
+    "Operación desconocida:",
+    operacion
+  )
+)
+```
+
+La función `stop()` interrumpe la ejecución normal y genera un error.
+
+Esto es importante porque un intérprete no debe intentar ejecutar instrucciones que no comprende.
+
+También debemos recordar que, si `stop()` se ejecuta durante el bucle, los resultados parciales que se hayan almacenado dentro de la variable local `resultados` no se devuelven automáticamente. La función termina antes de alcanzar su última expresión.
+
+# 7. La conexión con Racket
+
+En Racket podemos representar estructuras de datos mediante listas.
+
+Por ejemplo:
+
+```racket
+(define proyecto-ejemplo
+  (list
+    (list 'resumen
+      (list 'grupo 'Category)
+      (list 'variable 'Sales)
+      (list 'operacion 'suma))
+
+    (list 'grafico
+      (list 'x 'Category)
+      (list 'y 'Sales))))
+```
+
+Esta estructura representa instrucciones para realizar un resumen y construir un gráfico.
+
+En Racket podríamos escribir funciones que recorran esa estructura, reconozcan cada instrucción y ejecuten la operación correspondiente.
+
+La idea general es similar a lo que estamos haciendo en R.
+
+Pero debemos recordar que los dos lenguajes tienen diferencias en el tratamiento de sus estructuras de datos.
+
+Las listas ordinarias de Racket son inmutables: no reemplazamos directamente sus elementos, sino que construimos nuevas estructuras.
+
+En R podemos modificar componentes de una lista mediante asignaciones:
+
+```r
+proyecto_ejemplo_r <- list(
+  resumen = list(
+    grupo = "Category",
+    variable = "Sales",
+    operacion = "suma"
+  ),
+
+  grafico = list(
+    x = "Category",
+    y = "Sales"
+  )
+)
+
+proyecto_ejemplo_r$resumen$variable <- "Profit"
+```
+
+Este ejemplo utiliza deliberadamente el nombre `proyecto_ejemplo_r` para no reemplazar ni alterar el objeto `proyecto` que estamos utilizando en el flujo principal del capítulo.
+
+La diferencia entre ambos lenguajes no cambia la idea fundamental: una estructura de datos puede representar instrucciones que otro programa interpreta.
+
+En nuestro caso, las listas de R representan instrucciones de análisis.
+
+# 8. Separar el qué del cómo
+
+Hagamos una pausa para observar lo que hemos construido.
+
+Por una parte tenemos una especificación:
+
+```r
+proyecto_profit <- list(
+
+  datos = "superstore",
+
+  resumen = list(
+    grupo = "Category",
+    variable = "Profit",
+    operacion = "suma"
+  ),
+
+  grafico = list(
+    x = "Category",
+    y = "Profit"
+  ),
+
+  modelo = list(
+    respuesta = "Profit",
+    predictor = "Sales"
+  )
+
+)
+```
+
+Esta estructura describe qué queremos hacer.
+
+Por otra parte tenemos las funciones:
+
+```r
+analizar_resumen()
+
+analizar_grafico()
+
+analizar_modelo()
+```
+
+Estas funciones contienen las instrucciones necesarias para realizar cada operación.
+
+Finalmente tenemos:
+
+```r
+ejecutar_proyecto()
+```
+
+que interpreta la especificación y coordina la ejecución.
+
+Podemos resumir la arquitectura así:
+
+```text
+ESPECIFICACIÓN DEL PROYECTO
+          │
+          ▼
+    INTERPRETAR
+          │
+          ▼
+  IDENTIFICAR OPERACIONES
+          │
+          ▼
+ ┌────────┼─────────┐
+ ▼        ▼         ▼
+RESUMEN  GRÁFICO   MODELO
+ │        │         │
+ ▼        ▼         ▼
+FUNCIÓN  FUNCIÓN   FUNCIÓN
+ │        │         │
+ └────────┼─────────┘
+          ▼
+       RESULTADOS
+```
+
+Hemos separado la descripción del análisis de los mecanismos que lo ejecutan.
+
+Esta separación permite reutilizar el intérprete y construir diferentes proyectos sin tener que reescribir todas las funciones.
+
+# 9. Ampliar el lenguaje: incorporar una operación de correlación
+
+Hasta ahora nuestro pequeño lenguaje reconoce tres operaciones.
+
+Pero ¿qué ocurre si queremos incorporar una cuarta?
+
+Imaginemos que queremos calcular la correlación entre `Sales` y `Profit`.
+
+Primero necesitamos definir cómo se representará esta operación.
+
+Podemos utilizar una especificación como esta:
+
+```r
+correlacion = list(
+  variable1 = "Sales",
+  variable2 = "Profit"
+)
+```
+
+Después construiremos una función que ejecute la operación.
+
+```{r}
+analizar_correlacion <- function(datos, especificacion) {
+
+  variable1 <- especificacion$variable1
+
+  variable2 <- especificacion$variable2
+
+  cor(
+    datos[[variable1]],
+    datos[[variable2]]
+  )
+
+}
+```
+
+Probemos la función directamente:
+
+```{r}
+especificacion_correlacion <- list(
+  variable1 = "Sales",
+  variable2 = "Profit"
+)
+
+analizar_correlacion(
+  superstore,
+  especificacion_correlacion
+)
+```
+
+El resultado obtenido en nuestro experimento fue:
+
+```text
+[1] 0.4790643
+```
+
+La correlación es positiva: en estos datos, las ventas y las ganancias presentan una asociación lineal positiva.
+
+Esto no significa que la correlación demuestre una relación causal. Solamente describe el grado y la dirección de asociación lineal entre ambas variables.
+
+## 9.1. Ampliar el intérprete
+
+Ahora necesitamos enseñarle a `ejecutar_proyecto()` a reconocer la nueva operación.
+
+Para ello incorporamos una condición adicional:
+
+```r
+else if (operacion == "correlacion") {
+
+  resultados$correlacion <- analizar_correlacion(
+    datos,
+    especificacion
+  )
+
+}
+```
+
+La función completa queda así:
+
+```{r}
+ejecutar_proyecto <- function(proyecto, datos_disponibles) {
+
+  # 1. Identificar y validar los datos
+
+  nombre_datos <- proyecto$datos
+
+  if (
+    is.null(nombre_datos) ||
+    length(nombre_datos) != 1 ||
+    !is.character(nombre_datos) ||
+    is.na(nombre_datos) ||
+    nombre_datos == ""
+  ) {
+
+    stop(
+      "La especificación debe indicar un conjunto de datos válido."
+    )
+
+  }
+
+  if (!nombre_datos %in% names(datos_disponibles)) {
+
+    stop(
+      "No se encontraron los datos especificados."
+    )
+
+  }
+
+  datos <- datos_disponibles[[nombre_datos]]
+
+  # 2. Identificar las operaciones
+
+  operaciones <- names(proyecto)[
+    names(proyecto) != "datos"
+  ]
+
+  # 3. Preparar una lista para los resultados
+
+  resultados <- list()
+
+  # 4. Ejecutar cada operación
+
+  for (operacion in operaciones) {
+
+    especificacion <- proyecto[[operacion]]
+
+    if (operacion == "resumen") {
+
+      resultados$resumen <- analizar_resumen(
+        datos,
+        especificacion
+      )
+
+    } else if (operacion == "grafico") {
+
+      resultados$grafico <- analizar_grafico(
+        datos,
+        especificacion
+      )
+
+    } else if (operacion == "modelo") {
+
+      resultados$modelo <- analizar_modelo(
+        datos,
+        especificacion
+      )
+
+    } else if (operacion == "correlacion") {
+
+      resultados$correlacion <- analizar_correlacion(
+        datos,
+        especificacion
+      )
+
+    } else {
+
+      stop(
+        paste(
+          "Operación desconocida:",
+          operacion
+        )
+      )
+
+    }
+
+  }
+
+  # 5. Devolver todos los resultados
+
+  resultados
+
+}
+```
+
+Observa que no hemos cambiado la arquitectura general.
+
+Hemos añadido una función especializada y una nueva condición que permite al intérprete reconocer la operación.
+
+## 9.2. Construir un proyecto con correlación
+
+Podemos añadir la nueva operación a nuestro proyecto:
+
+```{r}
+proyecto_profit$correlacion <- list(
+  variable1 = "Sales",
+  variable2 = "Profit"
+)
+```
+
+Ahora el proyecto contiene cuatro operaciones:
+
+```{r}
+names(proyecto_profit)
+```
+
+Resultado:
+
+```text
+[1] "datos" "resumen" "grafico" "modelo" "correlacion"
+```
+
+Ejecutemos el proyecto:
+
+```{r}
+resultados_profit <- ejecutar_proyecto(
+  proyecto_profit,
+  datos_disponibles
+)
+```
+
+Consultemos la correlación:
+
+```{r}
+resultados_profit$correlacion
+```
+
+Resultado:
+
+```text
+[1] 0.4790643
+```
+
+El intérprete ha reconocido la nueva operación y la ha ejecutado utilizando la misma estructura que ya teníamos.
+
+Hemos ampliado nuestro pequeño lenguaje.
+
+# 10. ¿Qué hemos construido realmente?
+
+Conviene detenernos para comprender el alcance de lo que hemos hecho.
+
+No hemos construido un lenguaje de programación general como R o Racket.
+
+Hemos construido un pequeño lenguaje específico para describir proyectos de análisis.
+
+Su vocabulario actual contiene cuatro operaciones:
+
+- `resumen`
+- `grafico`
+- `modelo`
+- `correlacion`
+
+Sus instrucciones se representan mediante listas anidadas.
+
+El intérprete recorre esas estructuras, reconoce las operaciones y ejecuta las funciones correspondientes.
+
+Podemos añadir nuevas operaciones incorporando nuevas funciones y ampliando el intérprete.
+
+La estructura general permanece estable.
+
+Esto es una forma sencilla de construir un **lenguaje específico de dominio**, conocido como DSL (*Domain-Specific Language*).
+
+Un DSL no intenta resolver cualquier problema. Está diseñado para describir y resolver problemas dentro de un dominio particular.
+
+Nuestro pequeño lenguaje está orientado al análisis de datos.
+
+Todavía tiene limitaciones:
+
+- Las operaciones disponibles están escritas explícitamente mediante condiciones `if` y `else if`.
+- No valida todos los componentes de cada especificación.
+- No permite todavía combinar libremente operaciones o definir secuencias más complejas.
+- El orden de ejecución depende del orden de los componentes de la lista.
+- Si encuentra una operación desconocida, detiene la ejecución.
+
+Estas limitaciones son aceptables en esta etapa. Estamos construyendo progresivamente una arquitectura que podremos mejorar en el siguiente capítulo.
+
+# 11. Ejercicios
+
+## Ejercicio 1. Cambiar el predictor
+
+Utiliza el proyecto de ventas:
+
+```r
+proyecto_ventas
+```
+
+Modifica la especificación del modelo para que utilice `Discount` como predictor de `Profit`.
+
+Ejecuta nuevamente el proyecto.
+
+¿Qué cambió en el modelo?
+
+## Ejercicio 2. Cambiar la operación del resumen
+
+Actualmente tenemos:
+
+```r
+operacion = "suma"
+```
+
+Modifica la especificación para utilizar:
+
+```r
+operacion = "promedio"
+```
+
+Ejecuta el proyecto.
+
+¿Qué diferencia observas entre las ventas totales y las ventas promedio por categoría?
+
+## Ejercicio 3. Crear otro proyecto
+
+Construye una nueva especificación llamada `proyecto_profit`.
+
+Debe contener:
+
+- Datos: `superstore`.
+- Resumen: suma de `Profit` por `Category`.
+- Gráfico: `Profit` por `Category`.
+- Modelo: `Profit` explicado mediante `Sales`.
+
+Ejecuta el nuevo proyecto utilizando el mismo intérprete.
+
+¿Necesitaste modificar `ejecutar_proyecto()`?
+
+## Ejercicio 4. Añadir una nueva operación
+
+Imagina que queremos incorporar una operación denominada `correlacion`.
+
+Su especificación podría ser:
+
+```r
+correlacion = list(
+  variable1 = "Sales",
+  variable2 = "Profit"
+)
+```
+
+Construye una función sencilla que calcule la correlación entre ambas variables:
+
+```r
+analizar_correlacion <- function(datos, especificacion) {
+
+  variable1 <- especificacion$variable1
+
+  variable2 <- especificacion$variable2
+
+  cor(
+    datos[[variable1]],
+    datos[[variable2]]
+  )
+
+}
+```
+
+¿Qué tendrías que añadir a `ejecutar_proyecto()` para que reconozca esta nueva operación?
+
+# 12. Soluciones y discusión de los ejercicios
+
+## Solución del ejercicio 1. Cambiar el predictor
+
+Partimos del proyecto de ventas y modificamos el predictor:
+
+```{r}
+proyecto_ventas$modelo$predictor <- "Discount"
+```
+
+Podemos comprobar la especificación:
+
+```{r}
+proyecto_ventas$modelo
+```
+
+Ahora ejecutamos nuevamente el proyecto:
+
+```{r}
+resultado_ejercicio_1 <- ejecutar_proyecto(
+  proyecto_ventas,
+  datos_disponibles
+)
+```
+
+Consultamos el modelo:
+
+```{r}
+resultado_ejercicio_1$modelo
+```
+
+En la ejecución realizada se obtuvieron estos coeficientes:
+
+```text
+(Intercept)    Discount
+     67.56      -249.05
+```
+
+El modelo ahora relaciona `Profit` con `Discount`, en lugar de relacionar `Profit` con `Sales`.
+
+El coeficiente de `Discount` es negativo. En el modelo lineal ajustado, un aumento de una unidad en `Discount` se asocia con una disminución estimada de aproximadamente 249.05 unidades en `Profit`, manteniendo la interpretación dentro de este modelo de una sola variable predictora.
+
+La respuesta importante es que no modificamos `analizar_modelo()` ni `ejecutar_proyecto()`.
+
+Cambiamos la especificación y el intérprete construyó y ejecutó una fórmula diferente.
+
+## Solución del ejercicio 2. Cambiar la operación del resumen
+
+Modificamos la operación:
+
+```{r}
+proyecto_ventas$resumen$operacion <- "promedio"
+```
+
+Comprobamos la especificación:
+
+```{r}
+proyecto_ventas$resumen
+```
+
+Ejecutamos nuevamente el proyecto:
+
+```{r}
+resultado_ejercicio_2 <- ejecutar_proyecto(
+  proyecto_ventas,
+  datos_disponibles
+)
+```
+
+Consultamos el resumen:
+
+```{r}
+resultado_ejercicio_2$resumen
+```
+
+En la ejecución realizada obtuvimos:
+
+| Category | Sales promedio |
+|---|---:|
+| Furniture | 349.8349 |
+| Office Supplies | 119.3241 |
+| Technology | 452.7093 |
+
+La diferencia es que ahora tenemos el promedio de ventas por observación dentro de cada categoría, en lugar de la suma de todas las ventas.
+
+Los promedios son valores mucho menores que los totales porque responden a preguntas diferentes:
+
+- La suma indica cuánto se vendió en total.
+- El promedio indica cuánto se vendió, en promedio, por observación.
+
+No debemos interpretar la diferencia como una disminución de las ventas. Simplemente estamos utilizando otra operación de resumen.
+
+El intérprete no necesitó cambios: ya reconocía `"promedio"` dentro de `analizar_resumen()`.
+
+## Solución del ejercicio 3. Crear otro proyecto
+
+Construimos una nueva especificación:
+
+```{r}
+proyecto_profit <- list(
+
+  datos = "superstore",
+
+  resumen = list(
+    grupo = "Category",
+    variable = "Profit",
+    operacion = "suma"
+  ),
+
+  grafico = list(
+    x = "Category",
+    y = "Profit"
+  ),
+
+  modelo = list(
+    respuesta = "Profit",
+    predictor = "Sales"
+  )
+
+)
+```
+
+Ejecutamos el proyecto:
+
+```{r}
+resultado_profit <- ejecutar_proyecto(
+  proyecto_profit,
+  datos_disponibles
+)
+```
+
+El resumen obtenido fue:
+
+| Category | Profit |
+|---|---:|
+| Furniture | 18451.27 |
+| Office Supplies | 122490.80 |
+| Technology | 145454.95 |
+
+El modelo produjo estos coeficientes:
+
+```text
+(Intercept)       Sales
+   -12.7329       0.1801
+```
+
+La respuesta a la pregunta es **no**: no necesitamos modificar `ejecutar_proyecto()`.
+
+La función recibió una especificación diferente, pero con la misma estructura general que los proyectos anteriores.
+
+Por eso pudo ejecutar las operaciones utilizando las mismas funciones.
+
+Hay aquí una distinción terminológica importante:
+
+En la definición:
+
+```r
+ejecutar_proyecto <- function(proyecto, datos_disponibles) {
+  # ...
+}
+```
+
+`proyecto` y `datos_disponibles` son los **argumentos formales** de la función, también llamados parámetros.
+
+En la llamada:
+
+```r
+ejecutar_proyecto(
+  proyecto_profit,
+  datos_disponibles
+)
+```
+
+`proyecto_profit` y `datos_disponibles` son los **argumentos reales**, es decir, los valores que proporcionamos a la función.
+
+La conclusión conceptual es que podemos crear diferentes proyectos utilizando los mismos argumentos formales y la misma función intérprete. Lo que cambia son los argumentos reales que proporcionamos en cada llamada.
+
+## Solución del ejercicio 4. Añadir una nueva operación
+
+Primero construimos la especificación de correlación:
+
+```{r}
+proyecto_profit$correlacion <- list(
+  variable1 = "Sales",
+  variable2 = "Profit"
+)
+```
+
+Podemos consultarla:
+
+```{r}
+proyecto_profit$correlacion
+```
+
+Resultado:
+
+```text
+$variable1
+[1] "Sales"
+
+$variable2
+[1] "Profit"
+```
+
+Después definimos la función:
+
+```{r}
+analizar_correlacion <- function(datos, especificacion) {
+
+  variable1 <- especificacion$variable1
+
+  variable2 <- especificacion$variable2
+
+  cor(
+    datos[[variable1]],
+    datos[[variable2]]
+  )
+
+}
+```
+
+La probamos directamente:
+
+```{r}
+analizar_correlacion(
+  superstore,
+  proyecto_profit$correlacion
+)
+```
+
+Resultado:
+
+```text
+[1] 0.4790643
+```
+
+Finalmente, incorporamos una nueva rama al intérprete:
+
+```r
+else if (operacion == "correlacion") {
+
+  resultados$correlacion <- analizar_correlacion(
+    datos,
+    especificacion
+  )
+
+}
+```
+
+La función completa se actualizó en la sección 9.1.
+
+Ahora ejecutamos el proyecto:
+
+```{r}
+resultado_profit <- ejecutar_proyecto(
+  proyecto_profit,
+  datos_disponibles
+)
+```
+
+Y consultamos la nueva operación:
+
+```{r}
+resultado_profit$correlacion
+```
+
+Resultado:
+
+```text
+[1] 0.4790643
+```
+
+La respuesta es que tuvimos que añadir una nueva condición `else if` que reconociera `"correlacion"` y ejecutara `analizar_correlacion()`.
+
+No tuvimos que modificar el resto de la arquitectura.
+
+Este ejercicio muestra que nuestro intérprete puede ampliarse incorporando nuevas operaciones.
+
+# Conclusión
+
+En este capítulo hemos dado un paso importante en nuestro recorrido por la metaprogramación.
+
+Comenzamos con funciones que realizaban operaciones individuales y terminamos construyendo un pequeño lenguaje capaz de describir proyectos completos de análisis.
+
+Aprendimos a:
+
+- Construir especificaciones mediante listas anidadas.
+- Recorrer sus componentes.
+- Identificar las operaciones solicitadas.
+- Ejecutar funciones según las instrucciones recibidas.
+- Almacenar los resultados.
+- Detectar operaciones desconocidas.
+- Ampliar el lenguaje incorporando nuevas operaciones.
+
+La idea fundamental es que una estructura de datos puede representar un conjunto de instrucciones y que un programa puede interpretar esa estructura para ejecutar las acciones correspondientes.
+
+Hemos separado la descripción del análisis de su ejecución.
+
+Esta separación abre una posibilidad interesante: podemos construir programas que no solamente ejecuten análisis, sino que también reciban instrucciones de alto nivel y decidan cómo realizarlos.
+
+En el siguiente capítulo daremos otro paso en esa dirección.
+
+Construiremos una función llamada `analizar()` que permita ofrecer una interfaz más sencilla para trabajar con nuestros proyectos.
+
+Nuestro objetivo será acercarnos a una forma de expresar análisis mediante instrucciones más compactas, sin tener que preocuparnos por todos los detalles internos de su ejecución.
+

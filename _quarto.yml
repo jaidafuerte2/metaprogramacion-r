@@ -56,7 +56,7 @@ website:
         - analysis/c16.qmd
         - analysis/c17.qmd
         - analysis/c18.qmd
-        #- analysis/c25.qmd
+        - analysis/c19.qmd
         #- analysis/c26.qmd
       #- section: "PARTE V — REUNIÉNDOLO TODO."
         #href: analysis/m03.qmd
