@@ -1,0 +1,852 @@
+---
+title: "20. analizar(): nuestro primer lenguaje útil"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| message: false
+#| echo: false
+ 
+library(tidyverse)
+library(dplyr)
+library(ggplot2)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+
+
+options(scipen = 999)
+```
+
+## 1. El problema: tenemos las piezas, ahora necesitamos reunirlas
+
+Durante los capítulos anteriores hemos construido diferentes herramientas para trabajar programáticamente con datos:
+
+- Funciones que realizan análisis descriptivos.
+- Funciones que construyen gráficos.
+- Funciones que generan fórmulas y modelos.
+- Especificaciones que describen qué queremos analizar.
+- Un intérprete que convierte esas especificaciones en operaciones concretas.
+
+Sin embargo, todavía tenemos que coordinar todos estos componentes.
+
+Imaginemos que queremos analizar las ventas de Superstore.
+
+Necesitamos:
+
+1. Calcular las ventas por categoría.
+2. Construir un gráfico.
+3. Ajustar un modelo que relacione Profit con Sales.
+
+Después queremos realizar otro análisis, esta vez centrado en las ganancias.
+
+Podríamos escribir código específico para cada proyecto. Pero eso nos obligaría a repetir muchas instrucciones.
+
+¿Podemos construir una función que reúna todas nuestras herramientas y ejecute un análisis completo a partir de una especificación?
+
+La respuesta es sí.
+
+Nuestra propuesta será construir:
+
+```r
+analizar <- function(datos, especificacion) {
+
+  # Preparar los datos disponibles
+
+  # Ejecutar el proyecto
+
+  # Devolver los resultados
+
+}
+```
+
+La idea es sencilla: el usuario describe qué quiere analizar y nuestra función se encarga de coordinar las operaciones necesarias.
+
+## 2. La pregunta: ¿cómo reunimos todas las piezas?
+
+Recordemos nuestra arquitectura anterior.
+
+Tenemos tres funciones especializadas:
+
+```r
+analizar_resumen()
+analizar_grafico()
+analizar_modelo()
+```
+
+Cada una realiza una tarea concreta.
+
+También tenemos:
+
+```r
+ejecutar_proyecto()
+```
+
+Esta función interpreta una especificación y decide cuáles de las operaciones anteriores debe ejecutar.
+
+Por tanto, no necesitamos volver a construir toda esa lógica.
+
+Necesitamos una función que prepare los elementos necesarios y llame al intérprete.
+
+Esta será la responsabilidad de `analizar()`.
+
+## 3. El experimento: construir nuestra primera versión
+
+### 3.1. Preparar los datos disponibles
+
+Primero recordemos que nuestro intérprete trabaja con una lista de conjuntos de datos.
+
+Podemos construirla así:
+
+```r
+datos_disponibles <- setNames(
+  list(superstore),
+  "superstore"
+)
+```
+
+Ahora tenemos una lista cuyo elemento se llama `superstore`.
+
+Podemos comprobarlo:
+
+```r
+names(datos_disponibles)
+```
+
+Resultado:
+
+```r
+[1] "superstore"
+```
+
+Y podemos recuperar el conjunto de datos:
+
+```r
+datos_disponibles[["superstore"]]
+```
+
+Esta estructura permite que el intérprete localice los datos mediante el nombre indicado en la especificación.
+
+### 3.2. Construir la función `analizar()`
+
+Ahora podemos reunir todo:
+
+```r
+analizar <- function(datos, especificacion) {
+
+  if (!is.data.frame(datos)) {
+    stop("Los datos deben ser un data frame.")
+  }
+
+  if (!is.list(especificacion)) {
+    stop("La especificación debe ser una lista.")
+  }
+
+  if (is.null(especificacion$datos)) {
+    stop("La especificación debe indicar los datos.")
+  }
+
+  datos_disponibles <- setNames(
+    list(datos),
+    especificacion$datos
+  )
+
+  resultado <- ejecutar_proyecto(
+    especificacion,
+    datos_disponibles
+  )
+
+  resultado
+}
+```
+
+Observemos qué sucede.
+
+Primero verificamos que los datos y la especificación tengan la estructura esperada.
+
+Después construimos una lista que contiene los datos y cuyo nombre procede de la especificación.
+
+Finalmente llamamos a `ejecutar_proyecto()`.
+
+La última instrucción devuelve los resultados.
+
+¡Ya tenemos nuestra primera versión de `analizar()`!
+
+### 3.3. ¿Qué acabamos de conseguir?
+
+Ahora podemos ejecutar un proyecto sin tener que construir manualmente la lista de datos disponibles ni llamar directamente al intérprete.
+
+Por ejemplo:
+
+```r
+resultado <- analizar(
+  superstore,
+  proyecto
+)
+```
+
+Y podemos consultar:
+
+```r
+names(resultado)
+```
+
+Resultado:
+
+```r
+[1] "resumen" "grafico" "modelo"
+```
+
+También podemos recuperar cada componente:
+
+```r
+resultado$resumen
+
+resultado$grafico
+
+resultado$modelo
+```
+
+La función devuelve una lista con los resultados de las operaciones solicitadas.
+
+## 4. Construir proyectos diferentes con la misma función
+
+Aquí comienza a hacerse visible la utilidad de nuestra arquitectura.
+
+No queremos construir una función diferente para cada análisis.
+
+Queremos reutilizar `analizar()` y cambiar únicamente la especificación.
+
+### 4.1. Proyecto de ventas
+
+Nuestra primera especificación es:
+
+```r
+proyecto <- list(
+
+  datos = "superstore",
+
+  resumen = list(
+    grupo = "Category",
+    variable = "Sales",
+    operacion = "suma"
+  ),
+
+  grafico = list(
+    x = "Category",
+    y = "Sales"
+  ),
+
+  modelo = list(
+    respuesta = "Profit",
+    predictor = "Sales"
+  )
+
+)
+```
+
+Observemos que la especificación describe tres operaciones:
+
+- Sumar Sales por Category.
+- Construir un gráfico de Sales por Category.
+- Modelar Profit mediante Sales.
+
+Ejecutamos:
+
+```r
+resultado <- analizar(
+  superstore,
+  proyecto
+)
+```
+
+Consultamos el resumen:
+
+```r
+resultado$resumen
+```
+
+Resultados obtenidos:
+
+| Categoría | Sales |
+|---|---:|
+| Furniture | 741.999,80 |
+| Office Supplies | 719.047,00 |
+| Technology | 836.154,00 |
+
+El modelo también puede consultarse:
+
+```r
+summary(resultado$modelo)
+```
+
+En nuestro experimento, la estimación del coeficiente de Sales fue aproximadamente 0,1801.
+
+El gráfico se encuentra disponible en:
+
+```r
+resultado$grafico
+```
+
+### 4.2. Proyecto de ganancias
+
+Ahora queremos realizar otro análisis.
+
+En lugar de resumir las ventas, queremos resumir las ganancias.
+
+Construimos una segunda especificación:
+
+```r
+proyecto_profit <- list(
+
+  datos = "superstore",
+
+  resumen = list(
+    grupo = "Category",
+    variable = "Profit",
+    operacion = "suma"
+  ),
+
+  grafico = list(
+    x = "Category",
+    y = "Profit"
+  ),
+
+  modelo = list(
+    respuesta = "Profit",
+    predictor = "Sales"
+  )
+
+)
+```
+
+Observa algo importante.
+
+No hemos creado una función nueva.
+
+Tampoco hemos modificado el intérprete.
+
+Simplemente hemos cambiado la variable que queremos resumir y representar.
+
+Ejecutamos:
+
+```r
+resultado_profit <- analizar(
+  superstore,
+  proyecto_profit
+)
+```
+
+Consultamos:
+
+```r
+resultado_profit$resumen
+```
+
+Los resultados obtenidos son:
+
+| Categoría | Profit |
+|---|---:|
+| Furniture | 18.451,27 |
+| Office Supplies | 122.490,80 |
+| Technology | 145.454,95 |
+
+Podemos consultar el gráfico:
+
+```r
+resultado_profit$grafico
+```
+
+Y el modelo:
+
+```r
+summary(resultado_profit$modelo)
+```
+
+Observemos que el modelo sigue siendo Profit explicado mediante Sales.
+
+Por eso obtenemos los mismos resultados del modelo anterior: no modificamos su especificación.
+
+Esta observación es importante. Los componentes de un proyecto son independientes: cambiar el resumen no implica necesariamente cambiar el gráfico o el modelo.
+
+## 5. Una mejora: representar correctamente los resultados agregados
+
+Durante nuestros experimentos encontramos algo interesante.
+
+Cuando utilizamos directamente:
+
+```r
+ggplot(
+  superstore,
+  aes(
+    x = Category,
+    y = Profit
+  )
+) +
+  geom_col()
+```
+
+ggplot2 apila las observaciones positivas y negativas por separado.
+
+Pero si nuestra pregunta es:
+
+**¿Qué categoría genera mayores ganancias netas?**
+
+Debemos calcular primero la suma de Profit por categoría.
+
+Ya comprobamos que las ganancias y pérdidas individuales pueden acumularse de manera diferente.
+
+Por tanto, vamos a mejorar nuestra función `analizar_grafico()`.
+
+Utilizaremos esta versión:
+
+```r
+analizar_grafico <- function(datos, especificacion) {
+
+  x <- especificacion$x
+  y <- especificacion$y
+
+  if (!x %in% names(datos)) {
+    stop("La variable X no existe.")
+  }
+
+  if (!y %in% names(datos)) {
+    stop("La variable Y no existe.")
+  }
+
+  if (!is.numeric(datos[[y]])) {
+    stop("La variable Y debe ser numérica.")
+  }
+
+  datos_resumidos <- aggregate(
+    datos[[y]],
+    by = list(datos[[x]]),
+    FUN = sum
+  )
+
+  names(datos_resumidos) <- c(x, y)
+
+  ggplot(
+    datos_resumidos,
+    aes(
+      x = .data[[x]],
+      y = .data[[y]]
+    )
+  ) +
+    geom_col(fill = "steelblue") +
+    theme_minimal()
+
+}
+```
+
+Ahora la función realiza tres operaciones:
+
+1. Agrupa las observaciones.
+2. Suma los valores de la variable seleccionada.
+3. Construye el gráfico utilizando los resultados agregados.
+
+De esta manera, el gráfico de Profit representa las ganancias netas de cada categoría.
+
+También podemos utilizar la misma función para representar Sales o Discount.
+
+No obstante, debemos recordar que estamos definiendo una decisión analítica: sumar los valores de Y por cada categoría de X. No todos los gráficos de Business Analytics necesitan utilizar una suma; si queremos representar promedios, medianas u observaciones individuales, necesitaremos especificar otra operación.
+
+Esta mejora no modifica la arquitectura general de `analizar()`.
+
+Simplemente sustituimos una función especializada por otra que responde mejor a nuestra pregunta de negocio.
+
+## 6. ¿Qué acabamos de descubrir?
+
+Hemos llegado a una idea fundamental.
+
+Hasta ahora, normalmente escribíamos instrucciones que indicaban directamente qué debía hacer R.
+
+Por ejemplo:
+
+```r
+aggregate(
+  Sales ~ Category,
+  data = superstore,
+  FUN = sum
+)
+```
+
+Ahora podemos describir la operación mediante una estructura:
+
+```r
+proyecto <- list(
+
+  datos = "superstore",
+
+  resumen = list(
+    grupo = "Category",
+    variable = "Sales",
+    operacion = "suma"
+  )
+
+)
+```
+
+Y entregar esa estructura a una función que interpreta sus componentes:
+
+```r
+analizar(
+  superstore,
+  proyecto
+)
+```
+
+La diferencia es importante.
+
+Ya no necesitamos escribir directamente cada operación analítica.
+
+Podemos describirlas mediante una especificación y dejar que nuestro programa determine cómo ejecutarlas.
+
+### 6.1. Tres niveles de nuestra arquitectura
+
+Podemos distinguir tres niveles:
+
+**Primer nivel: la especificación**
+
+Describe qué queremos hacer.
+
+```r
+proyecto
+```
+
+**Segundo nivel: el intérprete**
+
+Determina qué operaciones deben ejecutarse.
+
+```r
+ejecutar_proyecto()
+```
+
+**Tercer nivel: las funciones especializadas**
+
+Realizan los trabajos concretos.
+
+```r
+analizar_resumen()
+analizar_grafico()
+analizar_modelo()
+```
+
+Nuestra función `analizar()` proporciona una interfaz sencilla para utilizar todo el sistema.
+
+### 6.2. ¿Por qué esto es metaprogramación?
+
+Recordemos nuestra pregunta inicial:
+
+¿Cómo podemos utilizar R para construir programas que construyan, modifiquen y ejecuten otros programas?
+
+En nuestro proyecto todavía no estamos generando código R arbitrario ni modificando expresiones directamente.
+
+Estamos trabajando con una forma más sencilla y especializada de metaprogramación: un programa interpreta una representación estructurada de instrucciones y ejecuta las operaciones correspondientes.
+
+La especificación funciona como una descripción programática del análisis.
+
+El intérprete convierte esa descripción en acciones.
+
+Por tanto, hemos construido un pequeño lenguaje especializado para expresar análisis de Business Analytics.
+
+No hemos construido R dentro de R.
+
+Hemos construido una herramienta que permite describir y ejecutar un conjunto limitado de operaciones analíticas.
+
+## 7. Conexión con Racket
+
+Si recordamos nuestra experiencia con Racket, encontraremos una conexión conceptual interesante.
+
+En Lisp y Racket podemos representar programas mediante estructuras de datos y utilizar mecanismos de evaluación para trabajar con ellos.
+
+En nuestro proyecto de R hemos seguido una ruta diferente.
+
+En lugar de construir un sistema general de evaluación de expresiones, diseñamos una estructura de listas anidadas y un intérprete que reconoce determinadas instrucciones.
+
+Por ejemplo:
+
+```r
+list(
+  datos = "superstore",
+
+  resumen = list(
+    grupo = "Category",
+    variable = "Profit",
+    operacion = "suma"
+  )
+)
+```
+
+Esta lista no es una expresión R que se evalúa directamente como código.
+
+Es una especificación que nuestro intérprete sabe reconocer.
+
+Esta distinción es importante.
+
+En Racket podemos trabajar directamente con expresiones y construir macros que transformen programas.
+
+En nuestro ejemplo de R estamos construyendo un lenguaje especializado mediante estructuras de datos y funciones ordinarias.
+
+La conexión no consiste en afirmar que ambos mecanismos son equivalentes.
+
+Consiste en reconocer que podemos diseñar programas que interpreten representaciones de instrucciones y las conviertan en acciones.
+
+## 8. Aplicación a Business Analytics
+
+Nuestro pequeño lenguaje ya puede describir diferentes proyectos utilizando la misma infraestructura.
+
+Por ejemplo:
+
+| Proyecto | Resumen | Gráfico | Modelo |
+|---|---|---|---|
+| Ventas | Sales por Category | Sales por Category | Profit ~ Sales |
+| Ganancias | Profit por Category | Profit por Category | Profit ~ Sales |
+| Descuentos | Discount por Category | Discount por Category | Profit ~ Discount |
+
+Para crear un nuevo proyecto no necesitamos modificar todas las funciones internas.
+
+Solamente construimos una nueva especificación.
+
+Esto tiene varias ventajas:
+
+- Evitamos repetir código.
+- Separamos las instrucciones de su ejecución.
+- Podemos cambiar las variables sin modificar el intérprete.
+- Podemos crear proyectos analíticos diferentes utilizando las mismas funciones.
+- Podemos ampliar el lenguaje incorporando nuevas operaciones.
+
+La arquitectura también permite que una persona utilice nuestra herramienta sin conocer todos sus detalles internos.
+
+Solo necesita aprender cómo describir un proyecto.
+
+## 9. Ejercicios
+
+Los siguientes ejercicios permiten experimentar con nuestra nueva arquitectura.
+
+### Ejercicio 1. Crear un `analizar()` mínimo
+
+Construye una versión de `analizar()` que:
+
+1. Reciba los datos y una especificación.
+2. Prepare `datos_disponibles`.
+3. Llame a `ejecutar_proyecto()`.
+4. Devuelva el resultado.
+
+Puedes utilizar como referencia el código del capítulo.
+
+Pregunta: ¿Por qué no necesitamos volver a escribir las funciones que construyen los resúmenes, gráficos y modelos?
+
+**Respuesta propuesta:**
+
+No necesitamos volver a construirlas porque ya existen como funciones especializadas. Basta con reutilizarlas mediante `ejecutar_proyecto()`, que se encarga de decidir cuáles debe llamar según la especificación.
+
+### Ejercicio 2. Ejecutar solamente el resumen
+
+Construye una especificación llamada `proyecto_solo_ventas`.
+
+Debe contener:
+
+- Datos: superstore.
+- Grupo: Category.
+- Variable: Sales.
+- Operación: promedio.
+
+Ejecuta:
+
+```r
+mi_resultado <- analizar(
+  superstore,
+  proyecto_solo_ventas
+)
+```
+
+Comprueba:
+
+```r
+names(mi_resultado)
+```
+
+Pregunta: ¿Por qué no aparece un gráfico ni un modelo?
+
+**Respuesta propuesta:**
+
+Porque la especificación solamente contiene el componente `resumen`.
+
+El intérprete comprueba qué componentes están presentes y ejecuta únicamente las operaciones solicitadas. Como no existen los componentes `grafico` y `modelo`, no ejecuta esas funciones.
+
+El resultado esperado es:
+
+```r
+[1] "resumen"
+```
+
+### Ejercicio 3. Crear otro proyecto
+
+Construye una especificación llamada `proyecto_discount`.
+
+Debe contener:
+
+- Datos: superstore.
+- Resumen: suma de Discount por Category.
+- Gráfico: Discount por Category.
+- Modelo: Profit explicado mediante Discount.
+
+Ejecuta:
+
+```r
+mi_resultado_discount <- analizar(
+  superstore,
+  proyecto_discount
+)
+```
+
+Comprueba sus tres resultados.
+
+Pregunta: ¿Tuviste que modificar alguna de las funciones internas?
+
+**Respuesta propuesta:**
+
+No fue necesario modificar las funciones internas.
+
+Solamente construimos otra especificación indicando las nuevas variables.
+
+La misma función `analizar()` ejecutó el proyecto y reutilizó las funciones especializadas.
+
+En nuestros experimentos, el coeficiente de Discount en el modelo fue aproximadamente -249,05.
+
+### Ejercicio 4. Probar una especificación incompleta
+
+Construye una especificación que contenga únicamente un modelo:
+
+- Datos: superstore.
+- Respuesta: Profit.
+- Predictor: Sales.
+
+Ejecuta el proyecto.
+
+Pregunta: ¿Qué componentes aparecen en el resultado?
+
+**Respuesta propuesta:**
+
+Aparece únicamente el componente `modelo`.
+
+La especificación no contiene instrucciones para construir un resumen ni un gráfico.
+
+Por tanto, el intérprete ejecuta solamente `analizar_modelo()`.
+
+Podemos comprobarlo:
+
+```r
+names(mi_resultado_modelos)
+```
+
+Resultado:
+
+```r
+[1] "modelo"
+```
+
+### Ejercicio 5. Comparar dos proyectos
+
+Ejecuta:
+
+```r
+proyecto
+
+proyecto_profit
+```
+
+Utiliza la misma función `analizar()`.
+
+Compara:
+
+```r
+names(proyecto)
+
+names(proyecto_profit)
+```
+
+Después compara sus resúmenes y modelos.
+
+Pregunta: ¿Qué ventajas tiene separar la especificación de la lógica que ejecuta el análisis?
+
+**Respuesta propuesta:**
+
+Separar la especificación de la lógica permite utilizar diferentes variables y operaciones sin modificar las funciones que ejecutan el análisis.
+
+Podemos construir proyectos diferentes utilizando la misma arquitectura.
+
+En nuestro experimento, ambos proyectos tienen los mismos componentes:
+
+```r
+[1] "datos" "resumen" "grafico" "modelo"
+```
+
+Sin embargo, sus especificaciones de resumen son diferentes:
+
+- `proyecto` calcula la suma de Sales por Category.
+- `proyecto_profit` calcula la suma de Profit por Category.
+
+Sus modelos son iguales porque ambos especifican Profit como respuesta y Sales como predictor.
+
+Por tanto, hemos comprobado que podemos modificar una parte del análisis sin necesidad de modificar las demás.
+
+## 10. Cierre: hemos construido nuestro primer lenguaje útil
+
+Comenzamos este recorrido con funciones que realizaban operaciones individuales.
+
+Después aprendimos a trabajar con expresiones, construir fórmulas, manipular variables y generar análisis de manera programática.
+
+Posteriormente construimos especificaciones e intérpretes.
+
+Ahora hemos reunido todos esos componentes en una interfaz:
+
+```r
+analizar(datos, especificacion)
+```
+
+El usuario describe qué quiere analizar.
+
+Nuestro programa interpreta la especificación.
+
+Las funciones especializadas ejecutan las operaciones.
+
+Finalmente, obtenemos un resultado organizado:
+
+```r
+resultado$resumen
+
+resultado$grafico
+
+resultado$modelo
+```
+
+La idea fundamental es que hemos separado dos responsabilidades:
+
+**Qué queremos hacer** y **cómo lo vamos a hacer**.
+
+La especificación describe lo primero.
+
+El intérprete y las funciones especializadas se encargan de lo segundo.
+
+En términos de nuestro recorrido desde Racket, hemos llegado a una idea que antes parecía bastante abstracta: podemos construir herramientas que interpreten instrucciones y produzcan resultados mediante programas que nosotros mismos hemos diseñado.
+
+No hemos creado un lenguaje impresionante ni pretendemos reemplazar R.
+
+Hemos construido algo mucho más concreto: un pequeño lenguaje para describir y ejecutar análisis de Business Analytics.
+
+Y esa es precisamente la capacidad que queríamos descubrir.
+
+**Ahora estamos preparados para el último paso: construir un proyecto completo que reúna datos, análisis, gráficos y modelos bayesianos mediante una única interfaz programática.**

@@ -5150,5 +5150,207 @@
       "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
       "19. Construir un lenguaje para análisis"
     ]
+  },
+  {
+    "objectID": "analysis/c20.html",
+    "href": "analysis/c20.html",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "",
+    "text": "Durante los capítulos anteriores hemos construido diferentes herramientas para trabajar programáticamente con datos:\n\nFunciones que realizan análisis descriptivos.\nFunciones que construyen gráficos.\nFunciones que generan fórmulas y modelos.\nEspecificaciones que describen qué queremos analizar.\nUn intérprete que convierte esas especificaciones en operaciones concretas.\n\nSin embargo, todavía tenemos que coordinar todos estos componentes.\nImaginemos que queremos analizar las ventas de Superstore.\nNecesitamos:\n\nCalcular las ventas por categoría.\nConstruir un gráfico.\nAjustar un modelo que relacione Profit con Sales.\n\nDespués queremos realizar otro análisis, esta vez centrado en las ganancias.\nPodríamos escribir código específico para cada proyecto. Pero eso nos obligaría a repetir muchas instrucciones.\n¿Podemos construir una función que reúna todas nuestras herramientas y ejecute un análisis completo a partir de una especificación?\nLa respuesta es sí.\nNuestra propuesta será construir:\nanalizar &lt;- function(datos, especificacion) {\n\n  # Preparar los datos disponibles\n\n  # Ejecutar el proyecto\n\n  # Devolver los resultados\n\n}\nLa idea es sencilla: el usuario describe qué quiere analizar y nuestra función se encarga de coordinar las operaciones necesarias.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "20. analizar(): nuestro primer lenguaje útil"
+    ]
+  },
+  {
+    "objectID": "analysis/c20.html#las-funciones-de-análisis",
+    "href": "analysis/c20.html#las-funciones-de-análisis",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "3.1. Las funciones de análisis",
+    "text": "3.1. Las funciones de análisis\nRecuperamos las tres funciones que realizan las operaciones individuales.\n\nanalizar_resumen &lt;- function(datos, especificacion) {\n\n  grupo &lt;- especificacion$grupo\n  variable &lt;- especificacion$variable\n  operacion &lt;- especificacion$operacion\n\n  if (!grupo %in% names(datos)) {\n    stop(\"La variable de agrupación no existe.\")\n  }\n\n  if (!variable %in% names(datos)) {\n    stop(\"La variable de análisis no existe.\")\n  }\n\n  if (!is.numeric(datos[[variable]])) {\n    stop(\"La variable debe ser numérica.\")\n  }\n\n  if (operacion == \"suma\") {\n\n    funcion &lt;- sum\n\n  } else if (operacion == \"promedio\") {\n\n    funcion &lt;- mean\n\n  } else if (operacion == \"mediana\") {\n\n    funcion &lt;- median\n\n  } else {\n\n    stop(\"Operación desconocida.\")\n  }\n\n  aggregate(\n    datos[[variable]],\n    by = list(datos[[grupo]]),\n    FUN = funcion\n  )\n}\n\nEsta función recibe los datos y una especificación.\nLa especificación determina:\n\nLa variable de agrupación.\nLa variable que queremos analizar.\nLa operación que debemos realizar.\n\nAhora recuperamos la función para construir gráficos.\n\nanalizar_grafico &lt;- function(datos, especificacion) {\n\n  x &lt;- especificacion$x\n  y &lt;- especificacion$y\n\n  if (!x %in% names(datos)) {\n    stop(\"La variable X no existe.\")\n  }\n\n  if (!y %in% names(datos)) {\n    stop(\"La variable Y no existe.\")\n  }\n\n  ggplot(\n    datos,\n    aes(\n      x = .data[[x]],\n      y = .data[[y]]\n    )\n  ) +\n    geom_col(fill = \"steelblue\") +\n    theme_minimal()\n}\n\nFinalmente, recuperamos la función que construye modelos.\n\nanalizar_modelo &lt;- function(datos, especificacion) {\n\n  respuesta &lt;- especificacion$respuesta\n  predictor &lt;- especificacion$predictor\n\n  if (!respuesta %in% names(datos)) {\n    stop(\"La variable respuesta no existe.\")\n  }\n\n  if (!predictor %in% names(datos)) {\n    stop(\"La variable predictora no existe.\")\n  }\n\n  formula_modelo &lt;- reformulate(\n    predictor,\n    response = respuesta\n  )\n\n  lm(\n    formula_modelo,\n    data = datos\n  )\n}\n\nEstas funciones son las piezas que construimos anteriormente.\nNo estamos introduciendo una nueva manera de realizar los análisis. Estamos recuperando las herramientas existentes para utilizarlas en un sistema común."
+  },
+  {
+    "objectID": "analysis/c20.html#recuperar-el-intérprete",
+    "href": "analysis/c20.html#recuperar-el-intérprete",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "3.2. Recuperar el intérprete",
+    "text": "3.2. Recuperar el intérprete\nAhora necesitamos el intérprete del capítulo 19.\nSu responsabilidad consiste en reconocer las instrucciones presentes en la especificación y ejecutar las operaciones correspondientes.\n\nejecutar_proyecto &lt;- function(proyecto, datos_disponibles) {\n\n  if (!is.list(proyecto)) {\n    stop(\"El proyecto debe ser una lista.\")\n  }\n\n  if (is.null(proyecto$datos)) {\n    stop(\"El proyecto debe indicar los datos.\")\n  }\n\n  if (!proyecto$datos %in% names(datos_disponibles)) {\n    stop(\"El conjunto de datos solicitado no está disponible.\")\n  }\n\n  datos &lt;- datos_disponibles[[proyecto$datos]]\n\n  if (!is.data.frame(datos)) {\n    stop(\"Los datos deben ser un data frame.\")\n  }\n\n  resultado &lt;- list()\n\n  if (!is.null(proyecto$resumen)) {\n\n    resultado$resumen &lt;- analizar_resumen(\n      datos,\n      proyecto$resumen\n    )\n\n  }\n\n  if (!is.null(proyecto$grafico)) {\n\n    resultado$grafico &lt;- analizar_grafico(\n      datos,\n      proyecto$grafico\n    )\n\n  }\n\n  if (!is.null(proyecto$modelo)) {\n\n    resultado$modelo &lt;- analizar_modelo(\n      datos,\n      proyecto$modelo\n    )\n\n  }\n\n  resultado\n}\n\nObservemos que el intérprete no necesita conocer los detalles de cómo funciona internamente cada operación.\nSimplemente reconoce las instrucciones y llama a la función correspondiente.\nImportante: este bloque recupera una versión ejecutable de la arquitectura del capítulo 19 para que el experimento pueda realizarse de manera independiente. En la versión definitiva conservaremos los componentes y las validaciones de la versión anterior, evitando mantener dos implementaciones diferentes."
+  },
+  {
+    "objectID": "analysis/c20.html#consultar-el-resumen",
+    "href": "analysis/c20.html#consultar-el-resumen",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "5.1. Consultar el resumen",
+    "text": "5.1. Consultar el resumen\n\nresultado$resumen\n\n          Group.1        x\n1       Furniture 741999.8\n2 Office Supplies 719047.0\n3      Technology 836154.0\n\n\nAquí obtenemos la suma de las ventas agrupadas por categoría."
+  },
+  {
+    "objectID": "analysis/c20.html#mostrar-el-gráfico",
+    "href": "analysis/c20.html#mostrar-el-gráfico",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "5.2. Mostrar el gráfico",
+    "text": "5.2. Mostrar el gráfico\n\nresultado$grafico\n\n\n\n\n\n\n\n\nAhora podemos visualizar las ventas por categoría."
+  },
+  {
+    "objectID": "analysis/c20.html#consultar-el-modelo",
+    "href": "analysis/c20.html#consultar-el-modelo",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "5.3. Consultar el modelo",
+    "text": "5.3. Consultar el modelo\n\nsummary(resultado$modelo)\n\n\nCall:\nlm(formula = formula_modelo, data = datos)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-7397.5     2.6    14.6    21.7  5261.6 \n\nCoefficients:\n              Estimate Std. Error t value             Pr(&gt;|t|)    \n(Intercept) -12.732867   2.192459  -5.808        0.00000000653 ***\nSales         0.180067   0.003301  54.555 &lt; 0.0000000000000002 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 205.6 on 9992 degrees of freedom\nMultiple R-squared:  0.2295,    Adjusted R-squared:  0.2294 \nF-statistic:  2976 on 1 and 9992 DF,  p-value: &lt; 0.00000000000000022\n\n\nEl modelo relaciona:\n\nVariable respuesta: Profit.\nVariable predictora: Sales.\n\nObservemos algo importante.\nAunque ejecutamos un único comando:\nresultado &lt;- analizar(superstore, proyecto)\nobtuvimos tres resultados diferentes.\nLa función coordinó las operaciones y reunió sus resultados en una sola lista."
+  },
+  {
+    "objectID": "analysis/c20.html#ejercicio-1.-crear-un-analizar-mínimo",
+    "href": "analysis/c20.html#ejercicio-1.-crear-un-analizar-mínimo",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "Ejercicio 1. Crear un analizar() mínimo",
+    "text": "Ejercicio 1. Crear un analizar() mínimo\nConstruye una versión mínima de analizar() que:\n\nReciba los datos y una especificación.\nPrepare datos_disponibles.\nLlame a ejecutar_proyecto().\nDevuelva el resultado.\n\nPuedes utilizar el código del capítulo como referencia.\nPregunta: ¿Por qué no necesitamos volver a escribir las funciones que construyen los resúmenes, gráficos y modelos?"
+  },
+  {
+    "objectID": "analysis/c20.html#ejercicio-2.-ejecutar-solamente-el-resumen",
+    "href": "analysis/c20.html#ejercicio-2.-ejecutar-solamente-el-resumen",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "Ejercicio 2. Ejecutar solamente el resumen",
+    "text": "Ejercicio 2. Ejecutar solamente el resumen\nConstruye una especificación llamada proyecto_solo_ventas.\nDebe contener:\n\nDatos: superstore.\nGrupo: Category.\nVariable: Sales.\nOperación: promedio.\n\nEjecuta:\nresultado &lt;- analizar(\n  superstore,\n  proyecto_solo_ventas\n)\nComprueba:\nnames(resultado)\nPregunta: ¿Por qué no aparece un gráfico ni un modelo?"
+  },
+  {
+    "objectID": "analysis/c20.html#ejercicio-3.-crear-otro-proyecto",
+    "href": "analysis/c20.html#ejercicio-3.-crear-otro-proyecto",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "Ejercicio 3. Crear otro proyecto",
+    "text": "Ejercicio 3. Crear otro proyecto\nConstruye una especificación llamada proyecto_discount.\nDebe contener:\n\nDatos: superstore.\nResumen: suma de Discount por Category.\nGráfico: Discount por Category.\nModelo: Profit explicado mediante Discount.\n\nEjecuta el proyecto utilizando analizar().\nComprueba sus tres resultados.\nPregunta: ¿Tuviste que modificar alguna de las funciones internas?"
+  },
+  {
+    "objectID": "analysis/c20.html#ejercicio-4.-probar-una-especificación-incompleta",
+    "href": "analysis/c20.html#ejercicio-4.-probar-una-especificación-incompleta",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "Ejercicio 4. Probar una especificación incompleta",
+    "text": "Ejercicio 4. Probar una especificación incompleta\nConstruye una especificación que contenga únicamente un modelo:\n\nDatos: superstore.\nRespuesta: Profit.\nPredictor: Sales.\n\nEjecuta el proyecto.\nPregunta: ¿Qué componentes aparecen en el resultado?"
+  },
+  {
+    "objectID": "analysis/c20.html#ejercicio-5.-comparar-dos-proyectos",
+    "href": "analysis/c20.html#ejercicio-5.-comparar-dos-proyectos",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "Ejercicio 5. Comparar dos proyectos",
+    "text": "Ejercicio 5. Comparar dos proyectos\nEjecuta:\n\nproyecto\nproyecto_profit\n\nUtiliza la misma función analizar().\nCompara:\nnames(resultado)\n\nnames(resultado_profit)\nDespués compara sus resúmenes y modelos.\nPregunta: ¿Qué ventajas tiene separar la especificación de la lógica que ejecuta el análisis?"
+  },
+  {
+    "objectID": "analysis/c20.html#el-problema-tenemos-las-piezas-ahora-necesitamos-reunirlas",
+    "href": "analysis/c20.html#el-problema-tenemos-las-piezas-ahora-necesitamos-reunirlas",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "",
+    "text": "Durante los capítulos anteriores hemos construido diferentes herramientas para trabajar programáticamente con datos:\n\nFunciones que realizan análisis descriptivos.\nFunciones que construyen gráficos.\nFunciones que generan fórmulas y modelos.\nEspecificaciones que describen qué queremos analizar.\nUn intérprete que convierte esas especificaciones en operaciones concretas.\n\nSin embargo, todavía tenemos que coordinar todos estos componentes.\nImaginemos que queremos analizar las ventas de Superstore.\nNecesitamos:\n\nCalcular las ventas por categoría.\nConstruir un gráfico.\nAjustar un modelo que relacione Profit con Sales.\n\nDespués queremos realizar otro análisis, esta vez centrado en las ganancias.\nPodríamos escribir código específico para cada proyecto. Pero eso nos obligaría a repetir muchas instrucciones.\n¿Podemos construir una función que reúna todas nuestras herramientas y ejecute un análisis completo a partir de una especificación?\nLa respuesta es sí.\nNuestra propuesta será construir:\nanalizar &lt;- function(datos, especificacion) {\n\n  # Preparar los datos disponibles\n\n  # Ejecutar el proyecto\n\n  # Devolver los resultados\n\n}\nLa idea es sencilla: el usuario describe qué quiere analizar y nuestra función se encarga de coordinar las operaciones necesarias.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "20. analizar(): nuestro primer lenguaje útil"
+    ]
+  },
+  {
+    "objectID": "analysis/c20.html#la-pregunta-cómo-reunimos-todas-las-piezas",
+    "href": "analysis/c20.html#la-pregunta-cómo-reunimos-todas-las-piezas",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "2. La pregunta: ¿cómo reunimos todas las piezas?",
+    "text": "2. La pregunta: ¿cómo reunimos todas las piezas?\nRecordemos nuestra arquitectura anterior.\nTenemos tres funciones especializadas:\nanalizar_resumen()\nanalizar_grafico()\nanalizar_modelo()\nCada una realiza una tarea concreta.\nTambién tenemos:\nejecutar_proyecto()\nEsta función interpreta una especificación y decide cuáles de las operaciones anteriores debe ejecutar.\nPor tanto, no necesitamos volver a construir toda esa lógica.\nNecesitamos una función que prepare los elementos necesarios y llame al intérprete.\nEsta será la responsabilidad de analizar().",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "20. analizar(): nuestro primer lenguaje útil"
+    ]
+  },
+  {
+    "objectID": "analysis/c20.html#el-experimento-construir-nuestra-primera-versión",
+    "href": "analysis/c20.html#el-experimento-construir-nuestra-primera-versión",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "3. El experimento: construir nuestra primera versión",
+    "text": "3. El experimento: construir nuestra primera versión\n\n3.1. Preparar los datos disponibles\nPrimero recordemos que nuestro intérprete trabaja con una lista de conjuntos de datos.\nPodemos construirla así:\ndatos_disponibles &lt;- setNames(\n  list(superstore),\n  \"superstore\"\n)\nAhora tenemos una lista cuyo elemento se llama superstore.\nPodemos comprobarlo:\nnames(datos_disponibles)\nResultado:\n[1] \"superstore\"\nY podemos recuperar el conjunto de datos:\ndatos_disponibles[[\"superstore\"]]\nEsta estructura permite que el intérprete localice los datos mediante el nombre indicado en la especificación.\n\n\n3.2. Construir la función analizar()\nAhora podemos reunir todo:\nanalizar &lt;- function(datos, especificacion) {\n\n  if (!is.data.frame(datos)) {\n    stop(\"Los datos deben ser un data frame.\")\n  }\n\n  if (!is.list(especificacion)) {\n    stop(\"La especificación debe ser una lista.\")\n  }\n\n  if (is.null(especificacion$datos)) {\n    stop(\"La especificación debe indicar los datos.\")\n  }\n\n  datos_disponibles &lt;- setNames(\n    list(datos),\n    especificacion$datos\n  )\n\n  resultado &lt;- ejecutar_proyecto(\n    especificacion,\n    datos_disponibles\n  )\n\n  resultado\n}\nObservemos qué sucede.\nPrimero verificamos que los datos y la especificación tengan la estructura esperada.\nDespués construimos una lista que contiene los datos y cuyo nombre procede de la especificación.\nFinalmente llamamos a ejecutar_proyecto().\nLa última instrucción devuelve los resultados.\n¡Ya tenemos nuestra primera versión de analizar()!\n\n\n3.3. ¿Qué acabamos de conseguir?\nAhora podemos ejecutar un proyecto sin tener que construir manualmente la lista de datos disponibles ni llamar directamente al intérprete.\nPor ejemplo:\nresultado &lt;- analizar(\n  superstore,\n  proyecto\n)\nY podemos consultar:\nnames(resultado)\nResultado:\n[1] \"resumen\" \"grafico\" \"modelo\"\nTambién podemos recuperar cada componente:\nresultado$resumen\n\nresultado$grafico\n\nresultado$modelo\nLa función devuelve una lista con los resultados de las operaciones solicitadas.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "20. analizar(): nuestro primer lenguaje útil"
+    ]
+  },
+  {
+    "objectID": "analysis/c20.html#construir-proyectos-diferentes-con-la-misma-función",
+    "href": "analysis/c20.html#construir-proyectos-diferentes-con-la-misma-función",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "4. Construir proyectos diferentes con la misma función",
+    "text": "4. Construir proyectos diferentes con la misma función\nAquí comienza a hacerse visible la utilidad de nuestra arquitectura.\nNo queremos construir una función diferente para cada análisis.\nQueremos reutilizar analizar() y cambiar únicamente la especificación.\n\n4.1. Proyecto de ventas\nNuestra primera especificación es:\nproyecto &lt;- list(\n\n  datos = \"superstore\",\n\n  resumen = list(\n    grupo = \"Category\",\n    variable = \"Sales\",\n    operacion = \"suma\"\n  ),\n\n  grafico = list(\n    x = \"Category\",\n    y = \"Sales\"\n  ),\n\n  modelo = list(\n    respuesta = \"Profit\",\n    predictor = \"Sales\"\n  )\n\n)\nObservemos que la especificación describe tres operaciones:\n\nSumar Sales por Category.\nConstruir un gráfico de Sales por Category.\nModelar Profit mediante Sales.\n\nEjecutamos:\nresultado &lt;- analizar(\n  superstore,\n  proyecto\n)\nConsultamos el resumen:\nresultado$resumen\nResultados obtenidos:\n\n\n\nCategoría\nSales\n\n\n\n\nFurniture\n741.999,80\n\n\nOffice Supplies\n719.047,00\n\n\nTechnology\n836.154,00\n\n\n\nEl modelo también puede consultarse:\nsummary(resultado$modelo)\nEn nuestro experimento, la estimación del coeficiente de Sales fue aproximadamente 0,1801.\nEl gráfico se encuentra disponible en:\nresultado$grafico\n\n\n4.2. Proyecto de ganancias\nAhora queremos realizar otro análisis.\nEn lugar de resumir las ventas, queremos resumir las ganancias.\nConstruimos una segunda especificación:\nproyecto_profit &lt;- list(\n\n  datos = \"superstore\",\n\n  resumen = list(\n    grupo = \"Category\",\n    variable = \"Profit\",\n    operacion = \"suma\"\n  ),\n\n  grafico = list(\n    x = \"Category\",\n    y = \"Profit\"\n  ),\n\n  modelo = list(\n    respuesta = \"Profit\",\n    predictor = \"Sales\"\n  )\n\n)\nObserva algo importante.\nNo hemos creado una función nueva.\nTampoco hemos modificado el intérprete.\nSimplemente hemos cambiado la variable que queremos resumir y representar.\nEjecutamos:\nresultado_profit &lt;- analizar(\n  superstore,\n  proyecto_profit\n)\nConsultamos:\nresultado_profit$resumen\nLos resultados obtenidos son:\n\n\n\nCategoría\nProfit\n\n\n\n\nFurniture\n18.451,27\n\n\nOffice Supplies\n122.490,80\n\n\nTechnology\n145.454,95\n\n\n\nPodemos consultar el gráfico:\nresultado_profit$grafico\nY el modelo:\nsummary(resultado_profit$modelo)\nObservemos que el modelo sigue siendo Profit explicado mediante Sales.\nPor eso obtenemos los mismos resultados del modelo anterior: no modificamos su especificación.\nEsta observación es importante. Los componentes de un proyecto son independientes: cambiar el resumen no implica necesariamente cambiar el gráfico o el modelo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "20. analizar(): nuestro primer lenguaje útil"
+    ]
+  },
+  {
+    "objectID": "analysis/c20.html#una-mejora-representar-correctamente-los-resultados-agregados",
+    "href": "analysis/c20.html#una-mejora-representar-correctamente-los-resultados-agregados",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "5. Una mejora: representar correctamente los resultados agregados",
+    "text": "5. Una mejora: representar correctamente los resultados agregados\nDurante nuestros experimentos encontramos algo interesante.\nCuando utilizamos directamente:\nggplot(\n  superstore,\n  aes(\n    x = Category,\n    y = Profit\n  )\n) +\n  geom_col()\nggplot2 apila las observaciones positivas y negativas por separado.\nPero si nuestra pregunta es:\n¿Qué categoría genera mayores ganancias netas?\nDebemos calcular primero la suma de Profit por categoría.\nYa comprobamos que las ganancias y pérdidas individuales pueden acumularse de manera diferente.\nPor tanto, vamos a mejorar nuestra función analizar_grafico().\nUtilizaremos esta versión:\nanalizar_grafico &lt;- function(datos, especificacion) {\n\n  x &lt;- especificacion$x\n  y &lt;- especificacion$y\n\n  if (!x %in% names(datos)) {\n    stop(\"La variable X no existe.\")\n  }\n\n  if (!y %in% names(datos)) {\n    stop(\"La variable Y no existe.\")\n  }\n\n  if (!is.numeric(datos[[y]])) {\n    stop(\"La variable Y debe ser numérica.\")\n  }\n\n  datos_resumidos &lt;- aggregate(\n    datos[[y]],\n    by = list(datos[[x]]),\n    FUN = sum\n  )\n\n  names(datos_resumidos) &lt;- c(x, y)\n\n  ggplot(\n    datos_resumidos,\n    aes(\n      x = .data[[x]],\n      y = .data[[y]]\n    )\n  ) +\n    geom_col(fill = \"steelblue\") +\n    theme_minimal()\n\n}\nAhora la función realiza tres operaciones:\n\nAgrupa las observaciones.\nSuma los valores de la variable seleccionada.\nConstruye el gráfico utilizando los resultados agregados.\n\nDe esta manera, el gráfico de Profit representa las ganancias netas de cada categoría.\nTambién podemos utilizar la misma función para representar Sales o Discount.\nNo obstante, debemos recordar que estamos definiendo una decisión analítica: sumar los valores de Y por cada categoría de X. No todos los gráficos de Business Analytics necesitan utilizar una suma; si queremos representar promedios, medianas u observaciones individuales, necesitaremos especificar otra operación.\nEsta mejora no modifica la arquitectura general de analizar().\nSimplemente sustituimos una función especializada por otra que responde mejor a nuestra pregunta de negocio.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "20. analizar(): nuestro primer lenguaje útil"
+    ]
+  },
+  {
+    "objectID": "analysis/c20.html#qué-acabamos-de-descubrir",
+    "href": "analysis/c20.html#qué-acabamos-de-descubrir",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "6. ¿Qué acabamos de descubrir?",
+    "text": "6. ¿Qué acabamos de descubrir?\nHemos llegado a una idea fundamental.\nHasta ahora, normalmente escribíamos instrucciones que indicaban directamente qué debía hacer R.\nPor ejemplo:\naggregate(\n  Sales ~ Category,\n  data = superstore,\n  FUN = sum\n)\nAhora podemos describir la operación mediante una estructura:\nproyecto &lt;- list(\n\n  datos = \"superstore\",\n\n  resumen = list(\n    grupo = \"Category\",\n    variable = \"Sales\",\n    operacion = \"suma\"\n  )\n\n)\nY entregar esa estructura a una función que interpreta sus componentes:\nanalizar(\n  superstore,\n  proyecto\n)\nLa diferencia es importante.\nYa no necesitamos escribir directamente cada operación analítica.\nPodemos describirlas mediante una especificación y dejar que nuestro programa determine cómo ejecutarlas.\n\n6.1. Tres niveles de nuestra arquitectura\nPodemos distinguir tres niveles:\nPrimer nivel: la especificación\nDescribe qué queremos hacer.\nproyecto\nSegundo nivel: el intérprete\nDetermina qué operaciones deben ejecutarse.\nejecutar_proyecto()\nTercer nivel: las funciones especializadas\nRealizan los trabajos concretos.\nanalizar_resumen()\nanalizar_grafico()\nanalizar_modelo()\nNuestra función analizar() proporciona una interfaz sencilla para utilizar todo el sistema.\n\n\n6.2. ¿Por qué esto es metaprogramación?\nRecordemos nuestra pregunta inicial:\n¿Cómo podemos utilizar R para construir programas que construyan, modifiquen y ejecuten otros programas?\nEn nuestro proyecto todavía no estamos generando código R arbitrario ni modificando expresiones directamente.\nEstamos trabajando con una forma más sencilla y especializada de metaprogramación: un programa interpreta una representación estructurada de instrucciones y ejecuta las operaciones correspondientes.\nLa especificación funciona como una descripción programática del análisis.\nEl intérprete convierte esa descripción en acciones.\nPor tanto, hemos construido un pequeño lenguaje especializado para expresar análisis de Business Analytics.\nNo hemos construido R dentro de R.\nHemos construido una herramienta que permite describir y ejecutar un conjunto limitado de operaciones analíticas.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "20. analizar(): nuestro primer lenguaje útil"
+    ]
+  },
+  {
+    "objectID": "analysis/c20.html#conexión-con-racket",
+    "href": "analysis/c20.html#conexión-con-racket",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "7. Conexión con Racket",
+    "text": "7. Conexión con Racket\nSi recordamos nuestra experiencia con Racket, encontraremos una conexión conceptual interesante.\nEn Lisp y Racket podemos representar programas mediante estructuras de datos y utilizar mecanismos de evaluación para trabajar con ellos.\nEn nuestro proyecto de R hemos seguido una ruta diferente.\nEn lugar de construir un sistema general de evaluación de expresiones, diseñamos una estructura de listas anidadas y un intérprete que reconoce determinadas instrucciones.\nPor ejemplo:\nlist(\n  datos = \"superstore\",\n\n  resumen = list(\n    grupo = \"Category\",\n    variable = \"Profit\",\n    operacion = \"suma\"\n  )\n)\nEsta lista no es una expresión R que se evalúa directamente como código.\nEs una especificación que nuestro intérprete sabe reconocer.\nEsta distinción es importante.\nEn Racket podemos trabajar directamente con expresiones y construir macros que transformen programas.\nEn nuestro ejemplo de R estamos construyendo un lenguaje especializado mediante estructuras de datos y funciones ordinarias.\nLa conexión no consiste en afirmar que ambos mecanismos son equivalentes.\nConsiste en reconocer que podemos diseñar programas que interpreten representaciones de instrucciones y las conviertan en acciones.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "20. analizar(): nuestro primer lenguaje útil"
+    ]
+  },
+  {
+    "objectID": "analysis/c20.html#aplicación-a-business-analytics",
+    "href": "analysis/c20.html#aplicación-a-business-analytics",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "8. Aplicación a Business Analytics",
+    "text": "8. Aplicación a Business Analytics\nNuestro pequeño lenguaje ya puede describir diferentes proyectos utilizando la misma infraestructura.\nPor ejemplo:\n\n\n\n\n\n\n\n\n\nProyecto\nResumen\nGráfico\nModelo\n\n\n\n\nVentas\nSales por Category\nSales por Category\nProfit ~ Sales\n\n\nGanancias\nProfit por Category\nProfit por Category\nProfit ~ Sales\n\n\nDescuentos\nDiscount por Category\nDiscount por Category\nProfit ~ Discount\n\n\n\nPara crear un nuevo proyecto no necesitamos modificar todas las funciones internas.\nSolamente construimos una nueva especificación.\nEsto tiene varias ventajas:\n\nEvitamos repetir código.\nSeparamos las instrucciones de su ejecución.\nPodemos cambiar las variables sin modificar el intérprete.\nPodemos crear proyectos analíticos diferentes utilizando las mismas funciones.\nPodemos ampliar el lenguaje incorporando nuevas operaciones.\n\nLa arquitectura también permite que una persona utilice nuestra herramienta sin conocer todos sus detalles internos.\nSolo necesita aprender cómo describir un proyecto.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "20. analizar(): nuestro primer lenguaje útil"
+    ]
+  },
+  {
+    "objectID": "analysis/c20.html#ejercicios",
+    "href": "analysis/c20.html#ejercicios",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "9. Ejercicios",
+    "text": "9. Ejercicios\nLos siguientes ejercicios permiten experimentar con nuestra nueva arquitectura.\n\nEjercicio 1. Crear un analizar() mínimo\nConstruye una versión de analizar() que:\n\nReciba los datos y una especificación.\nPrepare datos_disponibles.\nLlame a ejecutar_proyecto().\nDevuelva el resultado.\n\nPuedes utilizar como referencia el código del capítulo.\nPregunta: ¿Por qué no necesitamos volver a escribir las funciones que construyen los resúmenes, gráficos y modelos?\nRespuesta propuesta:\nNo necesitamos volver a construirlas porque ya existen como funciones especializadas. Basta con reutilizarlas mediante ejecutar_proyecto(), que se encarga de decidir cuáles debe llamar según la especificación.\n\n\nEjercicio 2. Ejecutar solamente el resumen\nConstruye una especificación llamada proyecto_solo_ventas.\nDebe contener:\n\nDatos: superstore.\nGrupo: Category.\nVariable: Sales.\nOperación: promedio.\n\nEjecuta:\nmi_resultado &lt;- analizar(\n  superstore,\n  proyecto_solo_ventas\n)\nComprueba:\nnames(mi_resultado)\nPregunta: ¿Por qué no aparece un gráfico ni un modelo?\nRespuesta propuesta:\nPorque la especificación solamente contiene el componente resumen.\nEl intérprete comprueba qué componentes están presentes y ejecuta únicamente las operaciones solicitadas. Como no existen los componentes grafico y modelo, no ejecuta esas funciones.\nEl resultado esperado es:\n[1] \"resumen\"\n\n\nEjercicio 3. Crear otro proyecto\nConstruye una especificación llamada proyecto_discount.\nDebe contener:\n\nDatos: superstore.\nResumen: suma de Discount por Category.\nGráfico: Discount por Category.\nModelo: Profit explicado mediante Discount.\n\nEjecuta:\nmi_resultado_discount &lt;- analizar(\n  superstore,\n  proyecto_discount\n)\nComprueba sus tres resultados.\nPregunta: ¿Tuviste que modificar alguna de las funciones internas?\nRespuesta propuesta:\nNo fue necesario modificar las funciones internas.\nSolamente construimos otra especificación indicando las nuevas variables.\nLa misma función analizar() ejecutó el proyecto y reutilizó las funciones especializadas.\nEn nuestros experimentos, el coeficiente de Discount en el modelo fue aproximadamente -249,05.\n\n\nEjercicio 4. Probar una especificación incompleta\nConstruye una especificación que contenga únicamente un modelo:\n\nDatos: superstore.\nRespuesta: Profit.\nPredictor: Sales.\n\nEjecuta el proyecto.\nPregunta: ¿Qué componentes aparecen en el resultado?\nRespuesta propuesta:\nAparece únicamente el componente modelo.\nLa especificación no contiene instrucciones para construir un resumen ni un gráfico.\nPor tanto, el intérprete ejecuta solamente analizar_modelo().\nPodemos comprobarlo:\nnames(mi_resultado_modelos)\nResultado:\n[1] \"modelo\"\n\n\nEjercicio 5. Comparar dos proyectos\nEjecuta:\nproyecto\n\nproyecto_profit\nUtiliza la misma función analizar().\nCompara:\nnames(proyecto)\n\nnames(proyecto_profit)\nDespués compara sus resúmenes y modelos.\nPregunta: ¿Qué ventajas tiene separar la especificación de la lógica que ejecuta el análisis?\nRespuesta propuesta:\nSeparar la especificación de la lógica permite utilizar diferentes variables y operaciones sin modificar las funciones que ejecutan el análisis.\nPodemos construir proyectos diferentes utilizando la misma arquitectura.\nEn nuestro experimento, ambos proyectos tienen los mismos componentes:\n[1] \"datos\" \"resumen\" \"grafico\" \"modelo\"\nSin embargo, sus especificaciones de resumen son diferentes:\n\nproyecto calcula la suma de Sales por Category.\nproyecto_profit calcula la suma de Profit por Category.\n\nSus modelos son iguales porque ambos especifican Profit como respuesta y Sales como predictor.\nPor tanto, hemos comprobado que podemos modificar una parte del análisis sin necesidad de modificar las demás.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "20. analizar(): nuestro primer lenguaje útil"
+    ]
+  },
+  {
+    "objectID": "analysis/c20.html#cierre-hemos-construido-nuestro-primer-lenguaje-útil",
+    "href": "analysis/c20.html#cierre-hemos-construido-nuestro-primer-lenguaje-útil",
+    "title": "20. analizar(): nuestro primer lenguaje útil",
+    "section": "10. Cierre: hemos construido nuestro primer lenguaje útil",
+    "text": "10. Cierre: hemos construido nuestro primer lenguaje útil\nComenzamos este recorrido con funciones que realizaban operaciones individuales.\nDespués aprendimos a trabajar con expresiones, construir fórmulas, manipular variables y generar análisis de manera programática.\nPosteriormente construimos especificaciones e intérpretes.\nAhora hemos reunido todos esos componentes en una interfaz:\nanalizar(datos, especificacion)\nEl usuario describe qué quiere analizar.\nNuestro programa interpreta la especificación.\nLas funciones especializadas ejecutan las operaciones.\nFinalmente, obtenemos un resultado organizado:\nresultado$resumen\n\nresultado$grafico\n\nresultado$modelo\nLa idea fundamental es que hemos separado dos responsabilidades:\nQué queremos hacer y cómo lo vamos a hacer.\nLa especificación describe lo primero.\nEl intérprete y las funciones especializadas se encargan de lo segundo.\nEn términos de nuestro recorrido desde Racket, hemos llegado a una idea que antes parecía bastante abstracta: podemos construir herramientas que interpreten instrucciones y produzcan resultados mediante programas que nosotros mismos hemos diseñado.\nNo hemos creado un lenguaje impresionante ni pretendemos reemplazar R.\nHemos construido algo mucho más concreto: un pequeño lenguaje para describir y ejecutar análisis de Business Analytics.\nY esa es precisamente la capacidad que queríamos descubrir.\nAhora estamos preparados para el último paso: construir un proyecto completo que reúna datos, análisis, gráficos y modelos bayesianos mediante una única interfaz programática.",
+    "crumbs": [
+      "Inicio",
+      "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
+      "20. analizar(): nuestro primer lenguaje útil"
+    ]
   }
 ]
