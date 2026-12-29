@@ -58,10 +58,10 @@ website:
         - analysis/c18.qmd
         - analysis/c19.qmd
         - analysis/c20.qmd
-      #- section: "PARTE V — REUNIÉNDOLO TODO."
+      - section: "PARTE V — Proyecto completo."
         #href: analysis/m03.qmd
-        #contents:
-        #- analysis/c07.qmd
+        contents:
+        - analysis/c21.qmd
         #- analysis/c08.qmd
         #- analysis/c09.qmd
         #- analysis/c20.qmd

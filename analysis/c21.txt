@@ -1,0 +1,856 @@
+---
+title: "21. Diseñar el proyecto"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| message: false
+#| echo: false
+ 
+library(tidyverse)
+library(dplyr)
+library(ggplot2)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+
+
+options(scipen = 999)
+```
+
+# Introducción
+
+En los capítulos anteriores hemos construido diferentes herramientas para trabajar programáticamente con datos.
+
+Hemos aprendido a:
+
+- construir fórmulas;
+- realizar análisis descriptivos;
+- generar gráficos;
+- construir pipelines;
+- especificar modelos;
+- crear modelos bayesianos;
+- interpretar especificaciones;
+- ejecutar análisis mediante una función general.
+
+Cada una de estas herramientas resuelve una parte del problema.
+
+Sin embargo, todavía tenemos una pregunta pendiente:
+
+**¿Cómo podemos integrar todas estas piezas en un único sistema?**
+
+Imaginemos que queremos analizar las ventas y las ganancias de una empresa.
+
+Nos gustaría que nuestro programa pudiera:
+
+1. Recibir un conjunto de datos.
+2. Identificar las variables que queremos estudiar.
+3. Calcular resúmenes descriptivos.
+4. Generar gráficos.
+5. Construir un modelo estadístico.
+6. Construir un modelo bayesiano.
+7. Organizar los resultados.
+
+Además, nos gustaría poder cambiar las variables y las operaciones sin tener que escribir un programa completamente nuevo.
+
+Este será nuestro proyecto final.
+
+No construiremos una aplicación enorme. Construiremos un sistema pequeño que nos permita describir, organizar y ejecutar análisis de Business Analytics de manera programática.
+
+# 1. El problema: tenemos herramientas, pero no tenemos un sistema
+
+Supongamos que tenemos el conjunto de datos Superstore.
+
+Queremos investigar la relación entre las ventas (`Sales`) y las ganancias (`Profit`).
+
+Podríamos realizar cada operación por separado:
+
+- calcular el promedio de ganancias;
+- comparar las ganancias entre categorías;
+- representar gráficamente las ventas y las ganancias;
+- construir un modelo que relacione ambas variables.
+
+El problema aparece cuando queremos repetir el análisis con otras variables.
+
+Por ejemplo:
+
+- estudiar las ventas en lugar de las ganancias;
+- comparar categorías en lugar de segmentos;
+- utilizar descuentos como variable explicativa;
+- construir otro modelo.
+
+Si escribimos cada análisis manualmente, tendremos que modificar diferentes partes del código.
+
+Sería mucho más interesante describir lo que queremos hacer y dejar que nuestro programa se encargue de ejecutar las operaciones.
+
+Aquí aparece una idea que ya conocemos de los capítulos anteriores:
+
+**Separar las instrucciones de su ejecución.**
+
+En lugar de escribir directamente cada análisis, construiremos una estructura que describa qué análisis queremos realizar.
+
+# 2. La idea: un proyecto descrito mediante una especificación
+
+En los capítulos 16 a 20 aprendimos que podemos representar un análisis mediante una especificación.
+
+Por ejemplo, podemos describir una operación de la siguiente manera:
+
+```r
+list(
+  datos = "superstore",
+  grupo = "Category",
+  variable = "Profit",
+  operacion = "promedio"
+)
+```
+
+Esta estructura no realiza ningún cálculo.
+
+Solamente describe una operación.
+
+El intérprete es el encargado de leer esa descripción y ejecutar las instrucciones correspondientes.
+
+Ahora queremos llevar esa idea un poco más lejos.
+
+En lugar de describir una sola operación, queremos describir un proyecto completo.
+
+Nuestro proyecto tendrá varios componentes:
+
+- datos;
+- variables;
+- resumen descriptivo;
+- gráfico;
+- modelo.
+
+Y nuestro programa tendrá que interpretar esa descripción y producir los resultados correspondientes.
+
+Podemos representar el recorrido general así:
+
+```text
+       DATOS
+          |
+          v
+   ESPECIFICACIÓN
+          |
+          v
+      ANÁLISIS
+          |
+          v
+     RESULTADOS
+```
+
+La especificación será el elemento central de nuestro proyecto.
+
+# 3. Diseñar la arquitectura
+
+Antes de escribir código, necesitamos decidir cómo estará organizado nuestro sistema.
+
+La función principal tendrá el nombre:
+
+```r
+proyecto_bayesiano()
+```
+
+El nombre hace referencia al proyecto que hemos venido desarrollando. Sin embargo, no significa que todas las operaciones deban ser necesariamente bayesianas.
+
+Nuestro sistema podrá combinar análisis descriptivos, gráficos y modelos.
+
+La arquitectura inicial será:
+
+```text
+             proyecto_bayesiano()
+                      |
+          -------------------------
+          |           |           |
+          v           v           v
+         DATOS    ESPECIFICACIÓN  EJECUCIÓN
+                      |              |
+              ----------------      |
+              |      |      |       |
+              v      v      v       |
+            RESUMEN GRÁFICO MODELO  |
+              |      |      |       |
+              ----------------      |
+                      |              |
+                      v              v
+                   ANÁLISIS ----> RESULTADOS
+```
+
+Esta representación es conceptual. Más adelante definiremos con precisión cómo se conectarán los componentes.
+
+Por ahora debemos identificar las responsabilidades de cada uno.
+
+## 3.1. Datos
+
+Son la información que queremos analizar.
+
+En nuestro proyecto utilizaremos principalmente Superstore.
+
+El conjunto de datos contiene variables como:
+
+- Sales;
+- Profit;
+- Quantity;
+- Discount;
+- Category;
+- Segment.
+
+Los datos son independientes de las instrucciones.
+
+Podemos utilizar el mismo conjunto de datos para realizar diferentes análisis.
+
+## 3.2. Variables
+
+Necesitamos indicar qué variables participarán en el análisis.
+
+Por ejemplo:
+
+- variable de interés: `Profit`;
+- variable explicativa: `Sales`;
+- variable de agrupación: `Category`.
+
+Esta información permitirá que nuestro programa trabaje con diferentes variables sin tener que modificar internamente sus funciones.
+
+## 3.3. Resumen descriptivo
+
+Queremos indicar qué operación descriptiva necesitamos.
+
+Por ejemplo:
+
+- promedio de ganancias por categoría;
+- suma de ganancias por categoría;
+- promedio de ventas por segmento.
+
+Nuestro programa tendrá que recibir esta instrucción y ejecutar la operación correspondiente.
+
+## 3.4. Gráfico
+
+También queremos describir el gráfico que necesitamos.
+
+Por ejemplo:
+
+- eje X: `Sales`;
+- eje Y: `Profit`;
+- agrupación visual: `Category`.
+
+La especificación indicará qué queremos representar.
+
+La función encargada de construir el gráfico se ocupará de generar la visualización.
+
+## 3.5. Modelo
+
+Finalmente, queremos incorporar modelos estadísticos.
+
+Por ejemplo:
+
+```r
+Profit ~ Sales
+```
+
+Esta fórmula describe una relación que queremos estudiar.
+
+Más adelante podremos especificar modelos bayesianos utilizando `rstanarm`.
+
+Por ahora solamente necesitamos reservar un espacio para describir el modelo.
+
+# 4. Nuestro primer diseño en R
+
+Vamos a comenzar a convertir esta arquitectura en una estructura de datos.
+
+No construiremos todavía una función general.
+
+Primero necesitamos comprobar que podemos representar nuestro proyecto de manera clara.
+
+## 4.1. Una especificación mínima
+
+Crearemos una lista llamada `proyecto`.
+
+```{r}
+proyecto <- list(
+
+  nombre = "Analisis de ventas y ganancias",
+
+  datos = "superstore",
+
+  variables = list(
+    respuesta = "Profit",
+    explicativa = "Sales",
+    agrupacion = "Category"
+  ),
+
+  resumen = list(
+    variable = "Profit",
+    grupo = "Category",
+    operacion = "promedio"
+  ),
+
+  grafico = list(
+    x = "Sales",
+    y = "Profit",
+    grupo = "Category"
+  ),
+
+  modelo = list(
+    respuesta = "Profit",
+    explicativas = "Sales"
+  )
+
+)
+```
+
+Observemos el objeto:
+
+```{r}
+proyecto
+```
+
+Hemos construido una estructura que describe un proyecto de análisis.
+
+Todavía no hemos calculado promedios, construido gráficos ni ajustado modelos.
+
+Solamente hemos descrito lo que queremos hacer.
+
+Esta distinción será fundamental para el resto de la sección.
+
+## 4.2. Inspeccionar la estructura
+
+Podemos utilizar `str()` para observar cómo está organizada nuestra especificación.
+
+```{r}
+str(proyecto)
+```
+
+También podemos consultar sus componentes:
+
+```{r}
+names(proyecto)
+```
+
+Y acceder a una parte específica:
+
+```{r}
+proyecto$variables
+```
+
+Por ejemplo:
+
+```{r}
+proyecto$variables$respuesta
+```
+
+El resultado esperado es:
+
+```text
+[1] "Profit"
+```
+
+Podemos acceder también a las instrucciones del resumen:
+
+```{r}
+proyecto$resumen
+```
+
+O a las variables del modelo:
+
+```{r}
+proyecto$modelo
+```
+
+La ventaja de utilizar listas es que podemos agrupar información relacionada dentro de una estructura común.
+
+## 4.3. ¿Por qué utilizamos nombres de variables como texto?
+
+Observemos esta instrucción:
+
+```r
+respuesta = "Profit"
+```
+
+No estamos almacenando la columna `Profit`.
+
+Estamos almacenando su nombre.
+
+Esto es importante porque queremos que nuestro programa pueda recibir diferentes nombres de variables.
+
+Por ejemplo:
+
+```r
+proyecto$variables$respuesta <- "Sales"
+```
+
+Ahora podemos consultar:
+
+```r
+proyecto$variables$respuesta
+```
+
+La especificación ha cambiado, pero todavía no hemos ejecutado ningún análisis.
+
+Podemos restaurar el valor original:
+
+```r
+proyecto$variables$respuesta <- "Profit"
+```
+
+Esta separación nos permitirá construir funciones que reciban nombres de variables y los utilicen para trabajar con los datos.
+
+# 5. Comprobar que nuestra especificación tiene sentido
+
+Una especificación puede estar bien construida como lista y, sin embargo, contener instrucciones incorrectas.
+
+Por ejemplo, podríamos escribir:
+
+```r
+proyecto$variables$respuesta <- "Ganancias"
+```
+
+Pero ¿existe una columna llamada `Ganancias` en Superstore?
+
+Necesitamos comprobarlo.
+
+Primero, supongamos que tenemos disponible el objeto `superstore`, cargado en los capítulos anteriores.
+
+Podemos consultar sus nombres:
+
+```{r}
+names(superstore)
+```
+
+Ahora construiremos una pequeña comprobación.
+
+```{r}
+variables_proyecto <- unlist(
+  proyecto$variables
+)
+
+variables_proyecto
+```
+
+Comprobamos si todas las variables existen:
+
+```{r}
+variables_proyecto %in% names(superstore)
+```
+
+Si todas las variables existen, deberíamos obtener valores `TRUE`.
+
+Podemos resumir la comprobación:
+
+```{r}
+all(
+  variables_proyecto %in% names(superstore)
+)
+```
+
+El resultado esperado es:
+
+```text
+[1] TRUE
+```
+
+Esta pequeña comprobación introduce una responsabilidad importante de nuestro futuro sistema:
+
+**Antes de ejecutar un análisis, debemos comprobar que la especificación sea coherente con los datos disponibles.**
+
+En el capítulo 22 podremos desarrollar esta idea con mayor profundidad.
+
+# 6. Las entradas y las salidas del proyecto
+
+Ahora debemos distinguir dos elementos que pueden confundirse fácilmente.
+
+Una cosa es lo que nuestro programa recibe.
+
+Otra cosa es lo que nuestro programa produce.
+
+## 6.1. Entradas
+
+Nuestro proyecto necesita dos elementos principales:
+
+**1. Los datos**
+
+Por ejemplo, el data frame `superstore`.
+
+**2. La especificación**
+
+El objeto `proyecto` que acabamos de construir.
+
+Podemos representarlos así:
+
+```text
+          superstore
+               |
+               |
+          proyecto
+               |
+               v
+       PROGRAMA DE ANÁLISIS
+```
+
+Los datos contienen la información.
+
+La especificación contiene las instrucciones.
+
+El programa utiliza ambas cosas para realizar el análisis.
+
+## 6.2. Salidas
+
+¿Qué debería devolver nuestro programa?
+
+Como mínimo, necesitamos organizar los resultados.
+
+Por ejemplo:
+
+```r
+resultados <- list(
+
+  resumen = NULL,
+
+  grafico = NULL,
+
+  modelo = NULL
+
+)
+```
+
+Observemos la estructura:
+
+```r
+str(resultados)
+```
+
+Todavía no contiene resultados reales.
+
+Estamos diseñando la organización de la salida.
+
+Más adelante, cada componente será reemplazado por el resultado correspondiente:
+
+- `resumen`: una tabla;
+- `grafico`: un objeto gráfico;
+- `modelo`: un modelo estadístico o bayesiano.
+
+También podremos incorporar información adicional, como mensajes de validación o interpretaciones.
+
+Es importante distinguir que `resultados` no es una instrucción de análisis. Es la estructura donde organizaremos lo que el programa produzca.
+
+# 7. Una arquitectura más completa
+
+Podemos resumir el diseño de nuestro proyecto mediante el siguiente esquema:
+
+```text
+             proyecto_bayesiano()
+                       |
+              -------------------
+              |                 |
+              v                 v
+             DATOS         ESPECIFICACIÓN
+              |                 |
+              |           -------------
+              |           |     |     |
+              |           v     v     v
+              |        RESUMEN GRÁFICO MODELO
+              |           |     |     |
+              -----------------------
+                       |
+                       v
+                  EJECUCIÓN
+                       |
+                       v
+                  RESULTADOS
+                       |
+              -------------------
+              |        |        |
+              v        v        v
+           RESUMEN  GRÁFICO  MODELO
+```
+
+Este esquema representa el comportamiento que queremos conseguir.
+
+Todavía no tenemos todas las funciones necesarias.
+
+Tampoco hemos decidido todos los detalles de implementación.
+
+Pero ya tenemos algo importante: sabemos qué queremos construir.
+
+# 8. Conexión con Racket
+
+Si hemos trabajado anteriormente con Racket, esta forma de diseñar el proyecto nos resultará familiar.
+
+En Racket podemos representar información mediante listas y estructuras.
+
+Por ejemplo:
+
+```racket
+(define proyecto
+  (list
+    (list 'datos "superstore")
+    (list 'variable "Profit")
+    (list 'grupo "Category")
+    (list 'operacion "promedio")))
+```
+
+Esta estructura representa información sobre un análisis.
+
+Todavía no ejecuta ninguna operación.
+
+Podemos construir otra función que interprete esa información y realice el trabajo correspondiente.
+
+La idea es similar a lo que estamos construyendo en R.
+
+Sin embargo, no debemos confundir las implementaciones de ambos lenguajes.
+
+En R estamos utilizando listas anidadas y nombres de variables almacenados como cadenas de caracteres.
+
+En Racket estamos utilizando listas y símbolos.
+
+Las estructuras tienen diferencias, pero la idea de separar una descripción de las operaciones que la interpretan es perfectamente reconocible en ambos lenguajes.
+
+Esta es precisamente una de las ideas centrales de la metaprogramación:
+
+**Podemos representar las instrucciones de un programa como datos y construir otro programa que trabaje con ellas.**
+
+# 9. Aplicación a Business Analytics
+
+Volvamos a nuestro problema inicial.
+
+Queremos estudiar la relación entre ventas y ganancias.
+
+Nuestra especificación actual describe:
+
+- datos: Superstore;
+- variable de interés: Profit;
+- variable explicativa: Sales;
+- agrupación: Category;
+- resumen: promedio de Profit por Category;
+- gráfico: Sales frente a Profit;
+- modelo: Profit explicado mediante Sales.
+
+Ahora imaginemos que queremos realizar un análisis diferente.
+
+Por ejemplo:
+
+- variable de interés: Sales;
+- variable explicativa: Discount;
+- agrupación: Segment;
+- resumen: promedio de Sales por Segment;
+- gráfico: Discount frente a Sales;
+- modelo: Sales explicado mediante Discount.
+
+¿Qué tendríamos que hacer?
+
+No necesitamos construir un programa nuevo.
+
+Podemos modificar la especificación.
+
+```r
+proyecto_ventas <- proyecto
+
+proyecto_ventas$nombre <-
+  "Analisis de ventas y descuentos"
+
+proyecto_ventas$variables <- list(
+  respuesta = "Sales",
+  explicativa = "Discount",
+  agrupacion = "Segment"
+)
+
+proyecto_ventas$resumen <- list(
+  variable = "Sales",
+  grupo = "Segment",
+  operacion = "promedio"
+)
+
+proyecto_ventas$grafico <- list(
+  x = "Discount",
+  y = "Sales",
+  grupo = "Segment"
+)
+
+proyecto_ventas$modelo <- list(
+  respuesta = "Sales",
+  explicativas = "Discount"
+)
+```
+
+Inspeccionemos el nuevo proyecto:
+
+```r
+str(proyecto_ventas)
+```
+
+Hemos creado una segunda especificación utilizando la estructura de la primera.
+
+Podemos comparar ambas:
+
+```r
+names(proyecto)
+
+names(proyecto_ventas)
+```
+
+Las dos tienen la misma organización, pero contienen instrucciones diferentes.
+
+Esta es una ventaja importante del diseño.
+
+La estructura del programa permanece estable mientras podemos modificar lo que queremos analizar.
+
+Por supuesto, todavía no hemos ejecutado los análisis. Eso será responsabilidad de las funciones que construiremos en los siguientes capítulos.
+
+# 10. ¿Qué hemos conseguido y qué falta?
+
+En este capítulo no hemos construido todavía un framework funcional.
+
+Hemos realizado una tarea anterior y necesaria: diseñar su arquitectura.
+
+Ahora tenemos:
+
+1. Una idea general del sistema.
+2. Una estructura para describir proyectos.
+3. Una separación entre datos e instrucciones.
+4. Una organización inicial de los resultados.
+5. Dos especificaciones que comparten la misma estructura.
+
+Pero todavía necesitamos construir las piezas que harán funcionar el sistema.
+
+En particular, necesitaremos:
+
+- una función que valide la especificación;
+- una función que realice los resúmenes;
+- una función que genere gráficos;
+- una función que construya modelos;
+- una función que organice la ejecución de los componentes.
+
+En otras palabras, necesitamos convertir nuestro diseño en un programa.
+
+Ese será el trabajo de los próximos capítulos.
+
+# 11. Ejercicios
+
+Los siguientes ejercicios buscan que experimentemos con la arquitectura que acabamos de diseñar.
+
+No necesitamos construir funciones nuevas.
+
+El objetivo es modificar, inspeccionar y comprender nuestras especificaciones.
+
+## Ejercicio 1. Identificar los componentes
+
+Ejecuta:
+
+```r
+names(proyecto)
+```
+
+Identifica los componentes principales de la especificación.
+
+Después responde:
+
+- ¿Cuál contiene los nombres de las variables?
+- ¿Cuál describe el resumen?
+- ¿Cuál describe el gráfico?
+- ¿Cuál describe el modelo?
+
+## Ejercicio 2. Cambiar la variable de interés
+
+Modifica la especificación para que la variable de interés sea `Sales`.
+
+```r
+proyecto$variables$respuesta <- "Sales"
+```
+
+Consulta el resultado:
+
+```r
+proyecto$variables
+```
+
+Pregunta:
+
+¿Qué cambió en la especificación? ¿Se ejecutó algún análisis?
+
+## Ejercicio 3. Diseñar un proyecto de ganancias
+
+Crea una copia de `proyecto` llamada `proyecto_profit`.
+
+Modifica su especificación para que:
+
+- los datos sean Superstore;
+- la variable de interés sea `Profit`;
+- la variable explicativa sea `Discount`;
+- la agrupación sea `Category`;
+- el resumen calcule la suma de `Profit` por categoría;
+- el gráfico represente `Discount` frente a `Profit`;
+- el modelo describa `Profit` mediante `Discount`.
+
+Inspecciona el resultado con:
+
+```r
+str(proyecto_profit)
+```
+
+## Ejercicio 4. Comprobar las variables
+
+Utiliza:
+
+```r
+variables_proyecto <- unlist(
+  proyecto$variables
+)
+```
+
+Comprueba si todas las variables existen en `superstore`.
+
+Después modifica una variable por un nombre inexistente y vuelve a ejecutar la comprobación.
+
+Pregunta:
+
+¿Por qué es conveniente validar una especificación antes de ejecutar un análisis?
+
+## Ejercicio 5. Pensar en entradas y salidas
+
+Imagina que nuestro programa recibe:
+
+- un data frame;
+- una especificación con resumen, gráfico y modelo.
+
+Escribe en lenguaje natural:
+
+1. ¿Qué debería hacer el programa con los datos?
+2. ¿Qué debería hacer con la especificación?
+3. ¿Qué resultados debería devolver?
+4. ¿Por qué conviene organizar los resultados en una lista?
+
+No necesitas escribir código.
+
+# 12. Cierre
+
+En este capítulo hemos dado un paso diferente.
+
+Hasta ahora habíamos construido funciones y herramientas para resolver operaciones específicas.
+
+Ahora hemos comenzado a pensar en un sistema que las integre.
+
+Hemos aprendido que podemos representar un proyecto de análisis mediante una especificación que contiene:
+
+- los datos que queremos utilizar;
+- las variables que nos interesan;
+- las operaciones descriptivas;
+- los gráficos;
+- los modelos.
+
+La especificación no realiza el análisis. Describe lo que queremos que ocurra.
+
+Esta separación nos permitirá construir un programa que pueda trabajar con diferentes proyectos sin tener que escribir nuevamente todas sus instrucciones.
+
+En el siguiente capítulo comenzaremos a construir las piezas de nuestro sistema.
+
+**El diseño ya existe. Ahora necesitamos hacerlo funcionar.**

@@ -5250,7 +5250,7 @@
     "href": "analysis/c20.html#la-pregunta-cómo-reunimos-todas-las-piezas",
     "title": "20. analizar(): nuestro primer lenguaje útil",
     "section": "2. La pregunta: ¿cómo reunimos todas las piezas?",
-    "text": "2. La pregunta: ¿cómo reunimos todas las piezas?\nRecordemos nuestra arquitectura anterior.\nTenemos tres funciones especializadas:\nanalizar_resumen()\nanalizar_grafico()\nanalizar_modelo()\nCada una realiza una tarea concreta.\nTambién tenemos:\nejecutar_proyecto()\nEsta función interpreta una especificación y decide cuáles de las operaciones anteriores debe ejecutar.\nPor tanto, no necesitamos volver a construir toda esa lógica.\nNecesitamos una función que prepare los elementos necesarios y llame al intérprete.\nEsta será la responsabilidad de analizar().",
+    "text": "2. La pregunta: ¿cómo reunimos todas las piezas?\nRecordemos nuestra arquitectura anterior.\nTenemos tres funciones especializadas:\nanalizar_resumen()\nanalizar_grafico()\nanalizar_modelo()\nCada una realiza una tarea concreta.\nEl código para analizar el resumen es:\nanalizar_resumen &lt;- function(datos, especificacion) {\n\n  grupo &lt;- especificacion$grupo\n  variable &lt;- especificacion$variable\n  operacion &lt;- especificacion$operacion\n\n  if (!grupo %in% names(datos)) {\n    stop(\"La variable de agrupación no existe.\")\n  }\n\n  if (!variable %in% names(datos)) {\n    stop(\"La variable de análisis no existe.\")\n  }\n\n  if (!is.numeric(datos[[variable]])) {\n    stop(\"La variable debe ser numérica.\")\n  }\n\n  if (operacion == \"suma\") {\n\n    funcion &lt;- sum\n\n  } else if (operacion == \"promedio\") {\n\n    funcion &lt;- mean\n\n  } else if (operacion == \"mediana\") {\n\n    funcion &lt;- median\n\n  } else {\n\n    stop(\"Operación desconocida.\")\n  }\n\n  aggregate(\n    datos[[variable]],\n    by = list(datos[[grupo]]),\n    FUN = funcion\n  )\n}\nEl código para analizar un gráfico es:\nanalizar_grafico &lt;- function(datos, especificacion) {\n\n  x &lt;- especificacion$x\n  y &lt;- especificacion$y\n\n  if (!x %in% names(datos)) {\n    stop(\"La variable X no existe.\")\n  }\n\n  if (!y %in% names(datos)) {\n    stop(\"La variable Y no existe.\")\n  }\n\n  ggplot(\n    datos,\n    aes(\n      x = .data[[x]],\n      y = .data[[y]]\n    )\n  ) +\n    geom_col(fill = \"steelblue\") +\n    theme_minimal()\n}\nY el código para analizar un modelo es:\nanalizar_modelo &lt;- function(datos, especificacion) {\n\n  respuesta &lt;- especificacion$respuesta\n  predictor &lt;- especificacion$predictor\n\n  if (!respuesta %in% names(datos)) {\n    stop(\"La variable respuesta no existe.\")\n  }\n\n  if (!predictor %in% names(datos)) {\n    stop(\"La variable predictora no existe.\")\n  }\n\n  formula_modelo &lt;- reformulate(\n    predictor,\n    response = respuesta\n  )\n\n  lm(\n    formula_modelo,\n    data = datos\n  )\n}\nTambién tenemos:\nejecutar_proyecto()\nEl código para ejecutar los 3 análisis es:\nejecutar_proyecto &lt;- function(proyecto, datos_disponibles) {\n\n  if (!is.list(proyecto)) {\n    stop(\"El proyecto debe ser una lista.\")\n  }\n\n  if (is.null(proyecto$datos)) {\n    stop(\"El proyecto debe indicar los datos.\")\n  }\n\n  if (!proyecto$datos %in% names(datos_disponibles)) {\n    stop(\"El conjunto de datos solicitado no está disponible.\")\n  }\n\n  datos &lt;- datos_disponibles[[proyecto$datos]]\n\n  if (!is.data.frame(datos)) {\n    stop(\"Los datos deben ser un data frame.\")\n  }\n\n  resultado &lt;- list()\n\n  if (!is.null(proyecto$resumen)) {\n\n    resultado$resumen &lt;- analizar_resumen(\n      datos,\n      proyecto$resumen\n    )\n\n  }\n\n  if (!is.null(proyecto$grafico)) {\n\n    resultado$grafico &lt;- analizar_grafico(\n      datos,\n      proyecto$grafico\n    )\n\n  }\n\n  if (!is.null(proyecto$modelo)) {\n\n    resultado$modelo &lt;- analizar_modelo(\n      datos,\n      proyecto$modelo\n    )\n\n  }\n\n  resultado\n}\nEsta función interpreta una especificación y decide cuáles de las operaciones anteriores debe ejecutar.\nPor tanto, no necesitamos volver a construir toda esa lógica.\nNecesitamos una función que prepare los elementos necesarios y llame al intérprete.\nEsta será la responsabilidad de analizar().",
     "crumbs": [
       "Inicio",
       "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
@@ -5351,6 +5351,282 @@
       "Inicio",
       "PARTE IV — CONSTRUIR UN MINILENGUAJES.",
       "20. analizar(): nuestro primer lenguaje útil"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html",
+    "href": "analysis/c21.html",
+    "title": "21. Diseñar el proyecto",
+    "section": "",
+    "text": "En los capítulos anteriores construimos diferentes componentes para realizar análisis con R.\nAprendimos a crear fórmulas, realizar resúmenes descriptivos, construir gráficos, organizar operaciones en pipelines y especificar modelos estadísticos. También avanzamos hacia la construcción de un pequeño lenguaje que permite describir análisis mediante listas e interpretar esas instrucciones.\nAhora vamos a dar un paso más.\nEn lugar de trabajar con funciones aisladas, queremos construir un programa que pueda reunirlas y utilizarlas para desarrollar un análisis completo.\nLa pregunta que orienta este capítulo es:\n¿Cómo debemos organizar un proyecto para que sus diferentes componentes puedan trabajar juntos?\nAntes de escribir una función que ejecute todo el análisis, necesitamos diseñar su estructura.\nEn este capítulo vamos a describir un proyecto mediante una lista anidada. Esta lista contendrá la información necesaria para identificar los datos, las variables y las operaciones que queremos realizar.\nTodavía no construiremos el programa completo. Primero diseñaremos su especificación y estudiaremos cómo organizar sus entradas y salidas.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#datos",
+    "href": "analysis/c21.html#datos",
+    "title": "21. Diseñar el proyecto",
+    "section": "3.1. Datos",
+    "text": "3.1. Datos\nSon la información que queremos analizar.\nEn nuestro proyecto utilizaremos principalmente Superstore.\nEl conjunto de datos contiene variables como:\n\nSales;\nProfit;\nQuantity;\nDiscount;\nCategory;\nSegment.\n\nLos datos son independientes de las instrucciones.\nPodemos utilizar el mismo conjunto de datos para realizar diferentes análisis.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#variables",
+    "href": "analysis/c21.html#variables",
+    "title": "21. Diseñar el proyecto",
+    "section": "3.2. Variables",
+    "text": "3.2. Variables\nNecesitamos indicar qué variables participarán en el análisis.\nPor ejemplo:\n\nvariable de interés: Profit;\nvariable explicativa: Sales;\nvariable de agrupación: Category.\n\nEsta información permitirá que nuestro programa trabaje con diferentes variables sin tener que modificar internamente sus funciones.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#resumen-descriptivo",
+    "href": "analysis/c21.html#resumen-descriptivo",
+    "title": "21. Diseñar el proyecto",
+    "section": "3.3. Resumen descriptivo",
+    "text": "3.3. Resumen descriptivo\nQueremos indicar qué operación descriptiva necesitamos.\nPor ejemplo:\n\npromedio de ganancias por categoría;\nsuma de ganancias por categoría;\npromedio de ventas por segmento.\n\nNuestro programa tendrá que recibir esta instrucción y ejecutar la operación correspondiente.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#gráfico",
+    "href": "analysis/c21.html#gráfico",
+    "title": "21. Diseñar el proyecto",
+    "section": "3.4. Gráfico",
+    "text": "3.4. Gráfico\nTambién queremos describir el gráfico que necesitamos.\nPor ejemplo:\n\neje X: Sales;\neje Y: Profit;\nagrupación visual: Category.\n\nLa especificación indicará qué queremos representar.\nLa función encargada de construir el gráfico se ocupará de generar la visualización.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#modelo",
+    "href": "analysis/c21.html#modelo",
+    "title": "21. Diseñar el proyecto",
+    "section": "3.5. Modelo",
+    "text": "3.5. Modelo\nFinalmente, queremos incorporar modelos estadísticos.\nPor ejemplo:\nProfit ~ Sales\nEsta fórmula describe una relación que queremos estudiar.\nMás adelante podremos especificar modelos bayesianos utilizando rstanarm.\nPor ahora solamente necesitamos reservar un espacio para describir el modelo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#una-especificación-mínima",
+    "href": "analysis/c21.html#una-especificación-mínima",
+    "title": "21. Diseñar el proyecto",
+    "section": "4.1. Una especificación mínima",
+    "text": "4.1. Una especificación mínima\nCrearemos una lista llamada proyecto.\n\nproyecto &lt;- list(\n\n  nombre = \"Analisis de ventas y ganancias\",\n\n  datos = \"superstore\",\n\n  variables = list(\n    respuesta = \"Profit\",\n    explicativa = \"Sales\",\n    agrupacion = \"Category\"\n  ),\n\n  resumen = list(\n    variable = \"Profit\",\n    grupo = \"Category\",\n    operacion = \"promedio\"\n  ),\n\n  grafico = list(\n    x = \"Sales\",\n    y = \"Profit\",\n    grupo = \"Category\"\n  ),\n\n  modelo = list(\n    respuesta = \"Profit\",\n    explicativas = \"Sales\"\n  )\n\n)\n\nObservemos el objeto:\n\nproyecto\n\n$nombre\n[1] \"Analisis de ventas y ganancias\"\n\n$datos\n[1] \"superstore\"\n\n$variables\n$variables$respuesta\n[1] \"Profit\"\n\n$variables$explicativa\n[1] \"Sales\"\n\n$variables$agrupacion\n[1] \"Category\"\n\n\n$resumen\n$resumen$variable\n[1] \"Profit\"\n\n$resumen$grupo\n[1] \"Category\"\n\n$resumen$operacion\n[1] \"promedio\"\n\n\n$grafico\n$grafico$x\n[1] \"Sales\"\n\n$grafico$y\n[1] \"Profit\"\n\n$grafico$grupo\n[1] \"Category\"\n\n\n$modelo\n$modelo$respuesta\n[1] \"Profit\"\n\n$modelo$explicativas\n[1] \"Sales\"\n\n\nHemos construido una estructura que describe un proyecto de análisis.\nTodavía no hemos calculado promedios, construido gráficos ni ajustado modelos.\nSolamente hemos descrito lo que queremos hacer.\nEsta distinción será fundamental para el resto de la sección.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#inspeccionar-la-estructura",
+    "href": "analysis/c21.html#inspeccionar-la-estructura",
+    "title": "21. Diseñar el proyecto",
+    "section": "4.2. Inspeccionar la estructura",
+    "text": "4.2. Inspeccionar la estructura\nPodemos utilizar str() para observar cómo está organizada nuestra especificación.\n\nstr(proyecto)\n\nList of 6\n $ nombre   : chr \"Analisis de ventas y ganancias\"\n $ datos    : chr \"superstore\"\n $ variables:List of 3\n  ..$ respuesta  : chr \"Profit\"\n  ..$ explicativa: chr \"Sales\"\n  ..$ agrupacion : chr \"Category\"\n $ resumen  :List of 3\n  ..$ variable : chr \"Profit\"\n  ..$ grupo    : chr \"Category\"\n  ..$ operacion: chr \"promedio\"\n $ grafico  :List of 3\n  ..$ x    : chr \"Sales\"\n  ..$ y    : chr \"Profit\"\n  ..$ grupo: chr \"Category\"\n $ modelo   :List of 2\n  ..$ respuesta   : chr \"Profit\"\n  ..$ explicativas: chr \"Sales\"\n\n\nTambién podemos consultar sus componentes:\n\nnames(proyecto)\n\n[1] \"nombre\"    \"datos\"     \"variables\" \"resumen\"   \"grafico\"   \"modelo\"   \n\n\nY acceder a una parte específica:\n\nproyecto$variables\n\n$respuesta\n[1] \"Profit\"\n\n$explicativa\n[1] \"Sales\"\n\n$agrupacion\n[1] \"Category\"\n\n\nPor ejemplo:\n\nproyecto$variables$respuesta\n\n[1] \"Profit\"\n\n\nEl resultado esperado es:\n[1] \"Profit\"\nPodemos acceder también a las instrucciones del resumen:\n\nproyecto$resumen\n\n$variable\n[1] \"Profit\"\n\n$grupo\n[1] \"Category\"\n\n$operacion\n[1] \"promedio\"\n\n\nO a las variables del modelo:\n\nproyecto$modelo\n\n$respuesta\n[1] \"Profit\"\n\n$explicativas\n[1] \"Sales\"\n\n\nLa ventaja de utilizar listas es que podemos agrupar información relacionada dentro de una estructura común.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#por-qué-utilizamos-nombres-de-variables-como-texto",
+    "href": "analysis/c21.html#por-qué-utilizamos-nombres-de-variables-como-texto",
+    "title": "21. Diseñar el proyecto",
+    "section": "4.3. ¿Por qué utilizamos nombres de variables como texto?",
+    "text": "4.3. ¿Por qué utilizamos nombres de variables como texto?\nObservemos esta instrucción:\nrespuesta = \"Profit\"\nNo estamos almacenando la columna Profit.\nEstamos almacenando su nombre.\nEsto es importante porque queremos que nuestro programa pueda recibir diferentes nombres de variables.\nPor ejemplo:\nproyecto$variables$respuesta &lt;- \"Sales\"\nAhora podemos consultar:\nproyecto$variables$respuesta\nLa especificación ha cambiado, pero todavía no hemos ejecutado ningún análisis.\nPodemos restaurar el valor original:\nproyecto$variables$respuesta &lt;- \"Profit\"\nEsta separación nos permitirá construir funciones que reciban nombres de variables y los utilicen para trabajar con los datos.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#entradas",
+    "href": "analysis/c21.html#entradas",
+    "title": "21. Diseñar el proyecto",
+    "section": "6.1. Entradas",
+    "text": "6.1. Entradas\nNuestro proyecto necesita dos elementos principales:\n1. Los datos\nPor ejemplo, el data frame superstore.\n2. La especificación\nEl objeto proyecto que acabamos de construir.\nPodemos representarlos así:\n          superstore\n               |\n               |\n          proyecto\n               |\n               v\n       PROGRAMA DE ANÁLISIS\nLos datos contienen la información.\nLa especificación contiene las instrucciones.\nEl programa utiliza ambas cosas para realizar el análisis.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#salidas",
+    "href": "analysis/c21.html#salidas",
+    "title": "21. Diseñar el proyecto",
+    "section": "6.2. Salidas",
+    "text": "6.2. Salidas\n¿Qué debería devolver nuestro programa?\nComo mínimo, necesitamos organizar los resultados.\nPor ejemplo:\nresultados &lt;- list(\n\n  resumen = NULL,\n\n  grafico = NULL,\n\n  modelo = NULL\n\n)\nObservemos la estructura:\nstr(resultados)\nTodavía no contiene resultados reales.\nEstamos diseñando la organización de la salida.\nMás adelante, cada componente será reemplazado por el resultado correspondiente:\n\nresumen: una tabla;\ngrafico: un objeto gráfico;\nmodelo: un modelo estadístico o bayesiano.\n\nTambién podremos incorporar información adicional, como mensajes de validación o interpretaciones.\nEs importante distinguir que resultados no es una instrucción de análisis. Es la estructura donde organizaremos lo que el programa produzca.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#ejercicio-1.-identificar-los-componentes",
+    "href": "analysis/c21.html#ejercicio-1.-identificar-los-componentes",
+    "title": "21. Diseñar el proyecto",
+    "section": "Ejercicio 1. Identificar los componentes",
+    "text": "Ejercicio 1. Identificar los componentes\nEjecuta:\n\nnames(proyecto)\n\n[1] \"nombre\"    \"datos\"     \"variables\" \"resumen\"   \"grafico\"   \"modelo\"   \n\n\nIdentifica los componentes principales de la especificación.\nDespués responde:\n\n¿Cuál contiene los nombres de las variables?\n¿Cuál describe el resumen?\n¿Cuál describe el gráfico?\n¿Cuál describe el modelo?",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#ejercicio-2.-cambiar-la-variable-de-interés",
+    "href": "analysis/c21.html#ejercicio-2.-cambiar-la-variable-de-interés",
+    "title": "21. Diseñar el proyecto",
+    "section": "Ejercicio 2. Cambiar la variable de interés",
+    "text": "Ejercicio 2. Cambiar la variable de interés\nModifica la especificación para que la variable de interés sea Sales.\n\nproyecto$variables$respuesta &lt;- \"Sales\"\n\nConsulta el resultado:\n\nproyecto$variables\n\n$respuesta\n[1] \"Sales\"\n\n$explicativa\n[1] \"Sales\"\n\n$agrupacion\n[1] \"Category\"\n\n\nResponde:\n\n¿Qué cambió en la especificación?\n¿Se ejecutó algún análisis?",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#ejercicio-3.-diseñar-un-proyecto-de-ganancias",
+    "href": "analysis/c21.html#ejercicio-3.-diseñar-un-proyecto-de-ganancias",
+    "title": "21. Diseñar el proyecto",
+    "section": "Ejercicio 3. Diseñar un proyecto de ganancias",
+    "text": "Ejercicio 3. Diseñar un proyecto de ganancias\nCrea una copia de proyecto llamada proyecto_profit.\nModifica su especificación para que:\n\nlos datos sean Superstore;\nla variable de interés sea Profit;\nla variable explicativa sea Discount;\nla agrupación sea Category;\nel resumen calcule la suma de Profit por categoría;\nel gráfico represente Discount frente a Profit;\nel modelo describa Profit mediante Discount.\n\nInspecciona el resultado con:\nstr(proyecto_profit)",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#ejercicio-4.-comprobar-las-variables",
+    "href": "analysis/c21.html#ejercicio-4.-comprobar-las-variables",
+    "title": "21. Diseñar el proyecto",
+    "section": "Ejercicio 4. Comprobar las variables",
+    "text": "Ejercicio 4. Comprobar las variables\nUtiliza:\n\nvariables_proyecto &lt;- unlist(\n  proyecto$variables\n)\n\nComprueba si todas las variables existen en superstore.\nDespués modifica una variable por un nombre inexistente y vuelve a ejecutar la comprobación.\nResponde:\n¿Por qué es conveniente validar una especificación antes de ejecutar un análisis?",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#ejercicio-5.-pensar-en-entradas-y-salidas",
+    "href": "analysis/c21.html#ejercicio-5.-pensar-en-entradas-y-salidas",
+    "title": "21. Diseñar el proyecto",
+    "section": "Ejercicio 5. Pensar en entradas y salidas",
+    "text": "Ejercicio 5. Pensar en entradas y salidas\nImagina que nuestro programa recibe:\n\nun data frame;\nuna especificación con resumen, gráfico y modelo.\n\nEscribe en lenguaje natural:\n\n¿Qué debería hacer el programa con los datos?\n¿Qué debería hacer con la especificación?\n¿Qué resultados debería devolver?\n¿Por qué conviene organizar los resultados en una lista?\n\nNo necesitas escribir código.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#los-nombres-también-pueden-pertenecer-a-los-vectores",
+    "href": "analysis/c21.html#los-nombres-también-pueden-pertenecer-a-los-vectores",
+    "title": "21. Diseñar el proyecto",
+    "section": "6.1. Los nombres también pueden pertenecer a los vectores",
+    "text": "6.1. Los nombres también pueden pertenecer a los vectores\nExiste otra característica de R que conviene recordar: los vectores pueden tener nombres.\n\nventas &lt;- c(\n  enero = 1200,\n  febrero = 1500,\n  marzo = 1800\n)\n\nventas\n\n  enero febrero   marzo \n   1200    1500    1800 \n\n\nPodemos consultar sus nombres:\n\nnames(ventas)\n\n[1] \"enero\"   \"febrero\" \"marzo\"  \n\n\nY acceder a sus elementos mediante la posición o el nombre:\n\nventas[1]\n\nenero \n 1200 \n\nventas[\"enero\"]\n\nenero \n 1200 \n\n\nLos nombres son atributos del vector:\n\nattributes(ventas)\n\n$names\n[1] \"enero\"   \"febrero\" \"marzo\"  \n\n\nPor lo tanto, un vector puede tener nombres sin dejar de ser un vector.\nTambién podemos obtener un vector nombrado a partir de una lista:\n\nmi_lista &lt;- list(\n  nombre = \"Juan\",\n  edad = 55,\n  profesion = \"Abogado\"\n)\n\nmi_vector &lt;- unlist(mi_lista)\n\nmi_vector\n\n   nombre      edad profesion \n   \"Juan\"      \"55\" \"Abogado\" \n\n\nComprobemos los tipos:\n\ntypeof(mi_lista)\n\n[1] \"list\"\n\ntypeof(mi_vector)\n\n[1] \"character\"\n\nis.vector(mi_vector)\n\n[1] TRUE\n\n\nLa lista original conserva sus elementos separados. Al utilizar unlist(), obtenemos un vector atómico.\nComo los elementos originales tienen tipos diferentes, R los convierte a un tipo común. En este caso, el vector resultante es de tipo character.\nLos nombres de los elementos originales se conservan.\nPor tanto, unlist() no solamente elimina la estructura de listas: también puede producir conversiones de tipo. Debemos utilizarlo cuando esa transformación sea apropiada.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#por-qué-nuestra-especificación-utiliza-listas-anidadas",
+    "href": "analysis/c21.html#por-qué-nuestra-especificación-utiliza-listas-anidadas",
+    "title": "21. Diseñar el proyecto",
+    "section": "6.2. ¿Por qué nuestra especificación utiliza listas anidadas?",
+    "text": "6.2. ¿Por qué nuestra especificación utiliza listas anidadas?\nPodríamos representar los nombres de las variables mediante un vector nombrado:\n\nvariables &lt;- c(\n  respuesta = \"Profit\",\n  explicativa = \"Sales\",\n  agrupacion = \"Category\"\n)\n\nEsta alternativa es válida y más sencilla si únicamente necesitamos almacenar nombres de variables.\nSin embargo, nuestro proyecto contiene componentes de distinta naturaleza:\n\ninformación general;\nvariables;\ninstrucciones para un resumen;\ninstrucciones para un gráfico;\ninstrucciones para un modelo.\n\nAdemás, cada componente podría crecer en el futuro.\nPor ejemplo, el modelo podría incluir otras opciones, como una familia de distribución, una configuración de cadenas o una lista de variables explicativas.\nUna lista permite organizar estos elementos sin obligarlos a tener todos el mismo tipo.\nNo significa que debamos utilizar listas para absolutamente todo. Podemos utilizar vectores dentro de las listas cuando necesitamos reunir varios elementos del mismo tipo.\nLa decisión depende de la estructura que queremos representar y de las operaciones que necesitaremos realizar.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#solución-1.-identificar-los-componentes",
+    "href": "analysis/c21.html#solución-1.-identificar-los-componentes",
+    "title": "21. Diseñar el proyecto",
+    "section": "Solución 1. Identificar los componentes",
+    "text": "Solución 1. Identificar los componentes\nLa especificación contiene seis componentes principales:\n\nnames(proyecto)\n\n[1] \"nombre\"    \"datos\"     \"variables\" \"resumen\"   \"grafico\"   \"modelo\"   \n\n\n\nnombre: identifica el proyecto.\ndatos: identifica el conjunto de datos.\nvariables: contiene los nombres de las variables que utilizaremos.\nresumen: describe la operación descriptiva.\ngrafico: describe las variables que se representarán.\nmodelo: describe la variable respuesta y las variables explicativas.\n\nPodemos inspeccionar cada componente directamente:\n\nproyecto$variables\n\n$respuesta\n[1] \"Sales\"\n\n$explicativa\n[1] \"Sales\"\n\n$agrupacion\n[1] \"Category\"\n\nproyecto$resumen\n\n$variable\n[1] \"Profit\"\n\n$grupo\n[1] \"Category\"\n\n$operacion\n[1] \"promedio\"\n\nproyecto$grafico\n\n$x\n[1] \"Sales\"\n\n$y\n[1] \"Profit\"\n\n$grupo\n[1] \"Category\"\n\nproyecto$modelo\n\n$respuesta\n[1] \"Profit\"\n\n$explicativas\n[1] \"Sales\"\n\n\nLa especificación reúne información de diferente naturaleza, pero cada elemento tiene una función definida dentro del proyecto.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#solución-2.-cambiar-la-variable-de-interés",
+    "href": "analysis/c21.html#solución-2.-cambiar-la-variable-de-interés",
+    "title": "21. Diseñar el proyecto",
+    "section": "Solución 2. Cambiar la variable de interés",
+    "text": "Solución 2. Cambiar la variable de interés\nLa instrucción:\n\nproyecto$variables$respuesta &lt;- \"Sales\"\n\ncambia el valor del elemento respuesta dentro de la lista variables.\nAhora la especificación indica que la variable respuesta es Sales.\nNo se ejecutó ningún análisis.\nÚnicamente modificamos la descripción del proyecto. Para obtener resultados necesitamos una función que interprete esa descripción y ejecute las operaciones correspondientes.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#solución-3.-diseñar-un-proyecto-de-ganancias",
+    "href": "analysis/c21.html#solución-3.-diseñar-un-proyecto-de-ganancias",
+    "title": "21. Diseñar el proyecto",
+    "section": "Solución 3. Diseñar un proyecto de ganancias",
+    "text": "Solución 3. Diseñar un proyecto de ganancias\nUna solución posible es:\n\nproyecto_profit &lt;- proyecto\n\nproyecto_profit$nombre &lt;-\n  \"Analisis de ganancias y descuentos\"\n\nproyecto_profit$datos &lt;- \"superstore\"\n\nproyecto_profit$variables$respuesta &lt;- \"Profit\"\n\nproyecto_profit$variables$explicativa &lt;- \"Discount\"\n\nproyecto_profit$variables$agrupacion &lt;- \"Category\"\n\nproyecto_profit$resumen$variable &lt;- \"Profit\"\n\nproyecto_profit$resumen$grupo &lt;- \"Category\"\n\nproyecto_profit$resumen$operacion &lt;- \"suma\"\n\nproyecto_profit$grafico$x &lt;- \"Discount\"\n\nproyecto_profit$grafico$y &lt;- \"Profit\"\n\nproyecto_profit$grafico$grupo &lt;- \"Category\"\n\nproyecto_profit$modelo$respuesta &lt;- \"Profit\"\n\nproyecto_profit$modelo$explicativas &lt;- \"Discount\"\n\nPodemos inspeccionar su estructura:\n\nstr(proyecto_profit)\n\nList of 6\n $ nombre   : chr \"Analisis de ganancias y descuentos\"\n $ datos    : chr \"superstore\"\n $ variables:List of 3\n  ..$ respuesta  : chr \"Profit\"\n  ..$ explicativa: chr \"Discount\"\n  ..$ agrupacion : chr \"Category\"\n $ resumen  :List of 3\n  ..$ variable : chr \"Profit\"\n  ..$ grupo    : chr \"Category\"\n  ..$ operacion: chr \"suma\"\n $ grafico  :List of 3\n  ..$ x    : chr \"Discount\"\n  ..$ y    : chr \"Profit\"\n  ..$ grupo: chr \"Category\"\n $ modelo   :List of 2\n  ..$ respuesta   : chr \"Profit\"\n  ..$ explicativas: chr \"Discount\"\n\n\nLa nueva especificación conserva los componentes principales del proyecto original, pero ahora describe un análisis de ganancias y descuentos.\nEs importante observar que hemos cambiado también la operación del resumen de \"promedio\" a \"suma\".\nLa especificación describe lo que queremos hacer, pero todavía no calcula la suma ni construye el gráfico o el modelo.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#solución-4.-comprobar-las-variables",
+    "href": "analysis/c21.html#solución-4.-comprobar-las-variables",
+    "title": "21. Diseñar el proyecto",
+    "section": "Solución 4. Comprobar las variables",
+    "text": "Solución 4. Comprobar las variables\nPrimero extraemos los nombres de las variables:\n\nvariables_proyecto &lt;- unlist(\n  proyecto$variables\n)\n\nComprobamos si existen en el data frame:\n\nvariables_proyecto %in% names(superstore)\n\n[1] TRUE TRUE TRUE\n\n\nY verificamos si todas están presentes:\n\nall(\n  variables_proyecto %in% names(superstore)\n)\n\n[1] TRUE\n\n\nEn el experimento realizado, las tres variables originales existen en superstore, por lo que la comprobación devuelve TRUE.\nDespués cambiamos el nombre de la variable de agrupación:\n\nproyecto$variables$agrupacion &lt;- \"Categoria\"\n\nVolvemos a extraer los nombres y comprobamos:\n\nvariables_proyecto &lt;- unlist(\n  proyecto$variables\n)\n\nvariables_proyecto %in% names(superstore)\n\n[1]  TRUE  TRUE FALSE\n\nall(\n  variables_proyecto %in% names(superstore)\n)\n\n[1] FALSE\n\n\nLa comprobación individual devuelve:\nTRUE TRUE FALSE\nY all() devuelve:\nFALSE\nEsto ocurre porque Categoria no coincide con el nombre de ninguna columna del data frame.\nValidar la especificación antes de ejecutar el análisis permite detectar inconsistencias y evitar errores posteriores.\nPero hay algo más interesante: las pruebas también nos ayudan a comprender el programa.\nAl comprobar los nombres de las variables aprendemos cómo están identificadas las columnas de los datos y qué condiciones debe cumplir nuestra especificación.\nLas pruebas no son solamente una comprobación final; también forman parte del proceso de comprensión y diseño del programa.\nUna prueba bien elegida puede ayudarnos a descubrir cómo funcionan los datos, qué tipos estamos utilizando y qué condiciones deben cumplirse para que una función pueda trabajar correctamente.\nDebemos recordar, sin embargo, que una prueba comprueba una condición concreta. Que esta prueba devuelva TRUE no significa que todo el programa esté libre de errores.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
+    ]
+  },
+  {
+    "objectID": "analysis/c21.html#solución-5.-pensar-en-entradas-y-salidas",
+    "href": "analysis/c21.html#solución-5.-pensar-en-entradas-y-salidas",
+    "title": "21. Diseñar el proyecto",
+    "section": "Solución 5. Pensar en entradas y salidas",
+    "text": "Solución 5. Pensar en entradas y salidas\nNuestro programa recibirá dos entradas.\nLos datos\nEl data frame contiene la información que necesitamos para realizar el análisis.\nLas funciones de resumen, gráfico y modelado utilizarán esos datos para producir sus respectivos resultados.\nLa especificación\nLa especificación contiene las instrucciones y los argumentos necesarios para realizar cada operación.\nPor ejemplo, indica qué variable queremos resumir, cómo debemos agruparla, qué variables utilizaremos en el gráfico y qué relación queremos estudiar mediante un modelo.\nLa especificación no contiene los resultados. Describe las operaciones que el programa debe realizar.\nLos resultados\nEl programa debería devolver:\n\nuna tabla con el resumen solicitado;\nun gráfico con la representación de las variables;\nun modelo ajustado con las variables especificadas.\n\n¿Por qué organizar los resultados en una lista?\nPorque una lista permite reunir diferentes objetos en una única estructura.\nEn nuestro caso, los resultados pueden ser de diferentes tipos: una tabla, un gráfico y un modelo estadístico.\nUna lista permite conservarlos organizados y acceder a cada uno por su nombre.\nPor ejemplo:\nresultados &lt;- list(\n  resumen = resultado_resumen,\n  grafico = resultado_grafico,\n  modelo = resultado_modelo\n)\nAsí podemos devolver un único objeto que reúna todos los productos del análisis, sin perder la posibilidad de trabajar con cada uno por separado.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "21. Diseñar el proyecto"
     ]
   }
 ]

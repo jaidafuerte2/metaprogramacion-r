@@ -87,10 +87,168 @@ analizar_modelo()
 
 Cada una realiza una tarea concreta.
 
+El código para analizar el resumen es:
+
+```r
+analizar_resumen <- function(datos, especificacion) {
+
+  grupo <- especificacion$grupo
+  variable <- especificacion$variable
+  operacion <- especificacion$operacion
+
+  if (!grupo %in% names(datos)) {
+    stop("La variable de agrupación no existe.")
+  }
+
+  if (!variable %in% names(datos)) {
+    stop("La variable de análisis no existe.")
+  }
+
+  if (!is.numeric(datos[[variable]])) {
+    stop("La variable debe ser numérica.")
+  }
+
+  if (operacion == "suma") {
+
+    funcion <- sum
+
+  } else if (operacion == "promedio") {
+
+    funcion <- mean
+
+  } else if (operacion == "mediana") {
+
+    funcion <- median
+
+  } else {
+
+    stop("Operación desconocida.")
+  }
+
+  aggregate(
+    datos[[variable]],
+    by = list(datos[[grupo]]),
+    FUN = funcion
+  )
+}
+```
+
+El código para analizar un gráfico es:
+
+```r
+analizar_grafico <- function(datos, especificacion) {
+
+  x <- especificacion$x
+  y <- especificacion$y
+
+  if (!x %in% names(datos)) {
+    stop("La variable X no existe.")
+  }
+
+  if (!y %in% names(datos)) {
+    stop("La variable Y no existe.")
+  }
+
+  ggplot(
+    datos,
+    aes(
+      x = .data[[x]],
+      y = .data[[y]]
+    )
+  ) +
+    geom_col(fill = "steelblue") +
+    theme_minimal()
+}
+```
+Y el código para analizar un modelo es:
+
+```r
+analizar_modelo <- function(datos, especificacion) {
+
+  respuesta <- especificacion$respuesta
+  predictor <- especificacion$predictor
+
+  if (!respuesta %in% names(datos)) {
+    stop("La variable respuesta no existe.")
+  }
+
+  if (!predictor %in% names(datos)) {
+    stop("La variable predictora no existe.")
+  }
+
+  formula_modelo <- reformulate(
+    predictor,
+    response = respuesta
+  )
+
+  lm(
+    formula_modelo,
+    data = datos
+  )
+}
+```
+
+
 También tenemos:
 
 ```r
 ejecutar_proyecto()
+```
+
+El código para ejecutar los 3 análisis es:
+
+```r
+ejecutar_proyecto <- function(proyecto, datos_disponibles) {
+
+  if (!is.list(proyecto)) {
+    stop("El proyecto debe ser una lista.")
+  }
+
+  if (is.null(proyecto$datos)) {
+    stop("El proyecto debe indicar los datos.")
+  }
+
+  if (!proyecto$datos %in% names(datos_disponibles)) {
+    stop("El conjunto de datos solicitado no está disponible.")
+  }
+
+  datos <- datos_disponibles[[proyecto$datos]]
+
+  if (!is.data.frame(datos)) {
+    stop("Los datos deben ser un data frame.")
+  }
+
+  resultado <- list()
+
+  if (!is.null(proyecto$resumen)) {
+
+    resultado$resumen <- analizar_resumen(
+      datos,
+      proyecto$resumen
+    )
+
+  }
+
+  if (!is.null(proyecto$grafico)) {
+
+    resultado$grafico <- analizar_grafico(
+      datos,
+      proyecto$grafico
+    )
+
+  }
+
+  if (!is.null(proyecto$modelo)) {
+
+    resultado$modelo <- analizar_modelo(
+      datos,
+      proyecto$modelo
+    )
+
+  }
+
+  resultado
+}
 ```
 
 Esta función interpreta una especificación y decide cuáles de las operaciones anteriores debe ejecutar.

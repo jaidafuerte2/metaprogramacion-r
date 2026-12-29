@@ -1,0 +1,997 @@
+---
+title: "21. Diseñar el proyecto"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| message: false
+#| echo: false
+ 
+library(tidyverse)
+#library(dplyr)
+#library(ggplot2)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+
+
+options(scipen = 999)
+```
+
+# Introducción
+
+En los capítulos anteriores construimos diferentes componentes para realizar análisis con R.
+
+Aprendimos a crear fórmulas, realizar resúmenes descriptivos, construir gráficos, organizar operaciones en pipelines y especificar modelos estadísticos. También avanzamos hacia la construcción de un pequeño lenguaje que permite describir análisis mediante listas e interpretar esas instrucciones.
+
+Ahora vamos a dar un paso más.
+
+En lugar de trabajar con funciones aisladas, queremos construir un programa que pueda reunirlas y utilizarlas para desarrollar un análisis completo.
+
+La pregunta que orienta este capítulo es:
+
+**¿Cómo debemos organizar un proyecto para que sus diferentes componentes puedan trabajar juntos?**
+
+Antes de escribir una función que ejecute todo el análisis, necesitamos diseñar su estructura.
+
+En este capítulo vamos a describir un proyecto mediante una lista anidada. Esta lista contendrá la información necesaria para identificar los datos, las variables y las operaciones que queremos realizar.
+
+Todavía no construiremos el programa completo. Primero diseñaremos su especificación y estudiaremos cómo organizar sus entradas y salidas.
+
+# 1. De las funciones individuales a un proyecto
+
+Imaginemos que queremos analizar la relación entre las ventas (`Sales`) y las ganancias (`Profit`) del conjunto de datos Superstore.
+
+Para desarrollar este análisis podríamos necesitar varias operaciones:
+
+1. Obtener un resumen de las ganancias por categoría.
+2. Construir un gráfico que represente la relación entre ventas y ganancias.
+3. Ajustar un modelo que describa las ganancias mediante las ventas.
+
+Cada operación podría realizarse mediante una función independiente.
+
+Sin embargo, si queremos que todas estas funciones trabajen juntas, necesitamos una forma de describir el análisis completo.
+
+Podríamos escribir directamente las instrucciones en nuestro código, pero eso dificultaría modificar el análisis o reutilizar las funciones con otras variables.
+
+Una alternativa consiste en separar dos cosas:
+
+- **La especificación:** describe qué análisis queremos realizar.
+- **La ejecución:** utiliza esa especificación y los datos para realizar las operaciones solicitadas.
+
+Esta separación es importante porque permite modificar el análisis sin tener que reescribir todo el programa.
+
+# 2. Diseñar la especificación del proyecto
+
+Comencemos creando una lista que describa nuestro análisis.
+
+Primero cargamos las librerías y los datos.
+
+```r
+library(tidyverse)
+
+# Asignar la ruta del conjunto de datos
+path <- "/content/superstore_sales.csv"
+
+# Cargar los datos
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+# Evitar la notación científica
+options(scipen = 999)
+```
+
+La ruta del archivo debe ajustarse a la ubicación del conjunto de datos en nuestro entorno de trabajo.
+
+Ahora construimos la especificación:
+
+```{r}
+proyecto <- list(
+
+  nombre = "Analisis de ventas y ganancias",
+
+  datos = "superstore",
+
+  variables = list(
+    respuesta = "Profit",
+    explicativa = "Sales",
+    agrupacion = "Category"
+  ),
+
+  resumen = list(
+    variable = "Profit",
+    grupo = "Category",
+    operacion = "promedio"
+  ),
+
+  grafico = list(
+    x = "Sales",
+    y = "Profit",
+    grupo = "Category"
+  ),
+
+  modelo = list(
+    respuesta = "Profit",
+    explicativas = "Sales"
+  )
+
+)
+
+proyecto
+```
+
+Hemos creado una lista principal con seis elementos:
+
+- `nombre`: identifica el proyecto.
+- `datos`: identifica el conjunto de datos que queremos utilizar.
+- `variables`: reúne los nombres de las variables principales.
+- `resumen`: describe el resumen que queremos obtener.
+- `grafico`: describe el gráfico que queremos construir.
+- `modelo`: describe el modelo que queremos ajustar.
+
+Observemos algo importante: algunos elementos contienen listas adicionales.
+
+Por ejemplo, `variables` contiene los nombres de las variables que utilizaremos. A su vez, `resumen`, `grafico` y `modelo` contienen los argumentos necesarios para describir cada operación.
+
+Por eso decimos que tenemos una **lista anidada**.
+
+La especificación no contiene todavía los resultados del análisis. Describe lo que queremos hacer.
+
+También debemos distinguir entre el nombre `"superstore"` y el objeto `superstore`: el primero identifica el conjunto de datos dentro de nuestra especificación; el segundo es el data frame que contiene los datos reales.
+
+# 3. Inspeccionar la estructura del proyecto
+
+Antes de utilizar una estructura de datos en un programa, conviene conocer cómo está organizada.
+
+Podemos utilizar `str()`:
+
+```{r}
+str(proyecto)
+```
+
+Esta función permite observar los elementos de la lista, sus nombres y los tipos de datos que contienen.
+
+También podemos consultar los nombres de los elementos principales:
+
+```{r}
+names(proyecto)
+```
+
+Para acceder a una lista anidada utilizamos `$`:
+
+```{r}
+proyecto$variables
+```
+
+Y para obtener uno de sus elementos:
+
+```{r}
+proyecto$variables$respuesta
+```
+
+Podemos hacer lo mismo con las otras partes de la especificación:
+
+```{r}
+proyecto$resumen
+
+proyecto$grafico
+
+proyecto$modelo
+```
+
+La estructura permite acceder directamente a la información que necesita cada componente del futuro programa.
+
+Por ejemplo:
+
+```{r}
+proyecto$resumen$operacion
+```
+
+Nos devuelve la operación solicitada para el resumen.
+
+Esta forma de organización será útil cuando construyamos funciones que reciban la especificación y extraigan de ella los argumentos necesarios.
+
+# 4. Modificar una especificación
+
+Una ventaja de separar la descripción del análisis de su ejecución es que podemos cambiar la especificación sin modificar las funciones que eventualmente utilizarán sus componentes.
+
+Por ejemplo:
+
+```{r}
+# Cambiar temporalmente la variable respuesta
+proyecto$variables$respuesta <- "Sales"
+
+proyecto$variables
+```
+
+Ahora la variable respuesta es `Sales`.
+
+Podemos devolverla a su valor original:
+
+```{r}
+proyecto$variables$respuesta <- "Profit"
+```
+
+Observemos que hemos modificado la descripción del proyecto, pero no hemos ejecutado ningún análisis.
+
+Esta distinción es fundamental:
+
+**Modificar una especificación no significa ejecutar las operaciones que describe.**
+
+La especificación es información organizada. Necesitaremos un programa que interprete esa información y realice las operaciones correspondientes.
+
+# 5. Validar la especificación
+
+Antes de ejecutar un análisis conviene comprobar que los nombres de las variables existen en el conjunto de datos.
+
+Primero observemos los nombres de las columnas:
+
+```{r}
+names(superstore)
+```
+
+Podemos extraer los nombres de las variables de nuestra especificación utilizando `unlist()`:
+
+```{r}
+variables_proyecto <- unlist(
+  proyecto$variables
+)
+
+variables_proyecto
+```
+
+Recordemos que `unlist()` transforma una lista en un vector, eliminando la estructura de listas anidadas.
+
+En este caso obtenemos un vector de caracteres con los nombres:
+
+- `Profit`
+- `Sales`
+- `Category`
+
+Podemos comprobar su tipo:
+
+```{r}
+typeof(variables_proyecto)
+
+is.vector(variables_proyecto)
+```
+
+El resultado indica que tenemos un vector de tipo `character`.
+
+Ahora comprobemos si cada nombre aparece entre las columnas de `superstore`:
+
+```{r}
+variables_proyecto %in% names(superstore)
+```
+
+El operador `%in%` comprueba si cada elemento del vector de la izquierda aparece entre los elementos del vector de la derecha.
+
+Para saber si todas las variables existen podemos utilizar `all()`:
+
+```{r}
+all(
+  variables_proyecto %in% names(superstore)
+)
+```
+
+Si el resultado es `TRUE`, todas las variables especificadas están presentes en el data frame.
+
+Probemos qué ocurre cuando introducimos un nombre incorrecto:
+
+```{r}
+proyecto$variables$agrupacion <- "Categoria"
+
+variables_proyecto <- unlist(
+  proyecto$variables
+)
+
+variables_proyecto %in% names(superstore)
+
+all(
+  variables_proyecto %in% names(superstore)
+)
+```
+
+La comprobación identifica que `Categoria` no es una columna de `superstore`.
+
+Podemos restaurar el nombre correcto:
+
+```{r}
+proyecto$variables$agrupacion <- "Category"
+```
+
+Esta prueba nos permite anticipar un problema antes de ejecutar el análisis.
+
+No garantiza que todo el programa esté libre de errores, pero sí comprueba una condición importante de la especificación.
+
+Las pruebas también ayudan a comprender el código. Al comprobar los nombres de las variables, por ejemplo, aprendemos cómo están identificadas las columnas del conjunto de datos.
+
+# 6. ¿Por qué utilizar listas?
+
+En los ejemplos anteriores hemos utilizado listas para organizar la especificación.
+
+Pero ¿por qué no utilizar vectores?
+
+En R, los vectores atómicos contienen elementos de un mismo tipo. Por ejemplo:
+
+```{r}
+variables <- c(
+  "Profit",
+  "Sales",
+  "Category"
+)
+
+typeof(variables)
+```
+
+El resultado es:
+
+```text
+[1] "character"
+```
+
+Esto es apropiado cuando queremos reunir varios nombres de variables.
+
+Sin embargo, imaginemos que intentamos combinar diferentes tipos de datos:
+
+```{r}
+x <- c(
+  "Profit",
+  100,
+  TRUE
+)
+
+x
+```
+
+R convierte los elementos a un tipo común. En este caso, todos se convierten en cadenas de caracteres.
+
+Una lista permite conservar los diferentes tipos:
+
+```{r}
+x <- list(
+  variable = "Profit",
+  ventas = 100,
+  activo = TRUE
+)
+
+str(x)
+```
+
+Ahora cada elemento conserva su propio tipo.
+
+Además, una lista puede contener otros objetos, como data frames, vectores, funciones u otras listas.
+
+Por eso resulta apropiada para representar estructuras complejas.
+
+## 6.1. Los nombres también pueden pertenecer a los vectores
+
+Existe otra característica de R que conviene recordar: los vectores pueden tener nombres.
+
+```{r}
+ventas <- c(
+  enero = 1200,
+  febrero = 1500,
+  marzo = 1800
+)
+
+ventas
+```
+
+Podemos consultar sus nombres:
+
+```{r}
+names(ventas)
+```
+
+Y acceder a sus elementos mediante la posición o el nombre:
+
+```{r}
+ventas[1]
+
+ventas["enero"]
+```
+
+Los nombres son atributos del vector:
+
+```{r}
+attributes(ventas)
+```
+
+Por lo tanto, un vector puede tener nombres sin dejar de ser un vector.
+
+También podemos obtener un vector nombrado a partir de una lista:
+
+```{r}
+mi_lista <- list(
+  nombre = "Juan",
+  edad = 55,
+  profesion = "Abogado"
+)
+
+mi_vector <- unlist(mi_lista)
+
+mi_vector
+```
+
+Comprobemos los tipos:
+
+```{r}
+typeof(mi_lista)
+
+typeof(mi_vector)
+
+is.vector(mi_vector)
+```
+
+La lista original conserva sus elementos separados. Al utilizar `unlist()`, obtenemos un vector atómico.
+
+Como los elementos originales tienen tipos diferentes, R los convierte a un tipo común. En este caso, el vector resultante es de tipo `character`.
+
+Los nombres de los elementos originales se conservan.
+
+Por tanto, `unlist()` no solamente elimina la estructura de listas: también puede producir conversiones de tipo. Debemos utilizarlo cuando esa transformación sea apropiada.
+
+## 6.2. ¿Por qué nuestra especificación utiliza listas anidadas?
+
+Podríamos representar los nombres de las variables mediante un vector nombrado:
+
+```{r}
+variables <- c(
+  respuesta = "Profit",
+  explicativa = "Sales",
+  agrupacion = "Category"
+)
+```
+
+Esta alternativa es válida y más sencilla si únicamente necesitamos almacenar nombres de variables.
+
+Sin embargo, nuestro proyecto contiene componentes de distinta naturaleza:
+
+- información general;
+- variables;
+- instrucciones para un resumen;
+- instrucciones para un gráfico;
+- instrucciones para un modelo.
+
+Además, cada componente podría crecer en el futuro.
+
+Por ejemplo, el modelo podría incluir otras opciones, como una familia de distribución, una configuración de cadenas o una lista de variables explicativas.
+
+Una lista permite organizar estos elementos sin obligarlos a tener todos el mismo tipo.
+
+No significa que debamos utilizar listas para absolutamente todo. Podemos utilizar vectores dentro de las listas cuando necesitamos reunir varios elementos del mismo tipo.
+
+La decisión depende de la estructura que queremos representar y de las operaciones que necesitaremos realizar.
+
+# 7. Diseñar la estructura de los resultados
+
+Hasta ahora hemos construido una especificación, pero todavía no hemos ejecutado el análisis.
+
+Cuando el programa funcione, necesitará devolver los resultados de las operaciones solicitadas.
+
+Podemos anticipar su estructura:
+
+```{r}
+resultados <- list(
+
+  resumen = NULL,
+
+  grafico = NULL,
+
+  modelo = NULL
+
+)
+
+str(resultados)
+```
+
+Por ahora cada elemento contiene `NULL`, porque todavía no hemos ejecutado las operaciones.
+
+Sin embargo, esta lista nos permite visualizar cómo queremos organizar las salidas.
+
+En el futuro:
+
+- `resumen` contendrá una tabla con los resultados descriptivos;
+- `grafico` contendrá el gráfico generado;
+- `modelo` contendrá el modelo estadístico ajustado.
+
+¿Por qué reunir los resultados en una lista?
+
+Porque así podemos devolver un único objeto que contenga todos los productos del análisis.
+
+También podremos acceder a cada resultado de manera independiente:
+
+```{r}
+resultados$resumen
+
+resultados$grafico
+
+resultados$modelo
+```
+Esta organización facilita inspeccionar, almacenar y reutilizar los resultados.
+
+Es importante distinguir entre dos estructuras:
+
+- `proyecto` describe lo que queremos hacer.
+- `resultados` contendrá lo que el programa haya producido.
+
+Esta separación será una parte central de la arquitectura que construiremos en los próximos capítulos.
+
+# 8. Crear otro proyecto a partir de la misma estructura
+
+Una especificación resulta más interesante cuando podemos reutilizarla.
+
+Supongamos que ahora queremos analizar las ventas y los descuentos, en lugar de las ganancias y las ventas.
+
+Podemos crear una copia de nuestro proyecto:
+
+```{r}
+proyecto_ventas <- proyecto
+
+proyecto_ventas$nombre <-
+  "Analisis de ventas y descuentos"
+
+proyecto_ventas$variables <- list(
+  respuesta = "Sales",
+  explicativa = "Discount",
+  agrupacion = "Segment"
+)
+
+proyecto_ventas$resumen <- list(
+  variable = "Sales",
+  grupo = "Segment",
+  operacion = "promedio"
+)
+
+proyecto_ventas$grafico <- list(
+  x = "Discount",
+  y = "Sales",
+  grupo = "Segment"
+)
+
+proyecto_ventas$modelo <- list(
+  respuesta = "Sales",
+  explicativas = "Discount"
+)
+```
+
+Inspeccionemos la nueva especificación:
+
+```{r}
+str(proyecto_ventas)
+```
+
+Podemos comprobar que conserva la estructura principal del proyecto original, pero describe otro análisis.
+
+También podemos comparar sus nombres:
+
+```{r}
+names(proyecto)
+
+names(proyecto_ventas)
+```
+
+Los dos proyectos tienen los mismos componentes principales.
+
+Lo que cambia es la información que contienen.
+
+Esto es precisamente lo que buscamos: una estructura reutilizable que permita describir diferentes análisis.
+
+# 9. La conexión con Racket
+
+En Racket también podemos representar información mediante listas anidadas.
+
+Por ejemplo, una descripción sencilla del proyecto podría escribirse así:
+
+```racket
+(define proyecto
+  (list
+    (list 'nombre "Analisis de ventas y ganancias")
+    (list 'datos 'superstore)
+    (list 'variables
+          (list 'respuesta 'Profit)
+          (list 'explicativa 'Sales)
+          (list 'agrupacion 'Category))
+    (list 'resumen
+          (list 'variable 'Profit)
+          (list 'grupo 'Category)
+          (list 'operacion 'promedio))))
+```
+
+La sintaxis es diferente, pero la idea general es semejante: utilizamos estructuras compuestas para describir información organizada.
+
+En ambos lenguajes podemos separar una descripción de las operaciones que posteriormente la utilizarán.
+
+Sin embargo, no debemos confundir sus mecanismos. En R hemos utilizado listas y el operador `$` para acceder a sus elementos. En Racket utilizamos listas y funciones como `first`, `rest` o `second`, según la estructura que hayamos construido.
+
+La conexión importante no está en que ambos lenguajes tengan exactamente las mismas operaciones, sino en que podemos representar una descripción como datos y escribir programas que trabajen con esa descripción.
+
+Esta idea será fundamental cuando construyamos nuestro pequeño lenguaje de análisis.
+
+# 10. La arquitectura que queremos construir
+
+Con lo aprendido hasta aquí podemos imaginar la estructura general de nuestro futuro programa.
+
+El programa recibirá dos entradas:
+
+1. Un data frame con los datos reales.
+2. Una especificación que describa las operaciones que queremos realizar.
+
+A partir de esas entradas, deberá:
+
+1. Examinar la especificación.
+2. Identificar las variables y operaciones solicitadas.
+3. Validar que los nombres de las variables existan en los datos.
+4. Ejecutar el resumen.
+5. Construir el gráfico.
+6. Ajustar el modelo.
+7. Organizar los resultados.
+
+Podemos representar esta idea de manera sencilla:
+
+~~~text
+             ENTRADAS
+                 |
+       ---------------------
+       |                   |
+    DATA FRAME       ESPECIFICACIÓN
+       |                   |
+       |             VALIDACIÓN
+       |                   |
+       -----------+--------
+                  |
+               ANÁLISIS
+                  |
+       ---------------------
+       |          |        |
+    RESUMEN    GRÁFICO   MODELO
+       |          |        |
+       ---------------------
+                  |
+              RESULTADOS
+~~~
+
+Esta arquitectura todavía es una descripción conceptual.
+
+No hemos implementado el programa que realiza todas estas operaciones. Lo haremos progresivamente, utilizando las funciones y estructuras que ya conocemos.
+
+La ventaja de diseñar primero la arquitectura es que podemos identificar qué información necesita cada componente y qué resultados debe producir.
+
+# 11. Ejercicios
+
+Los siguientes ejercicios permiten comprobar que comprendemos la estructura de una especificación y cómo podemos modificarla.
+
+## Ejercicio 1. Identificar los componentes
+
+Ejecuta:
+
+```{r}
+names(proyecto)
+```
+
+Identifica los componentes principales de la especificación.
+
+Después responde:
+
+- ¿Cuál contiene los nombres de las variables?
+- ¿Cuál describe el resumen?
+- ¿Cuál describe el gráfico?
+- ¿Cuál describe el modelo?
+
+## Ejercicio 2. Cambiar la variable de interés
+
+Modifica la especificación para que la variable de interés sea `Sales`.
+
+```{r}
+proyecto$variables$respuesta <- "Sales"
+```
+
+Consulta el resultado:
+
+```{r}
+proyecto$variables
+```
+
+Responde:
+
+- ¿Qué cambió en la especificación?
+- ¿Se ejecutó algún análisis?
+
+## Ejercicio 3. Diseñar un proyecto de ganancias
+
+Crea una copia de `proyecto` llamada `proyecto_profit`.
+
+Modifica su especificación para que:
+
+- los datos sean Superstore;
+- la variable de interés sea `Profit`;
+- la variable explicativa sea `Discount`;
+- la agrupación sea `Category`;
+- el resumen calcule la suma de `Profit` por categoría;
+- el gráfico represente `Discount` frente a `Profit`;
+- el modelo describa `Profit` mediante `Discount`.
+
+Inspecciona el resultado con:
+
+```r
+str(proyecto_profit)
+```
+
+## Ejercicio 4. Comprobar las variables
+
+Utiliza:
+
+```{r}
+variables_proyecto <- unlist(
+  proyecto$variables
+)
+```
+
+Comprueba si todas las variables existen en `superstore`.
+
+Después modifica una variable por un nombre inexistente y vuelve a ejecutar la comprobación.
+
+Responde:
+
+¿Por qué es conveniente validar una especificación antes de ejecutar un análisis?
+
+## Ejercicio 5. Pensar en entradas y salidas
+
+Imagina que nuestro programa recibe:
+
+- un data frame;
+- una especificación con resumen, gráfico y modelo.
+
+Escribe en lenguaje natural:
+
+1. ¿Qué debería hacer el programa con los datos?
+2. ¿Qué debería hacer con la especificación?
+3. ¿Qué resultados debería devolver?
+4. ¿Por qué conviene organizar los resultados en una lista?
+
+No necesitas escribir código.
+
+# 12. Soluciones comentadas
+
+## Solución 1. Identificar los componentes
+
+La especificación contiene seis componentes principales:
+
+```{r}
+names(proyecto)
+```
+
+- `nombre`: identifica el proyecto.
+- `datos`: identifica el conjunto de datos.
+- `variables`: contiene los nombres de las variables que utilizaremos.
+- `resumen`: describe la operación descriptiva.
+- `grafico`: describe las variables que se representarán.
+- `modelo`: describe la variable respuesta y las variables explicativas.
+
+Podemos inspeccionar cada componente directamente:
+
+```{r}
+proyecto$variables
+
+proyecto$resumen
+
+proyecto$grafico
+
+proyecto$modelo
+```
+
+La especificación reúne información de diferente naturaleza, pero cada elemento tiene una función definida dentro del proyecto.
+
+## Solución 2. Cambiar la variable de interés
+
+La instrucción:
+
+```{r}
+proyecto$variables$respuesta <- "Sales"
+```
+
+cambia el valor del elemento `respuesta` dentro de la lista `variables`.
+
+Ahora la especificación indica que la variable respuesta es `Sales`.
+
+No se ejecutó ningún análisis.
+
+Únicamente modificamos la descripción del proyecto. Para obtener resultados necesitamos una función que interprete esa descripción y ejecute las operaciones correspondientes.
+
+## Solución 3. Diseñar un proyecto de ganancias
+
+Una solución posible es:
+
+```{r}
+proyecto_profit <- proyecto
+
+proyecto_profit$nombre <-
+  "Analisis de ganancias y descuentos"
+
+proyecto_profit$datos <- "superstore"
+
+proyecto_profit$variables$respuesta <- "Profit"
+
+proyecto_profit$variables$explicativa <- "Discount"
+
+proyecto_profit$variables$agrupacion <- "Category"
+
+proyecto_profit$resumen$variable <- "Profit"
+
+proyecto_profit$resumen$grupo <- "Category"
+
+proyecto_profit$resumen$operacion <- "suma"
+
+proyecto_profit$grafico$x <- "Discount"
+
+proyecto_profit$grafico$y <- "Profit"
+
+proyecto_profit$grafico$grupo <- "Category"
+
+proyecto_profit$modelo$respuesta <- "Profit"
+
+proyecto_profit$modelo$explicativas <- "Discount"
+```
+
+Podemos inspeccionar su estructura:
+
+```{r}
+str(proyecto_profit)
+```
+
+La nueva especificación conserva los componentes principales del proyecto original, pero ahora describe un análisis de ganancias y descuentos.
+
+Es importante observar que hemos cambiado también la operación del resumen de `"promedio"` a `"suma"`.
+
+La especificación describe lo que queremos hacer, pero todavía no calcula la suma ni construye el gráfico o el modelo.
+
+## Solución 4. Comprobar las variables
+
+Primero extraemos los nombres de las variables:
+
+```{r}
+variables_proyecto <- unlist(
+  proyecto$variables
+)
+```
+
+Comprobamos si existen en el data frame:
+
+```{r}
+variables_proyecto %in% names(superstore)
+```
+
+Y verificamos si todas están presentes:
+
+```{r}
+all(
+  variables_proyecto %in% names(superstore)
+)
+```
+
+En el experimento realizado, las tres variables originales existen en `superstore`, por lo que la comprobación devuelve `TRUE`.
+
+Después cambiamos el nombre de la variable de agrupación:
+
+```{r}
+proyecto$variables$agrupacion <- "Categoria"
+```
+
+Volvemos a extraer los nombres y comprobamos:
+
+```{r}
+variables_proyecto <- unlist(
+  proyecto$variables
+)
+
+variables_proyecto %in% names(superstore)
+
+all(
+  variables_proyecto %in% names(superstore)
+)
+```
+
+La comprobación individual devuelve:
+
+```text
+TRUE TRUE FALSE
+```
+
+Y `all()` devuelve:
+
+```text
+FALSE
+```
+
+Esto ocurre porque `Categoria` no coincide con el nombre de ninguna columna del data frame.
+
+Validar la especificación antes de ejecutar el análisis permite detectar inconsistencias y evitar errores posteriores.
+
+Pero hay algo más interesante: las pruebas también nos ayudan a comprender el programa.
+
+Al comprobar los nombres de las variables aprendemos cómo están identificadas las columnas de los datos y qué condiciones debe cumplir nuestra especificación.
+
+Las pruebas no son solamente una comprobación final; también forman parte del proceso de comprensión y diseño del programa.
+
+Una prueba bien elegida puede ayudarnos a descubrir cómo funcionan los datos, qué tipos estamos utilizando y qué condiciones deben cumplirse para que una función pueda trabajar correctamente.
+
+Debemos recordar, sin embargo, que una prueba comprueba una condición concreta. Que esta prueba devuelva `TRUE` no significa que todo el programa esté libre de errores.
+
+## Solución 5. Pensar en entradas y salidas
+
+Nuestro programa recibirá dos entradas.
+
+**Los datos**
+
+El data frame contiene la información que necesitamos para realizar el análisis.
+
+Las funciones de resumen, gráfico y modelado utilizarán esos datos para producir sus respectivos resultados.
+
+**La especificación**
+
+La especificación contiene las instrucciones y los argumentos necesarios para realizar cada operación.
+
+Por ejemplo, indica qué variable queremos resumir, cómo debemos agruparla, qué variables utilizaremos en el gráfico y qué relación queremos estudiar mediante un modelo.
+
+La especificación no contiene los resultados. Describe las operaciones que el programa debe realizar.
+
+**Los resultados**
+
+El programa debería devolver:
+
+- una tabla con el resumen solicitado;
+- un gráfico con la representación de las variables;
+- un modelo ajustado con las variables especificadas.
+
+**¿Por qué organizar los resultados en una lista?**
+
+Porque una lista permite reunir diferentes objetos en una única estructura.
+
+En nuestro caso, los resultados pueden ser de diferentes tipos: una tabla, un gráfico y un modelo estadístico.
+
+Una lista permite conservarlos organizados y acceder a cada uno por su nombre.
+
+Por ejemplo:
+
+```r
+resultados <- list(
+  resumen = resultado_resumen,
+  grafico = resultado_grafico,
+  modelo = resultado_modelo
+)
+```
+
+Así podemos devolver un único objeto que reúna todos los productos del análisis, sin perder la posibilidad de trabajar con cada uno por separado.
+
+# 13. Cierre
+
+En este capítulo hemos pasado de construir funciones individuales a diseñar la estructura de un proyecto que puede reunirlas.
+
+Hemos utilizado listas anidadas para describir un análisis, inspeccionado sus componentes, modificado sus valores y comprobado que las variables especificadas existen en los datos.
+
+También hemos diseñado una estructura para organizar los resultados que esperamos obtener.
+
+Todavía no tenemos un programa completo, pero ya sabemos qué información necesita y qué productos debe generar.
+
+Esta separación entre datos, especificación y resultados constituye la base de la arquitectura que construiremos en los próximos capítulos.
+
+En el siguiente capítulo comenzaremos a transformar este diseño en componentes funcionales.
+
+La pregunta será:
+
+**¿Cómo podemos construir cada pieza del proyecto para que después pueda integrarse con las demás?**
