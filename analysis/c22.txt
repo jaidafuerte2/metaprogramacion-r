@@ -1,0 +1,1082 @@
+---
+title: "22. Construir las piezas pequeñas"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| message: false
+#| echo: false
+ 
+library(tidyverse)
+#library(dplyr)
+#library(ggplot2)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+
+
+options(scipen = 999)
+```
+
+# 1. El problema: una función que hace demasiado
+
+En el capítulo anterior comenzamos a diseñar nuestro proyecto de análisis.
+
+Creamos una especificación llamada `proyecto`, organizada mediante listas anidadas. En ella describimos:
+
+- Los datos que queremos utilizar.
+- Las variables que intervienen.
+- El resumen que queremos calcular.
+- El gráfico que queremos construir.
+- El modelo que queremos ajustar.
+
+También aprendimos algo importante: una especificación puede describir un análisis sin ejecutarlo.
+
+Ahora queremos avanzar.
+
+Imaginemos que queremos construir una función llamada:
+
+`proyecto_bayesiano()`
+
+Esta función debería recibir una especificación y realizar todo el trabajo:
+
+1. Identificar los datos.
+2. Construir una fórmula.
+3. Calcular estadísticas descriptivas.
+4. Crear gráficos.
+5. Construir un pipeline.
+6. Ajustar un modelo.
+7. Ajustar un modelo bayesiano.
+8. Organizar los resultados.
+
+Podríamos intentar escribir todo dentro de una única función.
+
+Sin embargo, eso produciría una función difícil de comprender, probar y modificar.
+
+Por ejemplo:
+
+```r
+proyecto_bayesiano <- function(...) {
+
+  # Cargar datos
+
+  # Validar variables
+
+  # Construir fórmula
+
+  # Calcular resumen
+
+  # Crear gráfico
+
+  # Construir pipeline
+
+  # Ajustar modelo
+
+  # Ajustar modelo bayesiano
+
+  # Organizar resultados
+
+}
+```
+
+El problema no es que R no pueda ejecutar este programa.
+
+El problema es que estamos reuniendo demasiadas responsabilidades en un solo lugar.
+
+¿Qué ocurriría si queremos cambiar únicamente la manera de construir los gráficos?
+
+Tendríamos que intervenir en una función que también contiene el código para los resúmenes y los modelos.
+
+Podemos buscar una solución mejor.
+
+# 2. La idea: dividir el problema
+
+En lugar de construir una función gigantesca, vamos a construir varias funciones pequeñas.
+
+Cada función tendrá una responsabilidad específica.
+
+Nuestro primer conjunto de herramientas será:
+
+- `crear_formula()`: construye una fórmula.
+- `analisis_descriptivo()`: calcula un resumen de los datos.
+- `crear_grafico()`: construye un gráfico.
+
+La arquitectura inicial será:
+
+```text
+              DATOS
+                |
+       -------------------
+       |        |        |
+       v        v        v
+   RESUMEN   GRÁFICO   FÓRMULA
+       |        |        |
+       v        v        v
+  RESULTADO  RESULTADO  MODELO
+```
+
+Más adelante agregaremos nuevas funciones.
+
+Por ahora queremos construir y probar cada pieza por separado.
+
+Hay una idea importante detrás de esta decisión:
+
+**Una función pequeña puede utilizarse de manera independiente y también puede convertirse en una pieza de una función más grande.**
+
+# 3. Primera pieza: crear_formula()
+
+Comencemos por algo que ya conocemos.
+
+En capítulos anteriores estudiamos cómo construir fórmulas programáticamente.
+
+Por ejemplo, podemos utilizar:
+
+```r
+reformulate(
+  termlabels = "Sales",
+  response = "Profit"
+)
+```
+
+El resultado es una fórmula equivalente a:
+
+```r
+Profit ~ Sales
+```
+
+Ahora imaginemos que queremos construir diferentes fórmulas sin escribirlas manualmente.
+
+Podemos crear una función.
+
+## 3.1. Construir la función
+
+```{r}
+crear_formula <- function(respuesta, explicativas) {
+
+  if (!is.character(respuesta) ||
+      length(respuesta) != 1 ||
+      is.na(respuesta) ||
+      !nzchar(respuesta)) {
+
+    stop("La respuesta debe ser un nombre de variable.")
+
+  }
+
+  if (!is.character(explicativas) ||
+      length(explicativas) == 0 ||
+      anyNA(explicativas) ||
+      any(!nzchar(explicativas))) {
+
+    stop("Debes proporcionar variables explicativas.")
+
+  }
+
+  if (anyDuplicated(explicativas)) {
+
+    stop("Las variables explicativas no deben repetirse.")
+
+  }
+
+  reformulate(
+    termlabels = explicativas,
+    response = respuesta
+  )
+
+}
+```
+
+Hemos construido una función que recibe dos argumentos:
+
+- `respuesta`: variable que queremos explicar.
+- `explicativas`: variables que utilizaremos para explicar la respuesta.
+
+La función utiliza `reformulate()` para construir la fórmula.
+
+También incorporamos algunas comprobaciones para evitar entradas incorrectas.
+
+## 3.2. Probar la función
+
+Construyamos una primera fórmula:
+
+```{r}
+formula_profit <- crear_formula(
+  respuesta = "Profit",
+  explicativas = "Sales"
+)
+
+formula_profit
+```
+
+Ahora probemos con dos variables explicativas:
+
+```{r}
+formula_profit_2 <- crear_formula(
+  respuesta = "Profit",
+  explicativas = c("Sales", "Discount")
+)
+
+formula_profit_2
+```
+
+Inspeccionemos los objetos:
+
+```{r}
+class(formula_profit)
+
+typeof(formula_profit)
+
+all.vars(formula_profit)
+
+all.vars(formula_profit_2)
+```
+
+También podemos comprobar qué sucede cuando proporcionamos una entrada incorrecta:
+
+```r
+crear_formula(
+  respuesta = "Profit",
+  explicativas = character(0)
+)
+```
+
+La función debería detenerse y mostrar un mensaje de error.
+
+## 3.3. ¿Qué acabamos de construir?
+
+Hemos creado una función que transforma nombres de variables en una fórmula.
+
+Observemos la diferencia:
+
+Antes:
+
+```r
+Profit ~ Sales
+```
+
+Ahora:
+
+```r
+crear_formula("Profit", "Sales")
+```
+
+La segunda expresión permite construir la primera de manera programática.
+
+La función no realiza todavía ningún análisis estadístico.
+
+Su responsabilidad es únicamente construir una fórmula.
+
+Esta separación es importante porque podremos utilizar la misma función posteriormente para construir modelos diferentes.
+
+Por ejemplo:
+
+```{r}
+crear_formula(
+  "Sales",
+  "Discount"
+)
+```
+
+O:
+
+```{r}
+crear_formula(
+  "Profit",
+  c("Sales", "Quantity", "Discount")
+)
+```
+
+No necesitamos escribir una función diferente para cada fórmula.
+
+# 4. Segunda pieza: analisis_descriptivo()
+
+Ahora vamos a construir otra herramienta.
+
+Imaginemos que queremos responder una pregunta empresarial:
+
+**¿Cuál es la ganancia promedio de cada categoría de productos?**
+
+Podemos hacerlo directamente con dplyr.
+
+```{r}
+superstore |>
+  group_by(Category) |>
+  summarise(
+    promedio_profit = mean(Profit, na.rm = TRUE),
+    .groups = "drop"
+  )
+```
+
+Pero ¿qué ocurre si mañana queremos calcular:
+
+- La suma de las ganancias.
+- La mediana de las ventas.
+- El promedio de las ventas por segmento?
+
+Tendríamos que modificar el código.
+
+Podemos construir una función que reciba los nombres de las variables y la operación que queremos realizar.
+
+## 4.1. Construir la función
+
+```{r}
+analisis_descriptivo <- function(
+  datos,
+  variable,
+  grupo,
+  operacion = "promedio"
+) {
+
+  if (!variable %in% names(datos)) {
+    stop("La variable no existe en los datos.")
+  }
+
+  if (!grupo %in% names(datos)) {
+    stop("La variable de agrupación no existe.")
+  }
+
+  if (!is.numeric(datos[[variable]])) {
+    stop("La variable de análisis debe ser numérica.")
+  }
+
+  if (!operacion %in% c(
+    "promedio",
+    "suma",
+    "mediana"
+  )) {
+
+    stop("Operación no reconocida.")
+
+  }
+
+  datos |>
+    group_by(.data[[grupo]]) |>
+    summarise(
+
+      valor = switch(
+
+        operacion,
+
+        promedio = mean(
+          .data[[variable]],
+          na.rm = TRUE
+        ),
+
+        suma = sum(
+          .data[[variable]],
+          na.rm = TRUE
+        ),
+
+        mediana = median(
+          .data[[variable]],
+          na.rm = TRUE
+        )
+
+      ),
+
+      .groups = "drop"
+
+    )
+
+}
+```
+
+Aquí aparecen algunos elementos que ya conocemos.
+
+Primero:
+
+`datos[[variable]]`
+
+Permite acceder a una columna utilizando el nombre almacenado en una variable.
+
+Segundo:
+
+`.data[[variable]]`
+
+Es la forma de acceso programático que utilizamos dentro de dplyr.
+
+Tercero:
+
+`switch()`
+
+Permite seleccionar una operación dependiendo del valor recibido.
+
+La función puede realizar tres operaciones:
+
+- promedio;
+- suma;
+- mediana.
+
+No estamos construyendo todavía un lenguaje de análisis. Estamos creando una función especializada que acepta diferentes parámetros.
+
+## 4.2. Calcular el promedio de las ganancias
+
+```{r}
+resumen_profit <- analisis_descriptivo(
+
+  datos = superstore,
+
+  variable = "Profit",
+
+  grupo = "Category",
+
+  operacion = "promedio"
+
+)
+
+resumen_profit
+```
+
+## 4.3. Calcular la suma de las ganancias
+
+```{r}
+suma_profit <- analisis_descriptivo(
+
+  datos = superstore,
+
+  variable = "Profit",
+
+  grupo = "Category",
+
+  operacion = "suma"
+
+)
+
+suma_profit
+```
+
+## 4.4. Calcular la mediana de las ventas
+
+```{r}
+mediana_sales <- analisis_descriptivo(
+
+  datos = superstore,
+
+  variable = "Sales",
+
+  grupo = "Segment",
+
+  operacion = "mediana"
+
+)
+
+mediana_sales
+```
+
+## 4.5. Inspeccionar los resultados
+
+```{r}
+class(resumen_profit)
+
+names(resumen_profit)
+
+str(resumen_profit)
+```
+
+Observemos algo interesante.
+
+Las tres llamadas utilizan exactamente la misma función.
+
+Lo único que cambia es la información que recibe.
+
+Esto significa que hemos separado dos cosas:
+
+**La operación que realiza la función y los datos concretos sobre los que trabaja.**
+
+Esta separación será fundamental para nuestro proyecto.
+
+# 5. Tercera pieza: crear_grafico()
+
+Ya podemos construir fórmulas y calcular resúmenes.
+
+Ahora necesitamos otra herramienta: una función para crear gráficos.
+
+Imaginemos que queremos estudiar la relación entre ventas y ganancias.
+
+Podemos escribir:
+
+```{r}
+ggplot(
+  superstore,
+  aes(x = Sales, y = Profit)
+) +
+  geom_point()
+```
+
+Pero queremos que la función pueda trabajar con diferentes variables.
+
+Por ejemplo:
+
+- Sales frente a Profit.
+- Discount frente a Sales.
+- Sales frente a Profit, diferenciando las categorías.
+
+## 5.1. Construir la función
+
+```{r}
+crear_grafico <- function(
+  datos,
+  x,
+  y,
+  grupo = NULL
+) {
+
+  if (!x %in% names(datos)) {
+    stop("La variable x no existe.")
+  }
+
+  if (!y %in% names(datos)) {
+    stop("La variable y no existe.")
+  }
+
+  if (!is.numeric(datos[[x]]) ||
+      !is.numeric(datos[[y]])) {
+
+    stop("Las variables x e y deben ser numéricas.")
+
+  }
+
+  if (!is.null(grupo) &&
+      !grupo %in% names(datos)) {
+
+    stop("La variable de agrupación no existe.")
+
+  }
+
+  grafico <- ggplot(
+    datos,
+    aes(
+      x = .data[[x]],
+      y = .data[[y]]
+    )
+  ) +
+
+    geom_point(alpha = 0.5) +
+
+    labs(
+      x = x,
+      y = y,
+      title = paste(y, "frente a", x)
+    ) +
+
+    theme_minimal()
+
+  if (!is.null(grupo)) {
+
+    grafico <- grafico +
+      aes(color = .data[[grupo]])
+
+  }
+
+  grafico
+
+}
+```
+
+Esta función recibe:
+
+- Un data frame.
+- El nombre de la variable del eje X.
+- El nombre de la variable del eje Y.
+- Opcionalmente, una variable para diferenciar los grupos.
+
+La función construye un objeto ggplot y lo devuelve.
+
+Observa que no utilizamos `print()` dentro de la función.
+
+Esto es deliberado.
+
+Queremos que la función devuelva el gráfico para que podamos guardarlo, inspeccionarlo o utilizarlo posteriormente.
+
+## 5.2. Crear un gráfico de ventas y ganancias
+
+```{r}
+grafico_profit <- crear_grafico(
+
+  datos = superstore,
+
+  x = "Sales",
+
+  y = "Profit"
+
+)
+
+grafico_profit
+```
+
+## 5.3. Diferenciar las categorías
+
+```{r}
+grafico_category <- crear_grafico(
+
+  datos = superstore,
+
+  x = "Sales",
+
+  y = "Profit",
+
+  grupo = "Category"
+
+)
+
+grafico_category
+```
+
+## 5.4. Cambiar las variables
+
+```{r}
+grafico_discount <- crear_grafico(
+
+  datos = superstore,
+
+  x = "Discount",
+
+  y = "Sales",
+
+  grupo = "Segment"
+
+)
+
+grafico_discount
+```
+
+## 5.5. Inspeccionar el objeto
+
+```{r}
+class(grafico_profit)
+
+names(grafico_profit)
+
+grafico_profit$mapping
+```
+
+Recordemos algo que ya estudiamos anteriormente:
+
+Un gráfico de ggplot2 no es solamente una imagen.
+
+Es un objeto que contiene información sobre los datos, las variables utilizadas, las capas y otros elementos necesarios para construir la visualización.
+
+Por eso podemos devolverlo desde una función y trabajar con él posteriormente.
+
+# 6. ¿Por qué dividir el programa en funciones?
+
+Ahora tenemos tres funciones:
+
+```text
+crear_formula()
+       |
+       v
+   formula
+
+
+analisis_descriptivo()
+       |
+       v
+    resumen
+
+
+crear_grafico()
+       |
+       v
+    gráfico
+```
+
+Cada función realiza una tarea específica.
+
+Podemos probarlas independientemente.
+
+También podemos modificar una sin tener que reescribir las otras.
+
+Por ejemplo:
+
+Si mañana queremos cambiar la apariencia de nuestros gráficos, modificaremos `crear_grafico()`.
+
+Si queremos incorporar una nueva operación descriptiva, modificaremos `analisis_descriptivo()`.
+
+Si queremos ampliar la construcción de fórmulas, modificaremos `crear_formula()`.
+
+Esta organización reduce la cantidad de código que debemos comprender cada vez que realizamos un cambio.
+
+## 6.1. Las funciones también son objetos
+
+Aquí recuperamos una idea de los primeros capítulos.
+
+En R, las funciones son objetos.
+
+Podemos asignarlas a nombres:
+
+```{r}
+mi_funcion <- crear_formula
+
+mi_funcion(
+  "Profit",
+  "Sales"
+)
+```
+
+Podemos inspeccionarlas:
+
+```{r}
+typeof(crear_formula)
+
+class(crear_formula)
+```
+
+Y podemos utilizarlas como componentes de otras funciones.
+
+Por ejemplo, imaginemos que queremos construir una función que reciba una función de análisis como argumento.
+
+```r
+ejecutar_analisis <- function(
+  funcion,
+  datos,
+  ...
+) {
+
+  funcion(
+    datos = datos,
+    ...
+  )
+
+}
+```
+
+Ahora podemos utilizarla:
+
+```r
+ejecutar_analisis(
+
+  funcion = analisis_descriptivo,
+
+  datos = superstore,
+
+  variable = "Profit",
+
+  grupo = "Category",
+
+  operacion = "promedio"
+
+)
+```
+
+La función `ejecutar_analisis()` no necesita conocer los detalles internos de `analisis_descriptivo()`.
+
+Simplemente recibe una función y la ejecuta con los argumentos proporcionados.
+
+Esta es una de las razones por las que las funciones pequeñas pueden combinarse de maneras interesantes.
+
+# 7. Conexión con Racket
+
+Esta forma de organizar nuestro programa tiene una conexión importante con Racket.
+
+En Racket podemos definir funciones pequeñas:
+
+```racket
+(define (doble x)
+  (* x 2))
+
+(define (sumar-uno x)
+  (+ x 1))
+```
+
+Después podemos combinarlas:
+
+```racket
+(sumar-uno (doble 5))
+```
+
+El resultado es:
+
+```racket
+11
+```
+
+La idea es que cada función realiza una operación concreta y puede utilizarse como parte de una expresión más grande.
+
+En R ocurre algo semejante.
+
+Podemos definir funciones pequeñas y utilizarlas como componentes de otras funciones.
+
+Sin embargo, debemos recordar que R y Racket no tienen exactamente las mismas reglas de evaluación ni la misma organización interna.
+
+La conexión que nos interesa aquí es más sencilla:
+
+**Los programas pueden construirse mediante la combinación de componentes pequeños.**
+
+En ambos lenguajes, esta forma de trabajar permite evitar que toda la lógica quede concentrada en una única función.
+
+# 8. Aplicación a nuestro proyecto de Business Analytics
+
+Volvamos a nuestro objeto `proyecto`, construido en el capítulo 21.
+
+Recordemos su estructura:
+
+```r
+str(proyecto)
+```
+
+Contiene información sobre:
+
+- Los datos.
+- Las variables.
+- El resumen.
+- El gráfico.
+- El modelo.
+
+Ahora tenemos algunas funciones capaces de realizar las tareas descritas en esa especificación.
+
+Podemos comenzar a relacionar ambas partes.
+
+Por ejemplo, utilicemos la información de `proyecto$resumen`:
+
+```r
+resumen_proyecto <- analisis_descriptivo(
+
+  datos = superstore,
+
+  variable = proyecto$resumen$variable,
+
+  grupo = proyecto$resumen$grupo,
+
+  operacion = proyecto$resumen$operacion
+
+)
+
+resumen_proyecto
+```
+
+Observa lo que acaba de ocurrir.
+
+En lugar de escribir directamente los nombres de las variables, utilizamos la información almacenada en nuestra especificación.
+
+Hagamos lo mismo con el gráfico:
+
+```r
+grafico_proyecto <- crear_grafico(
+
+  datos = superstore,
+
+  x = proyecto$grafico$x,
+
+  y = proyecto$grafico$y,
+
+  grupo = proyecto$grafico$grupo
+
+)
+
+grafico_proyecto
+```
+
+Y ahora construyamos la fórmula:
+
+```r
+formula_proyecto <- crear_formula(
+
+  respuesta = proyecto$modelo$respuesta,
+
+  explicativas = proyecto$modelo$explicativas
+
+)
+
+formula_proyecto
+```
+
+¡Tenemos algo interesante!
+
+Nuestra especificación contiene información que puede utilizarse como argumento de diferentes funciones.
+
+La especificación describe qué queremos hacer.
+
+Las funciones saben cómo realizar cada tarea.
+
+Todavía no hemos construido un sistema que ejecute todo automáticamente, pero ya tenemos sus primeras piezas.
+
+# 9. Organizar los resultados
+
+Podemos guardar los resultados en una lista:
+
+```r
+resultados <- list(
+
+  resumen = resumen_proyecto,
+
+  grafico = grafico_proyecto,
+
+  formula = formula_proyecto
+
+)
+```
+
+Inspeccionemos:
+
+```r
+names(resultados)
+
+str(resultados)
+```
+
+También podemos acceder individualmente:
+
+```r
+resultados$resumen
+
+resultados$grafico
+
+resultados$formula
+```
+
+¿Por qué utilizar una lista?
+
+Porque nos permite agrupar resultados relacionados sin perder la identidad de cada componente.
+
+Además, podemos incorporar nuevos resultados posteriormente.
+
+Por ejemplo:
+
+```r
+resultados$nombre <- proyecto$nombre
+
+names(resultados)
+```
+
+Esta organización será útil cuando construyamos funciones que devuelvan varios resultados.
+
+En el siguiente capítulo avanzaremos hacia una cuestión más interesante:
+
+¿Cómo podemos ejecutar varias de estas piezas de manera coordinada?
+
+# 10. Ejercicios
+
+Los siguientes ejercicios buscan que experimentes con las funciones que acabamos de construir.
+
+No necesitas introducir conceptos nuevos.
+
+## Ejercicio 1. Construir otra fórmula
+
+Utiliza `crear_formula()` para construir una fórmula que represente:
+
+```r
+Sales ~ Discount
+```
+
+Después construye otra fórmula que represente:
+
+```r
+Profit ~ Sales + Quantity
+```
+
+Inspecciona ambas utilizando:
+
+```r
+all.vars()
+```
+
+**Pregunta:** ¿Necesitaste modificar la función para construir las dos fórmulas?
+
+## Ejercicio 2. Calcular otro resumen
+
+Utiliza `analisis_descriptivo()` para calcular la suma de `Profit` por `Category`.
+
+Después calcula la mediana de `Sales` por `Category`.
+
+Compara los dos resultados.
+
+**Pregunta:** ¿Qué parte del código cambió entre las dos llamadas?
+
+## Ejercicio 3. Crear otro gráfico
+
+Utiliza `crear_grafico()` para representar:
+
+- X: Discount.
+- Y: Sales.
+- Grupo: Segment.
+
+Después construye otro gráfico utilizando:
+
+- X: Sales.
+- Y: Profit.
+- Grupo: Category.
+
+**Pregunta:** ¿Qué ventajas tiene utilizar una función en lugar de escribir cada gráfico desde cero?
+
+## Ejercicio 4. Modificar una función
+
+Modifica `analisis_descriptivo()` para incorporar una nueva operación:
+
+```r
+maximo
+```
+
+La operación deberá calcular el valor máximo de la variable para cada grupo.
+
+Prueba:
+
+```r
+analisis_descriptivo(
+
+  datos = superstore,
+
+  variable = "Profit",
+
+  grupo = "Category",
+
+  operacion = "maximo"
+
+)
+```
+
+**Pregunta:** ¿Fue necesario modificar las otras funciones?
+
+## Ejercicio 5. Identificar responsabilidades
+
+Imagina que nuestro proyecto necesita incorporar tres cambios:
+
+1. Cambiar los colores de los gráficos.
+2. Incorporar el cálculo de la desviación estándar.
+3. Construir fórmulas con tres variables explicativas.
+
+Indica qué función debería modificarse en cada caso:
+
+- `crear_formula()`
+- `analisis_descriptivo()`
+- `crear_grafico()`
+
+**Pregunta:** ¿Por qué es conveniente que cada función tenga una responsabilidad específica?
+
+# 11. Cierre: ya tenemos las primeras piezas
+
+En este capítulo comenzamos a construir nuestro proyecto mediante funciones pequeñas.
+
+Creamos:
+
+- `crear_formula()`.
+- `analisis_descriptivo()`.
+- `crear_grafico()`.
+
+También comprobamos que podemos utilizar la información almacenada en una especificación para proporcionar argumentos a diferentes funciones.
+
+Esto nos permite separar dos responsabilidades:
+
+**La especificación describe el análisis.**
+
+**Las funciones realizan las operaciones.**
+
+Todavía no hemos construido un sistema que coordine automáticamente todos los componentes.
+
+Ese será nuestro siguiente paso.
+
+En el capítulo 23 comenzaremos a combinar estas piezas para construir un pipeline de análisis.
+
+La idea será avanzar desde funciones independientes hacia un proceso organizado que pueda recibir datos, ejecutar operaciones y devolver resultados.
+
+Nuestro proyecto empieza a tomar forma.

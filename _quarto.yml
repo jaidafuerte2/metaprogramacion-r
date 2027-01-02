@@ -62,7 +62,7 @@ website:
         #href: analysis/m03.qmd
         contents:
         - analysis/c21.qmd
-        #- analysis/c08.qmd
+        - analysis/c22.qmd
         #- analysis/c09.qmd
         #- analysis/c20.qmd
   page-footer: 

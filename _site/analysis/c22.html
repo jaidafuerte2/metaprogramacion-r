@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es" xml:lang="es"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.27">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>22. Construir las piezas pequeñas – Programación y metaprogramación en R</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../favicon.ico" rel="icon">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-9efd1a19f0673d5f394fb4b19d557e1c.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No se han encontrado resultados",
+    "search-matching-documents-text": "documentos encontrados",
+    "search-copy-link-title": "Copiar el enlace en la búsqueda",
+    "search-hide-matches-text": "Ocultar resultados adicionales",
+    "search-more-match-text": "resultado adicional en este documento",
+    "search-more-matches-text": "resultados adicionales en este documento",
+    "search-clear-button-title": "Borrar",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancelar",
+    "search-submit-button-title": "Enviar",
+    "search-label": "Buscar"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Programación y metaprogramación en R</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Buscar"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Navegación de palanca" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Inicio</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../analysis/c00_sobre_el_autor.html"> 
+<span class="menu-text">Sobre el autor</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../analysis/c00_proyectos.html"> 
+<span class="menu-text">Proyectos</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/jaimedavidvillafuerte/"> <i class="bi bi-linkedin" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jaidafuerte2"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://x.com/jvillafuertemd"> <i class="bi bi-twitter" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../analysis/c21.html">PARTE V — Proyecto completo.</a></li><li class="breadcrumb-item"><a href="../analysis/c22.html">22. Construir las piezas pequeñas</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Programación y metaprogramación en R - De los fundamentos del lenguaje a la construcción de herramientas para Business Analytics.</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c00_prefacio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Prefacio</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c00_sobre_el_autor.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Sobre el autor</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">PARTE I — ENTENDER CÓMO R EJECUTA CÓDIGO</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c01.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1. Las funciones son objetos</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c02.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2. ¿Dónde encuentra R una variable?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c03.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3. Los environments: la estructura detrás del alcance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c04.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4. Closures: las funciones tienen memoria</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c05.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">5. Function factories: programas que fabrican funciones</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">PARTE II — CONSTRUIR Y MANIPULAR EXPRESIONES</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c06.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">6. El código también es un objeto</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c07.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">7. <code>quote()</code>: capturar código sin ejecutarlo</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c08.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">8. eval(): volver a convertir código en acción</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c09.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">9. Construir llamadas y nombres</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c10.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">10. Manipular código</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">PARTE III — CONSTRUIR ANÁLISIS.</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c11.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">11. De expresiones a fórmulas</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c12.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">12. Cuando los nombres de las variables también son datos</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c13.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">13. Programar con dplyr</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c14.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">14. Construir gráficos y pipelines</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c15.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">15. Construir modelos estadísticos</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">PARTE IV — CONSTRUIR UN MINILENGUAJES.</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c16.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">16. ¿Qué es realmente un lenguaje?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c17.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">17. Diseñar una especificación de análisis</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c18.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">18. El intérprete: convertir instrucciones en acciones</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c19.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">19. Construir un lenguaje para análisis</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c20.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">20. analizar(): nuestro primer lenguaje útil</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">PARTE V — Proyecto completo.</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Alternar sección">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c21.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">21. Diseñar el proyecto</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analysis/c22.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">22. Construir las piezas pequeñas</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">En esta página</h2>
+   
+  <ul>
+  <li><a href="#introducción" id="toc-introducción" class="nav-link active" data-scroll-target="#introducción">22.1. Introducción</a></li>
+  <li><a href="#preparar-el-entorno" id="toc-preparar-el-entorno" class="nav-link" data-scroll-target="#preparar-el-entorno">22.2. Preparar el entorno</a></li>
+  <li><a href="#construir-una-función-para-crear-fórmulas" id="toc-construir-una-función-para-crear-fórmulas" class="nav-link" data-scroll-target="#construir-una-función-para-crear-fórmulas">22.3. Construir una función para crear fórmulas</a>
+  <ul class="collapse">
+  <li><a href="#crear-nuestra-función" id="toc-crear-nuestra-función" class="nav-link" data-scroll-target="#crear-nuestra-función">Crear nuestra función</a></li>
+  <li><a href="#construir-diferentes-fórmulas" id="toc-construir-diferentes-fórmulas" class="nav-link" data-scroll-target="#construir-diferentes-fórmulas">Construir diferentes fórmulas</a></li>
+  </ul></li>
+  <li><a href="#construir-una-función-para-análisis-descriptivo" id="toc-construir-una-función-para-análisis-descriptivo" class="nav-link" data-scroll-target="#construir-una-función-para-análisis-descriptivo">22.4. Construir una función para análisis descriptivo</a>
+  <ul class="collapse">
+  <li><a href="#crear-analisis_descriptivo" id="toc-crear-analisis_descriptivo" class="nav-link" data-scroll-target="#crear-analisis_descriptivo">Crear analisis_descriptivo()</a></li>
+  <li><a href="#comprender-switch" id="toc-comprender-switch" class="nav-link" data-scroll-target="#comprender-switch">Comprender switch()</a></li>
+  <li><a href="#por-qué-el-resultado-siempre-se-llama-valor" id="toc-por-qué-el-resultado-siempre-se-llama-valor" class="nav-link" data-scroll-target="#por-qué-el-resultado-siempre-se-llama-valor">¿Por qué el resultado siempre se llama valor?</a></li>
+  <li><a href="#ejecutar-la-función" id="toc-ejecutar-la-función" class="nav-link" data-scroll-target="#ejecutar-la-función">Ejecutar la función</a></li>
+  </ul></li>
+  <li><a href="#construir-una-función-para-crear-gráficos" id="toc-construir-una-función-para-crear-gráficos" class="nav-link" data-scroll-target="#construir-una-función-para-crear-gráficos">22.5. Construir una función para crear gráficos</a>
+  <ul class="collapse">
+  <li><a href="#crear-crear_grafico" id="toc-crear-crear_grafico" class="nav-link" data-scroll-target="#crear-crear_grafico">Crear crear_grafico()</a></li>
+  <li><a href="#comprender-null-y" id="toc-comprender-null-y" class="nav-link" data-scroll-target="#comprender-null-y">Comprender NULL y &amp;&amp;</a></li>
+  <li><a href="#ejecutar-la-función-1" id="toc-ejecutar-la-función-1" class="nav-link" data-scroll-target="#ejecutar-la-función-1">Ejecutar la función</a></li>
+  </ul></li>
+  <li><a href="#las-funciones-también-son-objetos" id="toc-las-funciones-también-son-objetos" class="nav-link" data-scroll-target="#las-funciones-también-son-objetos">22.6. Las funciones también son objetos</a></li>
+  <li><a href="#una-función-que-recibe-otra-función" id="toc-una-función-que-recibe-otra-función" class="nav-link" data-scroll-target="#una-función-que-recibe-otra-función">22.7. Una función que recibe otra función</a>
+  <ul class="collapse">
+  <li><a href="#comprender-los-tres-puntos" id="toc-comprender-los-tres-puntos" class="nav-link" data-scroll-target="#comprender-los-tres-puntos">Comprender los tres puntos</a></li>
+  </ul></li>
+  <li><a href="#abstracción-y-modularidad" id="toc-abstracción-y-modularidad" class="nav-link" data-scroll-target="#abstracción-y-modularidad">22.8. Abstracción y modularidad</a>
+  <ul class="collapse">
+  <li><a href="#abstracción-pensar-en-el-problema" id="toc-abstracción-pensar-en-el-problema" class="nav-link" data-scroll-target="#abstracción-pensar-en-el-problema">Abstracción: pensar en el problema</a></li>
+  <li><a href="#modularidad-organizar-la-solución" id="toc-modularidad-organizar-la-solución" class="nav-link" data-scroll-target="#modularidad-organizar-la-solución">Modularidad: organizar la solución</a></li>
+  <li><a href="#dos-ideas-complementarias" id="toc-dos-ideas-complementarias" class="nav-link" data-scroll-target="#dos-ideas-complementarias">Dos ideas complementarias</a></li>
+  </ul></li>
+  <li><a href="#relación-con-racket" id="toc-relación-con-racket" class="nav-link" data-scroll-target="#relación-con-racket">22.9. Relación con Racket</a></li>
+  <li><a href="#resumen-del-capítulo" id="toc-resumen-del-capítulo" class="nav-link" data-scroll-target="#resumen-del-capítulo">22.10. Resumen del capítulo</a></li>
+  <li><a href="#ejercicios" id="toc-ejercicios" class="nav-link" data-scroll-target="#ejercicios">22.11. Ejercicios</a>
+  <ul class="collapse">
+  <li><a href="#ejercicio-1.-construir-otra-fórmula" id="toc-ejercicio-1.-construir-otra-fórmula" class="nav-link" data-scroll-target="#ejercicio-1.-construir-otra-fórmula">Ejercicio 1. Construir otra fórmula</a></li>
+  <li><a href="#ejercicio-2.-calcular-otro-resumen" id="toc-ejercicio-2.-calcular-otro-resumen" class="nav-link" data-scroll-target="#ejercicio-2.-calcular-otro-resumen">Ejercicio 2. Calcular otro resumen</a></li>
+  <li><a href="#ejercicio-3.-crear-otro-gráfico" id="toc-ejercicio-3.-crear-otro-gráfico" class="nav-link" data-scroll-target="#ejercicio-3.-crear-otro-gráfico">Ejercicio 3. Crear otro gráfico</a></li>
+  <li><a href="#ejercicio-4.-modificar-una-función" id="toc-ejercicio-4.-modificar-una-función" class="nav-link" data-scroll-target="#ejercicio-4.-modificar-una-función">Ejercicio 4. Modificar una función</a></li>
+  <li><a href="#ejercicio-5.-identificar-responsabilidades" id="toc-ejercicio-5.-identificar-responsabilidades" class="nav-link" data-scroll-target="#ejercicio-5.-identificar-responsabilidades">Ejercicio 5. Identificar responsabilidades</a></li>
+  </ul></li>
+  <li><a href="#soluciones-y-reflexiones-sobre-los-ejercicios" id="toc-soluciones-y-reflexiones-sobre-los-ejercicios" class="nav-link" data-scroll-target="#soluciones-y-reflexiones-sobre-los-ejercicios">22.12. Soluciones y reflexiones sobre los ejercicios</a>
+  <ul class="collapse">
+  <li><a href="#ejercicio-1.-construir-otra-fórmula-1" id="toc-ejercicio-1.-construir-otra-fórmula-1" class="nav-link" data-scroll-target="#ejercicio-1.-construir-otra-fórmula-1">Ejercicio 1. Construir otra fórmula</a></li>
+  <li><a href="#ejercicio-2.-calcular-otro-resumen-1" id="toc-ejercicio-2.-calcular-otro-resumen-1" class="nav-link" data-scroll-target="#ejercicio-2.-calcular-otro-resumen-1">Ejercicio 2. Calcular otro resumen</a></li>
+  <li><a href="#ejercicio-3.-crear-otro-gráfico-1" id="toc-ejercicio-3.-crear-otro-gráfico-1" class="nav-link" data-scroll-target="#ejercicio-3.-crear-otro-gráfico-1">Ejercicio 3. Crear otro gráfico</a></li>
+  <li><a href="#ejercicio-4.-modificar-una-función-1" id="toc-ejercicio-4.-modificar-una-función-1" class="nav-link" data-scroll-target="#ejercicio-4.-modificar-una-función-1">Ejercicio 4. Modificar una función</a></li>
+  <li><a href="#ejercicio-5.-identificar-responsabilidades-1" id="toc-ejercicio-5.-identificar-responsabilidades-1" class="nav-link" data-scroll-target="#ejercicio-5.-identificar-responsabilidades-1">Ejercicio 5. Identificar responsabilidades</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../analysis/c21.html">PARTE V — Proyecto completo.</a></li><li class="breadcrumb-item"><a href="../analysis/c22.html">22. Construir las piezas pequeñas</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">22. Construir las piezas pequeñas</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="introducción" class="level2">
+<h2 class="anchored" data-anchor-id="introducción">22.1. Introducción</h2>
+<p>En el capítulo anterior comenzamos a diseñar un proyecto de análisis mediante una especificación construida con listas anidadas.</p>
+<p>La especificación contenía información sobre:</p>
+<ul>
+<li>Los datos que utilizaríamos.</li>
+<li>Las variables del análisis.</li>
+<li>Los resúmenes descriptivos.</li>
+<li>Los gráficos.</li>
+<li>El modelo estadístico.</li>
+</ul>
+<p>Sin embargo, todavía necesitamos construir las funciones que permitan ejecutar cada una de esas tareas.</p>
+<p>Nuestro objetivo en este capítulo será desarrollar algunas de esas piezas.</p>
+<p>No construiremos todavía una función que ejecute todo el proyecto. Primero necesitamos que las funciones individuales funcionen correctamente y que cada una tenga una responsabilidad clara.</p>
+<p>Construiremos tres funciones:</p>
+<ol type="1">
+<li><code>crear_formula()</code>: construirá fórmulas a partir de nombres de variables.</li>
+<li><code>analisis_descriptivo()</code>: calculará resúmenes de variables numéricas.</li>
+<li><code>crear_grafico()</code>: construirá gráficos a partir de variables seleccionadas.</li>
+</ol>
+<p>Después estudiaremos cómo una función puede recibir otra función como argumento y cómo podemos utilizar <code>...</code> para reenviar argumentos.</p>
+<p>La idea es sencilla: en lugar de construir un programa enorme, construiremos piezas pequeñas que puedan combinarse.</p>
+</section>
+<section id="preparar-el-entorno" class="level2">
+<h2 class="anchored" data-anchor-id="preparar-el-entorno">22.2. Preparar el entorno</h2>
+<p>Trabajaremos nuevamente con el conjunto de datos Superstore.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Asignar al objeto path la ruta del dataset</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>path <span class="ot">&lt;-</span> <span class="st">"superstore_sales.csv"</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Cargar los datos</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>superstore <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  path,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">guess_max =</span> <span class="dv">10000</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">show_col_types =</span> <span class="cn">FALSE</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Evitar la notación científica</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="fu">options</span>(<span class="at">scipen =</span> <span class="dv">999</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La ruta del archivo debe corresponder a la ubicación del dataset en el entorno donde ejecutemos el código.</p>
+<p>Antes de continuar, podemos observar su estructura:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">glimpse</span>(superstore)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Rows: 9,994
+Columns: 21
+$ `Row ID`        &lt;dbl&gt; 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,…
+$ `Order ID`      &lt;chr&gt; "CA-2016-152156", "CA-2016-152156", "CA-2016-138688", …
+$ `Order Date`    &lt;chr&gt; "11/8/2016", "11/8/2016", "6/12/2016", "10/11/2015", "…
+$ `Ship Date`     &lt;chr&gt; "11/11/2016", "11/11/2016", "6/16/2016", "10/18/2015",…
+$ `Ship Mode`     &lt;chr&gt; "Second Class", "Second Class", "Second Class", "Stand…
+$ `Customer ID`   &lt;chr&gt; "CG-12520", "CG-12520", "DV-13045", "SO-20335", "SO-20…
+$ `Customer Name` &lt;chr&gt; "Claire Gute", "Claire Gute", "Darrin Van Huff", "Sean…
+$ Segment         &lt;chr&gt; "Consumer", "Consumer", "Corporate", "Consumer", "Cons…
+$ Country         &lt;chr&gt; "United States", "United States", "United States", "Un…
+$ City            &lt;chr&gt; "Henderson", "Henderson", "Los Angeles", "Fort Lauderd…
+$ State           &lt;chr&gt; "Kentucky", "Kentucky", "California", "Florida", "Flor…
+$ `Postal Code`   &lt;chr&gt; "42420", "42420", "90036", "33311", "33311", "90032", …
+$ Region          &lt;chr&gt; "South", "South", "West", "South", "South", "West", "W…
+$ `Product ID`    &lt;chr&gt; "FUR-BO-10001798", "FUR-CH-10000454", "OFF-LA-10000240…
+$ Category        &lt;chr&gt; "Furniture", "Furniture", "Office Supplies", "Furnitur…
+$ `Sub-Category`  &lt;chr&gt; "Bookcases", "Chairs", "Labels", "Tables", "Storage", …
+$ `Product Name`  &lt;chr&gt; "Bush Somerset Collection Bookcase", "Hon Deluxe Fabri…
+$ Sales           &lt;dbl&gt; 261.9600, 731.9400, 14.6200, 957.5775, 22.3680, 48.860…
+$ Quantity        &lt;dbl&gt; 2, 3, 2, 5, 2, 7, 4, 6, 3, 5, 9, 4, 3, 3, 5, 3, 6, 2, …
+$ Discount        &lt;dbl&gt; 0.00, 0.00, 0.00, 0.45, 0.20, 0.00, 0.00, 0.20, 0.20, …
+$ Profit          &lt;dbl&gt; 41.9136, 219.5820, 6.8714, -383.0310, 2.5164, 14.1694,…</code></pre>
+</div>
+</div>
+</section>
+<section id="construir-una-función-para-crear-fórmulas" class="level2">
+<h2 class="anchored" data-anchor-id="construir-una-función-para-crear-fórmulas">22.3. Construir una función para crear fórmulas</h2>
+<p>Recordemos que en R las fórmulas son objetos.</p>
+<p>Por ejemplo:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>formula_profit <span class="ot">&lt;-</span> Profit <span class="sc">~</span> Sales</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>formula_profit</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Profit ~ Sales</code></pre>
+</div>
+</div>
+<p>Podemos construir una fórmula mediante <code>reformulate()</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">reformulate</span>(</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">termlabels =</span> <span class="st">"Sales"</span>,</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">response =</span> <span class="st">"Profit"</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Profit ~ Sales</code></pre>
+</div>
+</div>
+<p>El resultado representa:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>Profit <span class="sc">~</span> Sales</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La ventaja de <code>reformulate()</code> es que permite construir fórmulas utilizando nombres de variables almacenados como cadenas de caracteres.</p>
+<p>Esto resulta útil cuando queremos que una función construya fórmulas a partir de una especificación.</p>
+<section id="crear-nuestra-función" class="level3">
+<h3 class="anchored" data-anchor-id="crear-nuestra-función">Crear nuestra función</h3>
+<p>Vamos a construir <code>crear_formula()</code>.</p>
+<p>La función recibirá dos argumentos:</p>
+<ul>
+<li><code>respuesta</code>: nombre de la variable que queremos explicar.</li>
+<li><code>explicativas</code>: nombres de las variables que utilizaremos para explicar la respuesta.</li>
+</ul>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>crear_formula <span class="ot">&lt;-</span> <span class="cf">function</span>(respuesta, explicativas) {</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Validar la variable respuesta</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="sc">!</span><span class="fu">is.character</span>(respuesta) <span class="sc">||</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">length</span>(respuesta) <span class="sc">!=</span> <span class="dv">1</span> <span class="sc">||</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">is.na</span>(respuesta) <span class="sc">||</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="sc">!</span><span class="fu">nzchar</span>(respuesta)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  ) {</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"La respuesta debe ser un nombre de variable."</span>)</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Validar las variables explicativas</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    <span class="sc">!</span><span class="fu">is.character</span>(explicativas) <span class="sc">||</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">length</span>(explicativas) <span class="sc">==</span> <span class="dv">0</span> <span class="sc">||</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">anyNA</span>(explicativas) <span class="sc">||</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>    <span class="fu">any</span>(<span class="sc">!</span><span class="fu">nzchar</span>(explicativas))</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>  ) {</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"Debes proporcionar variables explicativas."</span>)</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Evitar variables repetidas</span></span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">anyDuplicated</span>(explicativas)) {</span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"Las variables explicativas no deben repetirse."</span>)</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Construir la fórmula</span></span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">reformulate</span>(</span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>    <span class="at">termlabels =</span> explicativas,</span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">response =</span> respuesta</span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Observemos que hemos incorporado varias validaciones.</p>
+<p><code>is.character()</code> comprueba que los argumentos sean cadenas de caracteres.</p>
+<p><code>length()</code> permite comprobar cuántos elementos contiene un objeto.</p>
+<p><code>is.na()</code> detecta valores ausentes.</p>
+<p><code>nzchar()</code> permite detectar cadenas vacías.</p>
+<p><code>anyNA()</code> permite comprobar si existe al menos un valor ausente.</p>
+<p><code>any()</code> permite comprobar si existe al menos un valor <code>TRUE</code> dentro de un vector lógico.</p>
+<p>Finalmente, <code>anyDuplicated()</code> permite detectar si existen elementos repetidos.</p>
+<p>Estas comprobaciones no son requisitos universales para cualquier función. Se incorporan porque corresponden a las condiciones que necesitamos para utilizar correctamente los argumentos de esta función.</p>
+</section>
+<section id="construir-diferentes-fórmulas" class="level3">
+<h3 class="anchored" data-anchor-id="construir-diferentes-fórmulas">Construir diferentes fórmulas</h3>
+<p>Probemos nuestra función:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>formula_profit <span class="ot">&lt;-</span> <span class="fu">crear_formula</span>(</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">respuesta =</span> <span class="st">"Profit"</span>,</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">explicativas =</span> <span class="st">"Sales"</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>formula_profit</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Profit ~ Sales
+&lt;environment: 0x57b2b241fe28&gt;</code></pre>
+</div>
+</div>
+<p>Ahora construiremos una fórmula con dos variables explicativas:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>formula_profit_2 <span class="ot">&lt;-</span> <span class="fu">crear_formula</span>(</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">respuesta =</span> <span class="st">"Profit"</span>,</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">explicativas =</span> <span class="fu">c</span>(<span class="st">"Sales"</span>, <span class="st">"Discount"</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>formula_profit_2</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Profit ~ Sales + Discount
+&lt;environment: 0x57b2ad6bcdf8&gt;</code></pre>
+</div>
+</div>
+<p>También podemos construir una fórmula con tres variables explicativas:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>formula_profit_3 <span class="ot">&lt;-</span> <span class="fu">crear_formula</span>(</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">respuesta =</span> <span class="st">"Profit"</span>,</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">explicativas =</span> <span class="fu">c</span>(</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Sales"</span>,</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Quantity"</span>,</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Discount"</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>formula_profit_3</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Profit ~ Sales + Quantity + Discount
+&lt;environment: 0x57b2ac70a8d8&gt;</code></pre>
+</div>
+</div>
+<p>No necesitamos modificar la función para incorporar más variables explicativas. Su argumento <code>explicativas</code> ya admite un vector de nombres.</p>
+<p>Podemos inspeccionar las fórmulas:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(formula_profit)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "formula"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(formula_profit)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "language"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">all.vars</span>(formula_profit)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Profit" "Sales" </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">all.vars</span>(formula_profit_3)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Profit"   "Sales"    "Quantity" "Discount"</code></pre>
+</div>
+</div>
+<p><code>all.vars()</code> extrae los nombres de las variables que aparecen en una fórmula o expresión.</p>
+<p>Por ejemplo, en <code>formula_profit_3</code> encontraremos:</p>
+<ul>
+<li>Profit</li>
+<li>Sales</li>
+<li>Quantity</li>
+<li>Discount</li>
+</ul>
+<p>Esto nos permite conocer qué variables intervienen en una fórmula sin tener que examinarla manualmente.</p>
+<p>Una observación importante: nuestra función comprueba que los nombres tengan una estructura válida, pero no comprueba que existan en un conjunto de datos. Para hacer esa comprobación necesitaríamos pasar también los datos a la función.</p>
+</section>
+</section>
+<section id="construir-una-función-para-análisis-descriptivo" class="level2">
+<h2 class="anchored" data-anchor-id="construir-una-función-para-análisis-descriptivo">22.4. Construir una función para análisis descriptivo</h2>
+<p>Ahora construiremos una función que permita calcular resúmenes de una variable numérica agrupada por otra variable.</p>
+<p>Podríamos escribir directamente:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>superstore <span class="sc">|&gt;</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(Category) <span class="sc">|&gt;</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio_profit =</span> <span class="fu">mean</span>(</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>      Profit,</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  Category        promedio_profit
+  &lt;chr&gt;                     &lt;dbl&gt;
+1 Furniture                  8.70
+2 Office Supplies           20.3 
+3 Technology                78.8 </code></pre>
+</div>
+</div>
+<p>El problema es que, si queremos calcular la suma, la mediana o el máximo, tendríamos que modificar el código.</p>
+<p>Podemos evitarlo construyendo una función que reciba los nombres de las variables y la operación que deseamos realizar.</p>
+<section id="crear-analisis_descriptivo" class="level3">
+<h3 class="anchored" data-anchor-id="crear-analisis_descriptivo">Crear analisis_descriptivo()</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>analisis_descriptivo <span class="ot">&lt;-</span> <span class="cf">function</span>(</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  datos,</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  variable,</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  grupo,</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">operacion =</span> <span class="st">"promedio"</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>) {</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Validar que la variable exista</span></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span>variable <span class="sc">%in%</span> <span class="fu">names</span>(datos)) {</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"La variable no existe en los datos."</span>)</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Validar que el grupo exista</span></span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span>grupo <span class="sc">%in%</span> <span class="fu">names</span>(datos)) {</span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"La variable de agrupación no existe."</span>)</span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-18"><a href="#cb26-18" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Comprobar que la variable sea numérica</span></span>
+<span id="cb26-19"><a href="#cb26-19" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.numeric</span>(datos[[variable]])) {</span>
+<span id="cb26-20"><a href="#cb26-20" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"La variable de análisis debe ser numérica."</span>)</span>
+<span id="cb26-21"><a href="#cb26-21" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb26-22"><a href="#cb26-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-23"><a href="#cb26-23" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Validar la operación</span></span>
+<span id="cb26-24"><a href="#cb26-24" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span>operacion <span class="sc">%in%</span> <span class="fu">c</span>(</span>
+<span id="cb26-25"><a href="#cb26-25" aria-hidden="true" tabindex="-1"></a>    <span class="st">"promedio"</span>,</span>
+<span id="cb26-26"><a href="#cb26-26" aria-hidden="true" tabindex="-1"></a>    <span class="st">"suma"</span>,</span>
+<span id="cb26-27"><a href="#cb26-27" aria-hidden="true" tabindex="-1"></a>    <span class="st">"mediana"</span></span>
+<span id="cb26-28"><a href="#cb26-28" aria-hidden="true" tabindex="-1"></a>  )) {</span>
+<span id="cb26-29"><a href="#cb26-29" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"Operación no reconocida."</span>)</span>
+<span id="cb26-30"><a href="#cb26-30" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb26-31"><a href="#cb26-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-32"><a href="#cb26-32" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Agrupar y resumir</span></span>
+<span id="cb26-33"><a href="#cb26-33" aria-hidden="true" tabindex="-1"></a>  datos <span class="sc">|&gt;</span></span>
+<span id="cb26-34"><a href="#cb26-34" aria-hidden="true" tabindex="-1"></a>    <span class="fu">group_by</span>(.data[[grupo]]) <span class="sc">|&gt;</span></span>
+<span id="cb26-35"><a href="#cb26-35" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(</span>
+<span id="cb26-36"><a href="#cb26-36" aria-hidden="true" tabindex="-1"></a>      <span class="at">valor =</span> <span class="cf">switch</span>(</span>
+<span id="cb26-37"><a href="#cb26-37" aria-hidden="true" tabindex="-1"></a>        operacion,</span>
+<span id="cb26-38"><a href="#cb26-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-39"><a href="#cb26-39" aria-hidden="true" tabindex="-1"></a>        <span class="at">promedio =</span> <span class="fu">mean</span>(</span>
+<span id="cb26-40"><a href="#cb26-40" aria-hidden="true" tabindex="-1"></a>          .data[[variable]],</span>
+<span id="cb26-41"><a href="#cb26-41" aria-hidden="true" tabindex="-1"></a>          <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb26-42"><a href="#cb26-42" aria-hidden="true" tabindex="-1"></a>        ),</span>
+<span id="cb26-43"><a href="#cb26-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-44"><a href="#cb26-44" aria-hidden="true" tabindex="-1"></a>        <span class="at">suma =</span> <span class="fu">sum</span>(</span>
+<span id="cb26-45"><a href="#cb26-45" aria-hidden="true" tabindex="-1"></a>          .data[[variable]],</span>
+<span id="cb26-46"><a href="#cb26-46" aria-hidden="true" tabindex="-1"></a>          <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb26-47"><a href="#cb26-47" aria-hidden="true" tabindex="-1"></a>        ),</span>
+<span id="cb26-48"><a href="#cb26-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-49"><a href="#cb26-49" aria-hidden="true" tabindex="-1"></a>        <span class="at">mediana =</span> <span class="fu">median</span>(</span>
+<span id="cb26-50"><a href="#cb26-50" aria-hidden="true" tabindex="-1"></a>          .data[[variable]],</span>
+<span id="cb26-51"><a href="#cb26-51" aria-hidden="true" tabindex="-1"></a>          <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb26-52"><a href="#cb26-52" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb26-53"><a href="#cb26-53" aria-hidden="true" tabindex="-1"></a>      ),</span>
+<span id="cb26-54"><a href="#cb26-54" aria-hidden="true" tabindex="-1"></a>      <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb26-55"><a href="#cb26-55" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb26-56"><a href="#cb26-56" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="comprender-switch" class="level3">
+<h3 class="anchored" data-anchor-id="comprender-switch">Comprender switch()</h3>
+<p>En esta función aparece una instrucción que merece nuestra atención:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="cf">switch</span>(</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  operacion,</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">promedio =</span> <span class="fu">mean</span>(datos),</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">suma =</span> <span class="fu">sum</span>(datos),</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">mediana =</span> <span class="fu">median</span>(datos),</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">maximo =</span> <span class="fu">max</span>(datos)</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>switch()</code> permite seleccionar una alternativa a partir del valor de un argumento.</p>
+<p>En nuestro caso, si <code>operacion</code> contiene <code>"promedio"</code>, se ejecutará <code>mean()</code>.</p>
+<p>Si contiene <code>"suma"</code>, se ejecutará <code>sum()</code>.</p>
+<p>Si contiene <code>"mediana"</code>, se ejecutará <code>median()</code>.</p>
+<p>Y si contiene <code>"maximo"</code>, se ejecutará <code>max()</code>.</p>
+<p>Podemos probarlo con un vector sencillo:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>profit <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">200</span>, <span class="dv">300</span>, <span class="dv">400</span>, <span class="dv">500</span>)</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>calcular <span class="ot">&lt;-</span> <span class="cf">function</span>(datos, operacion) {</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>  resultado <span class="ot">&lt;-</span> <span class="cf">switch</span>(</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>    operacion,</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio =</span> <span class="fu">mean</span>(datos),</span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">suma =</span> <span class="fu">sum</span>(datos),</span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">mediana =</span> <span class="fu">median</span>(datos),</span>
+<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">maximo =</span> <span class="fu">max</span>(datos),</span>
+<span id="cb28-15"><a href="#cb28-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-16"><a href="#cb28-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"Operación no reconocida."</span>)</span>
+<span id="cb28-17"><a href="#cb28-17" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb28-18"><a href="#cb28-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-19"><a href="#cb28-19" aria-hidden="true" tabindex="-1"></a>  resultado</span>
+<span id="cb28-20"><a href="#cb28-20" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb28-21"><a href="#cb28-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-22"><a href="#cb28-22" aria-hidden="true" tabindex="-1"></a><span class="fu">calcular</span>(profit, <span class="st">"promedio"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 300</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">calcular</span>(profit, <span class="st">"suma"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1500</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">calcular</span>(profit, <span class="st">"mediana"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 300</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">calcular</span>(profit, <span class="st">"maximo"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 500</code></pre>
+</div>
+</div>
+<p>Si solicitamos una operación que no existe:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="co"># calcular(profit, "minimo")</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Se ejecutará <code>stop()</code> y R mostrará un error.</p>
+<p>La ventaja de <code>switch()</code> es que permite organizar alternativas identificadas mediante nombres. En este caso evita escribir varias comparaciones con <code>if</code> y <code>else if</code>.</p>
+<p>Esto no significa que <code>if</code> sea incorrecto. Ambos mecanismos tienen utilidad. Cuando tenemos varias alternativas asociadas a nombres, <code>switch()</code> puede expresar la intención de forma más directa.</p>
+</section>
+<section id="por-qué-el-resultado-siempre-se-llama-valor" class="level3">
+<h3 class="anchored" data-anchor-id="por-qué-el-resultado-siempre-se-llama-valor">¿Por qué el resultado siempre se llama valor?</h3>
+<p>En nuestra función utilizamos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summarise</span>(</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">valor =</span> <span class="cf">switch</span>(...)</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>El nombre <code>valor</code> es el nombre que hemos decidido asignar a la columna del resultado.</p>
+<p>No depende de los nombres <code>promedio</code>, <code>suma</code>, <code>mediana</code> o <code>maximo</code>.</p>
+<p>Por eso, independientemente de la operación, el resultado tendrá una columna llamada <code>valor</code>.</p>
+<p>Si quisiéramos que el nombre de la columna cambiara según la operación, tendríamos que programar esa funcionalidad expresamente.</p>
+<p>Por ahora mantendremos un nombre común porque facilita la combinación de resultados posteriores.</p>
+</section>
+<section id="ejecutar-la-función" class="level3">
+<h3 class="anchored" data-anchor-id="ejecutar-la-función">Ejecutar la función</h3>
+<p>Calculemos el promedio de Profit por categoría:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>resumen_profit <span class="ot">&lt;-</span> <span class="fu">analisis_descriptivo</span>(</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">datos =</span> superstore,</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">variable =</span> <span class="st">"Profit"</span>,</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">grupo =</span> <span class="st">"Category"</span>,</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">operacion =</span> <span class="st">"promedio"</span></span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>resumen_profit</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  Category        valor
+  &lt;chr&gt;           &lt;dbl&gt;
+1 Furniture        8.70
+2 Office Supplies 20.3 
+3 Technology      78.8 </code></pre>
+</div>
+</div>
+<p>Calculemos ahora la suma:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>suma_profit <span class="ot">&lt;-</span> <span class="fu">analisis_descriptivo</span>(</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">datos =</span> superstore,</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">variable =</span> <span class="st">"Profit"</span>,</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">grupo =</span> <span class="st">"Category"</span>,</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">operacion =</span> <span class="st">"suma"</span></span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a>suma_profit</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  Category          valor
+  &lt;chr&gt;             &lt;dbl&gt;
+1 Furniture        18451.
+2 Office Supplies 122491.
+3 Technology      145455.</code></pre>
+</div>
+</div>
+<p>Y finalmente calculemos la mediana de Sales por segmento:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>mediana_sales <span class="ot">&lt;-</span> <span class="fu">analisis_descriptivo</span>(</span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">datos =</span> superstore,</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">variable =</span> <span class="st">"Sales"</span>,</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">grupo =</span> <span class="st">"Segment"</span>,</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">operacion =</span> <span class="st">"mediana"</span></span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a>mediana_sales</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  Segment     valor
+  &lt;chr&gt;       &lt;dbl&gt;
+1 Consumer     53.7
+2 Corporate    56.5
+3 Home Office  52.4</code></pre>
+</div>
+</div>
+<p>La misma función puede ejecutar tres operaciones diferentes.</p>
+<p>Podemos inspeccionar la estructura de uno de los resultados:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(resumen_profit)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "tbl_df"     "tbl"        "data.frame"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(resumen_profit)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Category" "valor"   </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(resumen_profit)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>tibble [3 × 2] (S3: tbl_df/tbl/data.frame)
+ $ Category: chr [1:3] "Furniture" "Office Supplies" "Technology"
+ $ valor   : num [1:3] 8.7 20.3 78.8</code></pre>
+</div>
+</div>
+<p>Observamos que el resultado es un tibble y que contiene dos columnas: la variable de agrupación y la columna <code>valor</code>.</p>
+</section>
+</section>
+<section id="construir-una-función-para-crear-gráficos" class="level2">
+<h2 class="anchored" data-anchor-id="construir-una-función-para-crear-gráficos">22.5. Construir una función para crear gráficos</h2>
+<p>Ahora construiremos una función para crear diagramas de dispersión.</p>
+<p>Primero observemos un gráfico sencillo:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(</span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>  superstore,</span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">aes</span>(</span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> Sales,</span>
+<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> Profit</span>
+<span id="cb50-6"><a href="#cb50-6" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb50-7"><a href="#cb50-7" aria-hidden="true" tabindex="-1"></a>) <span class="sc">+</span></span>
+<span id="cb50-8"><a href="#cb50-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="c22_files/figure-html/unnamed-chunk-18-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Podemos construir una función que reciba los nombres de las variables que queremos representar.</p>
+<p>Además, permitiremos que el usuario proporcione una variable de agrupación opcional.</p>
+<section id="crear-crear_grafico" class="level3">
+<h3 class="anchored" data-anchor-id="crear-crear_grafico">Crear crear_grafico()</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>crear_grafico <span class="ot">&lt;-</span> <span class="cf">function</span>(</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>  datos,</span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>  x,</span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>  y,</span>
+<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">grupo =</span> <span class="cn">NULL</span></span>
+<span id="cb51-6"><a href="#cb51-6" aria-hidden="true" tabindex="-1"></a>) {</span>
+<span id="cb51-7"><a href="#cb51-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-8"><a href="#cb51-8" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Validar la variable x</span></span>
+<span id="cb51-9"><a href="#cb51-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span>x <span class="sc">%in%</span> <span class="fu">names</span>(datos)) {</span>
+<span id="cb51-10"><a href="#cb51-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"La variable x no existe."</span>)</span>
+<span id="cb51-11"><a href="#cb51-11" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb51-12"><a href="#cb51-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-13"><a href="#cb51-13" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Validar la variable y</span></span>
+<span id="cb51-14"><a href="#cb51-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span>y <span class="sc">%in%</span> <span class="fu">names</span>(datos)) {</span>
+<span id="cb51-15"><a href="#cb51-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"La variable y no existe."</span>)</span>
+<span id="cb51-16"><a href="#cb51-16" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb51-17"><a href="#cb51-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-18"><a href="#cb51-18" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Comprobar que x e y sean numéricas</span></span>
+<span id="cb51-19"><a href="#cb51-19" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (</span>
+<span id="cb51-20"><a href="#cb51-20" aria-hidden="true" tabindex="-1"></a>    <span class="sc">!</span><span class="fu">is.numeric</span>(datos[[x]]) <span class="sc">||</span></span>
+<span id="cb51-21"><a href="#cb51-21" aria-hidden="true" tabindex="-1"></a>    <span class="sc">!</span><span class="fu">is.numeric</span>(datos[[y]])</span>
+<span id="cb51-22"><a href="#cb51-22" aria-hidden="true" tabindex="-1"></a>  ) {</span>
+<span id="cb51-23"><a href="#cb51-23" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"Las variables x e y deben ser numéricas."</span>)</span>
+<span id="cb51-24"><a href="#cb51-24" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb51-25"><a href="#cb51-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-26"><a href="#cb51-26" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Validar el grupo si fue proporcionado</span></span>
+<span id="cb51-27"><a href="#cb51-27" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (</span>
+<span id="cb51-28"><a href="#cb51-28" aria-hidden="true" tabindex="-1"></a>    <span class="sc">!</span><span class="fu">is.null</span>(grupo) <span class="sc">&amp;&amp;</span></span>
+<span id="cb51-29"><a href="#cb51-29" aria-hidden="true" tabindex="-1"></a>    <span class="sc">!</span>grupo <span class="sc">%in%</span> <span class="fu">names</span>(datos)</span>
+<span id="cb51-30"><a href="#cb51-30" aria-hidden="true" tabindex="-1"></a>  ) {</span>
+<span id="cb51-31"><a href="#cb51-31" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"La variable de agrupación no existe."</span>)</span>
+<span id="cb51-32"><a href="#cb51-32" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb51-33"><a href="#cb51-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-34"><a href="#cb51-34" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Construir el gráfico</span></span>
+<span id="cb51-35"><a href="#cb51-35" aria-hidden="true" tabindex="-1"></a>  grafico <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(</span>
+<span id="cb51-36"><a href="#cb51-36" aria-hidden="true" tabindex="-1"></a>    datos,</span>
+<span id="cb51-37"><a href="#cb51-37" aria-hidden="true" tabindex="-1"></a>    <span class="fu">aes</span>(</span>
+<span id="cb51-38"><a href="#cb51-38" aria-hidden="true" tabindex="-1"></a>      <span class="at">x =</span> .data[[x]],</span>
+<span id="cb51-39"><a href="#cb51-39" aria-hidden="true" tabindex="-1"></a>      <span class="at">y =</span> .data[[y]]</span>
+<span id="cb51-40"><a href="#cb51-40" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb51-41"><a href="#cb51-41" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb51-42"><a href="#cb51-42" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="fl">0.5</span>) <span class="sc">+</span></span>
+<span id="cb51-43"><a href="#cb51-43" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb51-44"><a href="#cb51-44" aria-hidden="true" tabindex="-1"></a>      <span class="at">x =</span> x,</span>
+<span id="cb51-45"><a href="#cb51-45" aria-hidden="true" tabindex="-1"></a>      <span class="at">y =</span> y,</span>
+<span id="cb51-46"><a href="#cb51-46" aria-hidden="true" tabindex="-1"></a>      <span class="at">title =</span> <span class="fu">paste</span>(y, <span class="st">"frente a"</span>, x)</span>
+<span id="cb51-47"><a href="#cb51-47" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span></span>
+<span id="cb51-48"><a href="#cb51-48" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_minimal</span>()</span>
+<span id="cb51-49"><a href="#cb51-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-50"><a href="#cb51-50" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Incorporar color si existe una variable de agrupación</span></span>
+<span id="cb51-51"><a href="#cb51-51" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(grupo)) {</span>
+<span id="cb51-52"><a href="#cb51-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-53"><a href="#cb51-53" aria-hidden="true" tabindex="-1"></a>    grafico <span class="ot">&lt;-</span> grafico <span class="sc">+</span></span>
+<span id="cb51-54"><a href="#cb51-54" aria-hidden="true" tabindex="-1"></a>      <span class="fu">aes</span>(<span class="at">color =</span> .data[[grupo]])</span>
+<span id="cb51-55"><a href="#cb51-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-56"><a href="#cb51-56" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb51-57"><a href="#cb51-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-58"><a href="#cb51-58" aria-hidden="true" tabindex="-1"></a>  grafico</span>
+<span id="cb51-59"><a href="#cb51-59" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="comprender-null-y" class="level3">
+<h3 class="anchored" data-anchor-id="comprender-null-y">Comprender NULL y &amp;&amp;</h3>
+<p>Observemos esta parte:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (</span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>  <span class="sc">!</span><span class="fu">is.null</span>(grupo) <span class="sc">&amp;&amp;</span></span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>  <span class="sc">!</span>grupo <span class="sc">%in%</span> <span class="fu">names</span>(datos)</span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a>) {</span>
+<span id="cb52-5"><a href="#cb52-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stop</span>(<span class="st">"La variable de agrupación no existe."</span>)</span>
+<span id="cb52-6"><a href="#cb52-6" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>El argumento <code>grupo</code> tiene un valor predeterminado:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>grupo <span class="ot">=</span> <span class="cn">NULL</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Esto significa que podemos llamar a la función sin proporcionar una variable de agrupación.</p>
+<p><code>NULL</code> representa la ausencia de un objeto o valor. No es lo mismo que una cadena vacía:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>grupo <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a>grupo_vacio <span class="ot">&lt;-</span> <span class="st">""</span></span>
+<span id="cb54-4"><a href="#cb54-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb54-5"><a href="#cb54-5" aria-hidden="true" tabindex="-1"></a><span class="fu">is.null</span>(grupo)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="fu">is.null</span>(grupo_vacio)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
+</div>
+<p>El primer objeto es <code>NULL</code>; el segundo es una cadena de caracteres que no contiene texto.</p>
+<p>Ahora examinemos <code>&amp;&amp;</code>.</p>
+<p>Es el operador lógico AND de evaluación corta. Para que la condición completa sea verdadera, ambas condiciones deben ser verdaderas.</p>
+<p>Pero hay un detalle importante: R evalúa primero la condición de la izquierda.</p>
+<p>Si esta resulta falsa, no necesita evaluar la condición de la derecha.</p>
+<p>Por eso:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="sc">!</span><span class="fu">is.null</span>(grupo) <span class="sc">&amp;&amp;</span></span>
+<span id="cb58-2"><a href="#cb58-2" aria-hidden="true" tabindex="-1"></a>  <span class="sc">!</span>grupo <span class="sc">%in%</span> <span class="fu">names</span>(datos)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>primero comprueba que <code>grupo</code> no sea <code>NULL</code>.</p>
+<p>Solo si existe un grupo comprueba que su nombre no esté entre las columnas de los datos.</p>
+<p>Esta característica se denomina evaluación de cortocircuito.</p>
+<p>La segunda condición también evita que intentemos comprobar la existencia de una variable de agrupación cuando el usuario no ha proporcionado ninguna.</p>
+<p>Más adelante, dentro de la función, encontramos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(grupo)) {</span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a>  grafico <span class="ot">&lt;-</span> grafico <span class="sc">+</span></span>
+<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">aes</span>(<span class="at">color =</span> .data[[grupo]])</span>
+<span id="cb59-5"><a href="#cb59-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb59-6"><a href="#cb59-6" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Aquí hacemos algo diferente: si existe una variable de agrupación, añadimos una estética de color al gráfico.</p>
+<p>Si <code>grupo</code> es <code>NULL</code>, no añadimos esa estética.</p>
+</section>
+<section id="ejecutar-la-función-1" class="level3">
+<h3 class="anchored" data-anchor-id="ejecutar-la-función-1">Ejecutar la función</h3>
+<p>Primero crearemos un gráfico sin agrupación:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>grafico_profit <span class="ot">&lt;-</span> <span class="fu">crear_grafico</span>(</span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">datos =</span> superstore,</span>
+<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> <span class="st">"Sales"</span>,</span>
+<span id="cb60-4"><a href="#cb60-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> <span class="st">"Profit"</span></span>
+<span id="cb60-5"><a href="#cb60-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb60-6"><a href="#cb60-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb60-7"><a href="#cb60-7" aria-hidden="true" tabindex="-1"></a>grafico_profit</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="c22_files/figure-html/unnamed-chunk-21-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Ahora colorearemos los puntos según la categoría:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb61"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>grafico_category <span class="ot">&lt;-</span> <span class="fu">crear_grafico</span>(</span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">datos =</span> superstore,</span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> <span class="st">"Sales"</span>,</span>
+<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> <span class="st">"Profit"</span>,</span>
+<span id="cb61-5"><a href="#cb61-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">grupo =</span> <span class="st">"Category"</span></span>
+<span id="cb61-6"><a href="#cb61-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb61-7"><a href="#cb61-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb61-8"><a href="#cb61-8" aria-hidden="true" tabindex="-1"></a>grafico_category</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="c22_files/figure-html/unnamed-chunk-22-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Y finalmente utilizaremos el segmento:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>grafico_discount <span class="ot">&lt;-</span> <span class="fu">crear_grafico</span>(</span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">datos =</span> superstore,</span>
+<span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> <span class="st">"Discount"</span>,</span>
+<span id="cb62-4"><a href="#cb62-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> <span class="st">"Sales"</span>,</span>
+<span id="cb62-5"><a href="#cb62-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">grupo =</span> <span class="st">"Segment"</span></span>
+<span id="cb62-6"><a href="#cb62-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb62-7"><a href="#cb62-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb62-8"><a href="#cb62-8" aria-hidden="true" tabindex="-1"></a>grafico_discount</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="c22_files/figure-html/unnamed-chunk-23-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>La función permite construir diferentes gráficos cambiando los argumentos, sin repetir toda la estructura de <code>ggplot()</code>.</p>
+</section>
+</section>
+<section id="las-funciones-también-son-objetos" class="level2">
+<h2 class="anchored" data-anchor-id="las-funciones-también-son-objetos">22.6. Las funciones también son objetos</h2>
+<p>Hasta ahora hemos utilizado nuestras funciones para construir fórmulas, resúmenes y gráficos.</p>
+<p>Pero hay otra característica importante: las funciones también son objetos en R.</p>
+<p>Podemos asignar una función a otro nombre:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb63"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a>mi_funcion <span class="ot">&lt;-</span> crear_formula</span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mi_funcion</span>(</span>
+<span id="cb63-4"><a href="#cb63-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Profit"</span>,</span>
+<span id="cb63-5"><a href="#cb63-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Sales"</span></span>
+<span id="cb63-6"><a href="#cb63-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Profit ~ Sales
+&lt;environment: 0x57b2ad17ff58&gt;</code></pre>
+</div>
+</div>
+<p>No hemos creado una función nueva desde cero. Simplemente hemos asignado el objeto función a otro nombre.</p>
+<p>Podemos examinar algunas de sus características:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(crear_formula)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "closure"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(crear_formula)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "function"</code></pre>
+</div>
+</div>
+<p>En este caso, <code>typeof()</code> devuelve <code>"closure"</code> y <code>class()</code> devuelve <code>"function"</code>.</p>
+<p>Una función creada mediante <code>function()</code> es una closure en R.</p>
+<p>Una closure contiene tres elementos:</p>
+<ul>
+<li>Sus argumentos formales.</li>
+<li>Su cuerpo.</li>
+<li>Su entorno de definición.</li>
+</ul>
+<p>No todas las funciones de R son closures. Por ejemplo, algunas funciones primitivas son de tipo <code>builtin</code> o <code>special</code>.</p>
+<p>Esta distinción es importante porque las funciones son objetos que podemos almacenar, pasar como argumentos y utilizar para construir otras funciones.</p>
+</section>
+<section id="una-función-que-recibe-otra-función" class="level2">
+<h2 class="anchored" data-anchor-id="una-función-que-recibe-otra-función">22.7. Una función que recibe otra función</h2>
+<p>Podemos aprovechar que las funciones son objetos para construir una función que reciba otra función como argumento.</p>
+<p>A estas funciones se las suele llamar funciones de orden superior.</p>
+<p>Construyamos un ejemplo:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a>ejecutar_analisis <span class="ot">&lt;-</span> <span class="cf">function</span>(</span>
+<span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a>  funcion,</span>
+<span id="cb69-3"><a href="#cb69-3" aria-hidden="true" tabindex="-1"></a>  datos,</span>
+<span id="cb69-4"><a href="#cb69-4" aria-hidden="true" tabindex="-1"></a>  ...</span>
+<span id="cb69-5"><a href="#cb69-5" aria-hidden="true" tabindex="-1"></a>) {</span>
+<span id="cb69-6"><a href="#cb69-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb69-7"><a href="#cb69-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">funcion</span>(</span>
+<span id="cb69-8"><a href="#cb69-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">datos =</span> datos,</span>
+<span id="cb69-9"><a href="#cb69-9" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb69-10"><a href="#cb69-10" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb69-11"><a href="#cb69-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb69-12"><a href="#cb69-12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>El argumento <code>funcion</code> recibirá una función que queremos ejecutar.</p>
+<p>El argumento <code>datos</code> recibirá el conjunto de datos.</p>
+<p>Los tres puntos <code>...</code> permitirán recibir argumentos adicionales.</p>
+<p>Después, dentro de la función, reenviamos esos argumentos a la función recibida.</p>
+<p>Probemos:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ejecutar_analisis</span>(</span>
+<span id="cb70-2"><a href="#cb70-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">funcion =</span> analisis_descriptivo,</span>
+<span id="cb70-3"><a href="#cb70-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">datos =</span> superstore,</span>
+<span id="cb70-4"><a href="#cb70-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">variable =</span> <span class="st">"Profit"</span>,</span>
+<span id="cb70-5"><a href="#cb70-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">grupo =</span> <span class="st">"Category"</span>,</span>
+<span id="cb70-6"><a href="#cb70-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">operacion =</span> <span class="st">"promedio"</span></span>
+<span id="cb70-7"><a href="#cb70-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  Category        valor
+  &lt;chr&gt;           &lt;dbl&gt;
+1 Furniture        8.70
+2 Office Supplies 20.3 
+3 Technology      78.8 </code></pre>
+</div>
+</div>
+<p>La función <code>ejecutar_analisis()</code> no necesita conocer los detalles internos de <code>analisis_descriptivo()</code>.</p>
+<p>Simplemente recibe una función y le entrega los argumentos correspondientes.</p>
+<p>Podemos explicar este comportamiento en tres pasos:</p>
+<ol type="1">
+<li>Recibimos una función mediante el argumento <code>funcion</code>.</li>
+<li>Recibimos argumentos adicionales mediante <code>...</code>.</li>
+<li>Ejecutamos la función recibida y reenviamos esos argumentos.</li>
+</ol>
+<section id="comprender-los-tres-puntos" class="level3">
+<h3 class="anchored" data-anchor-id="comprender-los-tres-puntos">Comprender los tres puntos</h3>
+<p>En R, <code>...</code> permite que una función reciba un número variable de argumentos.</p>
+<p>Por ejemplo:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a>sumar <span class="ot">&lt;-</span> <span class="cf">function</span>(a, b) {</span>
+<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a>  a <span class="sc">+</span> b</span>
+<span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb72-4"><a href="#cb72-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb72-5"><a href="#cb72-5" aria-hidden="true" tabindex="-1"></a>multiplicar <span class="ot">&lt;-</span> <span class="cf">function</span>(a, b) {</span>
+<span id="cb72-6"><a href="#cb72-6" aria-hidden="true" tabindex="-1"></a>  a <span class="sc">*</span> b</span>
+<span id="cb72-7"><a href="#cb72-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb72-8"><a href="#cb72-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb72-9"><a href="#cb72-9" aria-hidden="true" tabindex="-1"></a>ejecutar <span class="ot">&lt;-</span> <span class="cf">function</span>(funcion, ...) {</span>
+<span id="cb72-10"><a href="#cb72-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb72-11"><a href="#cb72-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">funcion</span>(...)</span>
+<span id="cb72-12"><a href="#cb72-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb72-13"><a href="#cb72-13" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb72-14"><a href="#cb72-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb72-15"><a href="#cb72-15" aria-hidden="true" tabindex="-1"></a><span class="fu">ejecutar</span>(</span>
+<span id="cb72-16"><a href="#cb72-16" aria-hidden="true" tabindex="-1"></a>  sumar,</span>
+<span id="cb72-17"><a href="#cb72-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">a =</span> <span class="dv">10</span>,</span>
+<span id="cb72-18"><a href="#cb72-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">b =</span> <span class="dv">20</span></span>
+<span id="cb72-19"><a href="#cb72-19" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 30</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ejecutar</span>(</span>
+<span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a>  multiplicar,</span>
+<span id="cb74-3"><a href="#cb74-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">a =</span> <span class="dv">10</span>,</span>
+<span id="cb74-4"><a href="#cb74-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">b =</span> <span class="dv">20</span></span>
+<span id="cb74-5"><a href="#cb74-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 200</code></pre>
+</div>
+</div>
+<p>La expresión <code>funcion(...)</code> reenvía los argumentos capturados por los tres puntos a la función que recibimos.</p>
+<p>También podemos convertir esos argumentos en una lista:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a>inspeccionar <span class="ot">&lt;-</span> <span class="cf">function</span>(...) {</span>
+<span id="cb76-2"><a href="#cb76-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb76-3"><a href="#cb76-3" aria-hidden="true" tabindex="-1"></a>  argumentos <span class="ot">&lt;-</span> <span class="fu">list</span>(...)</span>
+<span id="cb76-4"><a href="#cb76-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb76-5"><a href="#cb76-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(argumentos)</span>
+<span id="cb76-6"><a href="#cb76-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb76-7"><a href="#cb76-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">names</span>(argumentos))</span>
+<span id="cb76-8"><a href="#cb76-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb76-9"><a href="#cb76-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb76-10"><a href="#cb76-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb76-11"><a href="#cb76-11" aria-hidden="true" tabindex="-1"></a><span class="fu">inspeccionar</span>(</span>
+<span id="cb76-12"><a href="#cb76-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">variable =</span> <span class="st">"Sales"</span>,</span>
+<span id="cb76-13"><a href="#cb76-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">grupo =</span> <span class="st">"Category"</span>,</span>
+<span id="cb76-14"><a href="#cb76-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">operacion =</span> <span class="st">"promedio"</span></span>
+<span id="cb76-15"><a href="#cb76-15" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$variable
+[1] "Sales"
+
+$grupo
+[1] "Category"
+
+$operacion
+[1] "promedio"
+
+[1] "variable"  "grupo"     "operacion"</code></pre>
+</div>
+</div>
+<p><code>list(...)</code> recoge los argumentos adicionales y los organiza en una lista.</p>
+<p>Esto resulta útil cuando no sabemos de antemano cuántos argumentos recibirá una función.</p>
+<p>Hay que distinguir dos situaciones:</p>
+<ul>
+<li><code>...</code> en la definición de una función permite recibir argumentos adicionales.</li>
+<li><code>...</code> dentro de una llamada a otra función permite reenviar los argumentos recibidos.</li>
+</ul>
+<p>Esta capacidad será importante cuando construyamos funciones que coordinen varias operaciones.</p>
+</section>
+</section>
+<section id="abstracción-y-modularidad" class="level2">
+<h2 class="anchored" data-anchor-id="abstracción-y-modularidad">22.8. Abstracción y modularidad</h2>
+<p>Llegamos a una idea fundamental del capítulo.</p>
+<p>Hemos construido tres funciones:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb78"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="fu">crear_formula</span>()</span>
+<span id="cb78-2"><a href="#cb78-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb78-3"><a href="#cb78-3" aria-hidden="true" tabindex="-1"></a><span class="fu">analisis_descriptivo</span>()</span>
+<span id="cb78-4"><a href="#cb78-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb78-5"><a href="#cb78-5" aria-hidden="true" tabindex="-1"></a><span class="fu">crear_grafico</span>()</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Cada una resuelve una tarea diferente.</p>
+<p>Podríamos escribir todo el código en una sola función. Sin embargo, eso haría más difícil comprenderlo, modificarlo y reutilizarlo.</p>
+<p>Aquí aparecen dos conceptos relacionados: abstracción y modularidad.</p>
+<section id="abstracción-pensar-en-el-problema" class="level3">
+<h3 class="anchored" data-anchor-id="abstracción-pensar-en-el-problema">Abstracción: pensar en el problema</h3>
+<p>La abstracción consiste en identificar las características importantes de un problema y dejar de lado los detalles que no necesitamos considerar en ese momento.</p>
+<p>Por ejemplo, cuando utilizamos:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb79"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="fu">crear_formula</span>(</span>
+<span id="cb79-2"><a href="#cb79-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Profit"</span>,</span>
+<span id="cb79-3"><a href="#cb79-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="st">"Sales"</span>, <span class="st">"Discount"</span>)</span>
+<span id="cb79-4"><a href="#cb79-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>no necesitamos pensar en todos los pasos internos que utiliza R para construir una fórmula.</p>
+<p>Nos concentramos en lo que queremos obtener: una fórmula que represente una relación entre variables.</p>
+<p>La función nos ofrece una abstracción de ese proceso.</p>
+</section>
+<section id="modularidad-organizar-la-solución" class="level3">
+<h3 class="anchored" data-anchor-id="modularidad-organizar-la-solución">Modularidad: organizar la solución</h3>
+<p>La modularidad consiste en dividir un programa en unidades que tienen responsabilidades definidas y que pueden desarrollarse, modificarse y utilizarse de manera relativamente independiente.</p>
+<p>Por ejemplo:</p>
+<ul>
+<li>Si queremos modificar la apariencia de un gráfico, podemos modificar <code>crear_grafico()</code>.</li>
+<li>Si queremos incorporar una nueva operación descriptiva, podemos modificar <code>analisis_descriptivo()</code>.</li>
+<li>Si queremos ampliar la construcción de fórmulas, podemos modificar <code>crear_formula()</code>.</li>
+</ul>
+<p>No necesitamos modificar todas las funciones para incorporar cada cambio.</p>
+</section>
+<section id="dos-ideas-complementarias" class="level3">
+<h3 class="anchored" data-anchor-id="dos-ideas-complementarias">Dos ideas complementarias</h3>
+<p>Podemos resumir la diferencia de esta manera:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Concepto</th>
+<th>Pregunta principal</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Abstracción</td>
+<td>¿Cómo puedo pensar en el problema sin ocuparme de todos sus detalles?</td>
+</tr>
+<tr class="even">
+<td>Modularidad</td>
+<td>¿Cómo puedo organizar el código para que sus partes tengan responsabilidades definidas?</td>
+</tr>
+</tbody>
+</table>
+<p>No son conceptos exclusivos de un paradigma de programación.</p>
+<p>La abstracción y la modularidad aparecen tanto en la programación imperativa como en la funcional.</p>
+<p>Sin embargo, cuando trabajamos con funciones pequeñas y composición, podemos construir abstracciones que también facilitan la organización modular del programa.</p>
+<p>En nuestro proyecto, ambas ideas trabajan juntas.</p>
+</section>
+</section>
+<section id="relación-con-racket" class="level2">
+<h2 class="anchored" data-anchor-id="relación-con-racket">22.9. Relación con Racket</h2>
+<p>En Racket también podemos dividir un problema en funciones pequeñas.</p>
+<p>Por ejemplo:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb80"><pre class="sourceCode racket code-with-copy"><code class="sourceCode racket"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="op">(</span><span class="ex">define</span><span class="fu"> </span><span class="op">(</span>promedio x y<span class="op">)</span></span>
+<span id="cb80-2"><a href="#cb80-2" aria-hidden="true" tabindex="-1"></a>  <span class="op">(/</span> <span class="op">(+</span> x y<span class="op">)</span> <span class="dv">2</span><span class="op">))</span></span>
+<span id="cb80-3"><a href="#cb80-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb80-4"><a href="#cb80-4" aria-hidden="true" tabindex="-1"></a><span class="op">(</span><span class="ex">define</span><span class="fu"> </span><span class="op">(</span>duplicar x<span class="op">)</span></span>
+<span id="cb80-5"><a href="#cb80-5" aria-hidden="true" tabindex="-1"></a>  <span class="op">(*</span> x <span class="dv">2</span><span class="op">))</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Cada función tiene una responsabilidad concreta.</p>
+<p>También podemos construir funciones que reciban otras funciones:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb81"><pre class="sourceCode racket code-with-copy"><code class="sourceCode racket"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a><span class="op">(</span><span class="ex">define</span><span class="fu"> </span><span class="op">(</span>ejecutar funcion valor<span class="op">)</span></span>
+<span id="cb81-2"><a href="#cb81-2" aria-hidden="true" tabindex="-1"></a>  <span class="op">(</span>funcion valor<span class="op">))</span></span>
+<span id="cb81-3"><a href="#cb81-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb81-4"><a href="#cb81-4" aria-hidden="true" tabindex="-1"></a><span class="op">(</span><span class="ex">define</span><span class="fu"> </span><span class="op">(</span>duplicar x<span class="op">)</span></span>
+<span id="cb81-5"><a href="#cb81-5" aria-hidden="true" tabindex="-1"></a>  <span class="op">(*</span> x <span class="dv">2</span><span class="op">))</span></span>
+<span id="cb81-6"><a href="#cb81-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb81-7"><a href="#cb81-7" aria-hidden="true" tabindex="-1"></a><span class="op">(</span>ejecutar duplicar <span class="dv">10</span><span class="op">)</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>El resultado es:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb82"><pre class="sourceCode racket code-with-copy"><code class="sourceCode racket"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a><span class="dv">20</span></span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La idea general es similar a lo que hemos hecho en R: las funciones pueden utilizarse como valores y pueden recibirse como argumentos.</p>
+<p>Sin embargo, debemos recordar que R y Racket tienen modelos de evaluación, estructuras y características propias. La comparación sirve para comprender la idea de composición y reutilización, no para afirmar que ambos lenguajes funcionan exactamente igual.</p>
+</section>
+<section id="resumen-del-capítulo" class="level2">
+<h2 class="anchored" data-anchor-id="resumen-del-capítulo">22.10. Resumen del capítulo</h2>
+<p>En este capítulo hemos construido tres funciones que representan piezas de nuestro futuro proyecto:</p>
+<ul>
+<li><code>crear_formula()</code> construye fórmulas a partir de nombres de variables.</li>
+<li><code>analisis_descriptivo()</code> calcula diferentes resúmenes por grupo.</li>
+<li><code>crear_grafico()</code> construye gráficos a partir de variables seleccionadas.</li>
+</ul>
+<p>También hemos estudiado:</p>
+<ul>
+<li>La validación de argumentos.</li>
+<li>El uso de <code>switch()</code> para seleccionar operaciones.</li>
+<li>El significado de <code>NULL</code>.</li>
+<li>La evaluación de cortocircuito mediante <code>&amp;&amp;</code>.</li>
+<li>Las funciones como objetos.</li>
+<li>Las funciones de orden superior.</li>
+<li>El uso de <code>...</code> para recibir y reenviar argumentos.</li>
+<li>La relación entre abstracción y modularidad.</li>
+</ul>
+<p>La idea más importante es que un proyecto puede construirse a partir de funciones pequeñas que resuelven tareas concretas.</p>
+<p>Cada función debe ocuparse de una responsabilidad y ofrecer una interfaz que permita utilizarla sin conocer todos sus detalles internos.</p>
+<p>En el siguiente capítulo comenzaremos a conectar estas piezas para construir un pipeline de análisis.</p>
+</section>
+<section id="ejercicios" class="level2">
+<h2 class="anchored" data-anchor-id="ejercicios">22.11. Ejercicios</h2>
+<section id="ejercicio-1.-construir-otra-fórmula" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-1.-construir-otra-fórmula">Ejercicio 1. Construir otra fórmula</h3>
+<p>Utiliza <code>crear_formula()</code> para construir una fórmula que represente:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb83"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a>Sales <span class="sc">~</span> Discount</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Después construye otra fórmula que represente:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb84"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb84-1"><a href="#cb84-1" aria-hidden="true" tabindex="-1"></a>Profit <span class="sc">~</span> Sales <span class="sc">+</span> Quantity</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Inspecciona ambas utilizando:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb85"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb85-1"><a href="#cb85-1" aria-hidden="true" tabindex="-1"></a><span class="fu">all.vars</span>()</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Pregunta:</strong> ¿Necesitaste modificar la función para construir las dos fórmulas?</p>
+</section>
+<section id="ejercicio-2.-calcular-otro-resumen" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-2.-calcular-otro-resumen">Ejercicio 2. Calcular otro resumen</h3>
+<p>Utiliza <code>analisis_descriptivo()</code> para calcular la suma de Profit por Category.</p>
+<p>Después calcula la mediana de Sales por Category.</p>
+<p>Compara los dos resultados.</p>
+<p><strong>Pregunta:</strong> ¿Qué parte del código cambió entre las dos llamadas?</p>
+</section>
+<section id="ejercicio-3.-crear-otro-gráfico" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-3.-crear-otro-gráfico">Ejercicio 3. Crear otro gráfico</h3>
+<p>Utiliza <code>crear_grafico()</code> para representar:</p>
+<ul>
+<li>X: Discount.</li>
+<li>Y: Sales.</li>
+<li>Grupo: Segment.</li>
+</ul>
+<p>Después construye otro gráfico utilizando:</p>
+<ul>
+<li>X: Sales.</li>
+<li>Y: Profit.</li>
+<li>Grupo: Category.</li>
+</ul>
+<p><strong>Pregunta:</strong> ¿Qué ventajas tiene utilizar una función en lugar de escribir cada gráfico desde cero?</p>
+</section>
+<section id="ejercicio-4.-modificar-una-función" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-4.-modificar-una-función">Ejercicio 4. Modificar una función</h3>
+<p>Modifica <code>analisis_descriptivo()</code> para incorporar una nueva operación:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb86"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a>maximo</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La operación deberá calcular el valor máximo de la variable para cada grupo.</p>
+<p>Prueba:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb87"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb87-1"><a href="#cb87-1" aria-hidden="true" tabindex="-1"></a><span class="fu">analisis_descriptivo</span>(</span>
+<span id="cb87-2"><a href="#cb87-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">datos =</span> superstore,</span>
+<span id="cb87-3"><a href="#cb87-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">variable =</span> <span class="st">"Profit"</span>,</span>
+<span id="cb87-4"><a href="#cb87-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">grupo =</span> <span class="st">"Category"</span>,</span>
+<span id="cb87-5"><a href="#cb87-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">operacion =</span> <span class="st">"maximo"</span></span>
+<span id="cb87-6"><a href="#cb87-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Pregunta:</strong> ¿Fue necesario modificar las otras funciones?</p>
+</section>
+<section id="ejercicio-5.-identificar-responsabilidades" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-5.-identificar-responsabilidades">Ejercicio 5. Identificar responsabilidades</h3>
+<p>Imagina que nuestro proyecto necesita incorporar tres cambios:</p>
+<ol type="1">
+<li>Cambiar los colores de los gráficos.</li>
+<li>Incorporar el cálculo de la desviación estándar.</li>
+<li>Construir fórmulas con tres variables explicativas.</li>
+</ol>
+<p>Indica qué función debería modificarse en cada caso:</p>
+<ul>
+<li><code>crear_formula()</code></li>
+<li><code>analisis_descriptivo()</code></li>
+<li><code>crear_grafico()</code></li>
+</ul>
+<p><strong>Pregunta:</strong> ¿Por qué es conveniente que cada función tenga una responsabilidad específica?</p>
+</section>
+</section>
+<section id="soluciones-y-reflexiones-sobre-los-ejercicios" class="level2">
+<h2 class="anchored" data-anchor-id="soluciones-y-reflexiones-sobre-los-ejercicios">22.12. Soluciones y reflexiones sobre los ejercicios</h2>
+<section id="ejercicio-1.-construir-otra-fórmula-1" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-1.-construir-otra-fórmula-1">Ejercicio 1. Construir otra fórmula</h3>
+<p>Utilizamos <code>crear_formula()</code> para construir las dos fórmulas solicitadas:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb88"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb88-1"><a href="#cb88-1" aria-hidden="true" tabindex="-1"></a>mi_formula1 <span class="ot">&lt;-</span> <span class="fu">crear_formula</span>(</span>
+<span id="cb88-2"><a href="#cb88-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Sales"</span>,</span>
+<span id="cb88-3"><a href="#cb88-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Discount"</span></span>
+<span id="cb88-4"><a href="#cb88-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb88-5"><a href="#cb88-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb88-6"><a href="#cb88-6" aria-hidden="true" tabindex="-1"></a>mi_formula2 <span class="ot">&lt;-</span> <span class="fu">crear_formula</span>(</span>
+<span id="cb88-7"><a href="#cb88-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Profit"</span>,</span>
+<span id="cb88-8"><a href="#cb88-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="st">"Sales"</span>, <span class="st">"Quantity"</span>)</span>
+<span id="cb88-9"><a href="#cb88-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb88-10"><a href="#cb88-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb88-11"><a href="#cb88-11" aria-hidden="true" tabindex="-1"></a><span class="fu">all.vars</span>(mi_formula1)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Sales"    "Discount"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb90"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb90-1"><a href="#cb90-1" aria-hidden="true" tabindex="-1"></a><span class="fu">all.vars</span>(mi_formula2)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Profit"   "Sales"    "Quantity"</code></pre>
+</div>
+</div>
+<p>La primera fórmula contiene las variables <code>Sales</code> y <code>Discount</code>. La segunda contiene <code>Profit</code>, <code>Sales</code> y <code>Quantity</code>.</p>
+<p><strong>Respuesta:</strong> No fue necesario modificar la función. <code>crear_formula()</code> ya permite recibir una o varias variables explicativas. Cuando recibe un vector con varios nombres, <code>reformulate()</code> construye una fórmula que incorpora todas esas variables.</p>
+<p>Esto muestra una ventaja de la abstracción: podemos utilizar una misma función para construir fórmulas diferentes sin tener que escribir código específico para cada caso.</p>
+</section>
+<section id="ejercicio-2.-calcular-otro-resumen-1" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-2.-calcular-otro-resumen-1">Ejercicio 2. Calcular otro resumen</h3>
+<p>Primero calculamos la suma de <code>Profit</code> por categoría:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb92"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb92-1"><a href="#cb92-1" aria-hidden="true" tabindex="-1"></a><span class="fu">analisis_descriptivo</span>(</span>
+<span id="cb92-2"><a href="#cb92-2" aria-hidden="true" tabindex="-1"></a>  superstore,</span>
+<span id="cb92-3"><a href="#cb92-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Profit"</span>,</span>
+<span id="cb92-4"><a href="#cb92-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Category"</span>,</span>
+<span id="cb92-5"><a href="#cb92-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"suma"</span></span>
+<span id="cb92-6"><a href="#cb92-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  Category          valor
+  &lt;chr&gt;             &lt;dbl&gt;
+1 Furniture        18451.
+2 Office Supplies 122491.
+3 Technology      145455.</code></pre>
+</div>
+</div>
+<p>Resultado:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Category</th>
+<th style="text-align: right;">valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Furniture</td>
+<td style="text-align: right;">18451.27</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Office Supplies</td>
+<td style="text-align: right;">122490.80</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Technology</td>
+<td style="text-align: right;">145454.95</td>
+</tr>
+</tbody>
+</table>
+<p>Después calculamos la mediana de <code>Sales</code> por categoría:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb94"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb94-1"><a href="#cb94-1" aria-hidden="true" tabindex="-1"></a><span class="fu">analisis_descriptivo</span>(</span>
+<span id="cb94-2"><a href="#cb94-2" aria-hidden="true" tabindex="-1"></a>  superstore,</span>
+<span id="cb94-3"><a href="#cb94-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Sales"</span>,</span>
+<span id="cb94-4"><a href="#cb94-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Category"</span>,</span>
+<span id="cb94-5"><a href="#cb94-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">operacion =</span> <span class="st">"mediana"</span></span>
+<span id="cb94-6"><a href="#cb94-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  Category        valor
+  &lt;chr&gt;           &lt;dbl&gt;
+1 Furniture       182. 
+2 Office Supplies  27.4
+3 Technology      166. </code></pre>
+</div>
+</div>
+<p>Resultado:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Category</th>
+<th style="text-align: right;">valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Furniture</td>
+<td style="text-align: right;">182.220</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Office Supplies</td>
+<td style="text-align: right;">27.418</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Technology</td>
+<td style="text-align: right;">166.160</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Respuesta:</strong> Entre las dos llamadas cambiaron dos argumentos: <code>variable</code> y <code>operacion</code>.</p>
+<p>En la primera llamada analizamos <code>Profit</code> y calculamos su suma. En la segunda analizamos <code>Sales</code> y calculamos su mediana.</p>
+<p>El argumento <code>grupo</code> permaneció igual: en ambos casos agrupamos los datos por <code>Category</code>.</p>
+<p>La función no necesitó modificarse. Su comportamiento cambia según los argumentos que recibe. Esta es precisamente una de las ventajas de construir funciones reutilizables: podemos aplicar una misma operación general a distintas variables y solicitar diferentes cálculos.</p>
+</section>
+<section id="ejercicio-3.-crear-otro-gráfico-1" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-3.-crear-otro-gráfico-1">Ejercicio 3. Crear otro gráfico</h3>
+<p>Construimos el primer gráfico relacionando los descuentos con las ventas y coloreando los puntos según el segmento:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb96"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb96-1"><a href="#cb96-1" aria-hidden="true" tabindex="-1"></a><span class="fu">crear_grafico</span>(</span>
+<span id="cb96-2"><a href="#cb96-2" aria-hidden="true" tabindex="-1"></a>  superstore,</span>
+<span id="cb96-3"><a href="#cb96-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Discount"</span>,</span>
+<span id="cb96-4"><a href="#cb96-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Sales"</span>,</span>
+<span id="cb96-5"><a href="#cb96-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">grupo =</span> <span class="st">"Segment"</span></span>
+<span id="cb96-6"><a href="#cb96-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="c22_files/figure-html/unnamed-chunk-33-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Después construimos el segundo gráfico relacionando las ventas con las ganancias y coloreando los puntos según la categoría:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb97"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb97-1"><a href="#cb97-1" aria-hidden="true" tabindex="-1"></a><span class="fu">crear_grafico</span>(</span>
+<span id="cb97-2"><a href="#cb97-2" aria-hidden="true" tabindex="-1"></a>  superstore,</span>
+<span id="cb97-3"><a href="#cb97-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Sales"</span>,</span>
+<span id="cb97-4"><a href="#cb97-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Profit"</span>,</span>
+<span id="cb97-5"><a href="#cb97-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">grupo =</span> <span class="st">"Category"</span></span>
+<span id="cb97-6"><a href="#cb97-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="c22_files/figure-html/unnamed-chunk-34-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Respuesta:</strong> Utilizar una función evita tener que escribir desde cero todos los componentes de cada gráfico. En lugar de repetir el código de <code>ggplot()</code>, <code>geom_point()</code>, <code>labs()</code> y <code>theme_minimal()</code>, solamente proporcionamos los nombres de las variables que queremos representar.</p>
+<p>Además, la función mantiene una estructura común para los gráficos y permite modificar sus variables y agrupaciones mediante argumentos.</p>
+<p>Esto facilita la reutilización del código y reduce las posibilidades de introducir diferencias accidentales entre gráficos que deberían seguir el mismo criterio de presentación.</p>
+</section>
+<section id="ejercicio-4.-modificar-una-función-1" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-4.-modificar-una-función-1">Ejercicio 4. Modificar una función</h3>
+<p>Para incorporar la operación <code>maximo</code>, modificamos dos partes de <code>analisis_descriptivo()</code>.</p>
+<p>Primero, agregamos <code>"maximo"</code> a la lista de operaciones reconocidas:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb98"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb98-1"><a href="#cb98-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span>operacion <span class="sc">%in%</span> <span class="fu">c</span>(</span>
+<span id="cb98-2"><a href="#cb98-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"promedio"</span>, <span class="st">"suma"</span>, <span class="st">"mediana"</span>, <span class="st">"maximo"</span></span>
+<span id="cb98-3"><a href="#cb98-3" aria-hidden="true" tabindex="-1"></a>)) {</span>
+<span id="cb98-4"><a href="#cb98-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stop</span>(<span class="st">"Operación no reconocida."</span>)</span>
+<span id="cb98-5"><a href="#cb98-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Después, incorporamos la operación correspondiente dentro de <code>switch()</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb99"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb99-1"><a href="#cb99-1" aria-hidden="true" tabindex="-1"></a>maximo <span class="ot">=</span> <span class="fu">max</span>(</span>
+<span id="cb99-2"><a href="#cb99-2" aria-hidden="true" tabindex="-1"></a>  .data[[variable]],</span>
+<span id="cb99-3"><a href="#cb99-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb99-4"><a href="#cb99-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La parte de <code>summarise()</code> queda así:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb100"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb100-1"><a href="#cb100-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summarise</span>(</span>
+<span id="cb100-2"><a href="#cb100-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">valor =</span> <span class="cf">switch</span>(</span>
+<span id="cb100-3"><a href="#cb100-3" aria-hidden="true" tabindex="-1"></a>    operacion,</span>
+<span id="cb100-4"><a href="#cb100-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">promedio =</span> <span class="fu">mean</span>(</span>
+<span id="cb100-5"><a href="#cb100-5" aria-hidden="true" tabindex="-1"></a>      .data[[variable]],</span>
+<span id="cb100-6"><a href="#cb100-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb100-7"><a href="#cb100-7" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb100-8"><a href="#cb100-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">suma =</span> <span class="fu">sum</span>(</span>
+<span id="cb100-9"><a href="#cb100-9" aria-hidden="true" tabindex="-1"></a>      .data[[variable]],</span>
+<span id="cb100-10"><a href="#cb100-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb100-11"><a href="#cb100-11" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb100-12"><a href="#cb100-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">mediana =</span> <span class="fu">median</span>(</span>
+<span id="cb100-13"><a href="#cb100-13" aria-hidden="true" tabindex="-1"></a>      .data[[variable]],</span>
+<span id="cb100-14"><a href="#cb100-14" aria-hidden="true" tabindex="-1"></a>      <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb100-15"><a href="#cb100-15" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb100-16"><a href="#cb100-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">maximo =</span> <span class="fu">max</span>(</span>
+<span id="cb100-17"><a href="#cb100-17" aria-hidden="true" tabindex="-1"></a>      .data[[variable]],</span>
+<span id="cb100-18"><a href="#cb100-18" aria-hidden="true" tabindex="-1"></a>      <span class="at">na.rm =</span> <span class="cn">TRUE</span></span>
+<span id="cb100-19"><a href="#cb100-19" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb100-20"><a href="#cb100-20" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb100-21"><a href="#cb100-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb100-22"><a href="#cb100-22" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Al ejecutar la nueva operación:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb101"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb101-1"><a href="#cb101-1" aria-hidden="true" tabindex="-1"></a><span class="fu">analisis_descriptivo</span>(</span>
+<span id="cb101-2"><a href="#cb101-2" aria-hidden="true" tabindex="-1"></a>  superstore,</span>
+<span id="cb101-3"><a href="#cb101-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Profit"</span>,</span>
+<span id="cb101-4"><a href="#cb101-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Category"</span>,</span>
+<span id="cb101-5"><a href="#cb101-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"maximo"</span></span>
+<span id="cb101-6"><a href="#cb101-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Obtenemos:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Category</th>
+<th style="text-align: right;">valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Furniture</td>
+<td style="text-align: right;">1013.127</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Office Supplies</td>
+<td style="text-align: right;">4946.370</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Technology</td>
+<td style="text-align: right;">8399.976</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Respuesta:</strong> No fue necesario modificar las otras funciones. Solamente modificamos <code>analisis_descriptivo()</code>, porque es la responsable de realizar los cálculos descriptivos.</p>
+<p><code>crear_formula()</code> y <code>crear_grafico()</code> tienen responsabilidades diferentes y no dependen de la operación estadística que agregamos.</p>
+<p>Este ejercicio permite observar una ventaja de la modularidad: cuando cada función tiene una responsabilidad bien definida, podemos ampliar una parte del programa sin tener que modificar todas las demás.</p>
+</section>
+<section id="ejercicio-5.-identificar-responsabilidades-1" class="level3">
+<h3 class="anchored" data-anchor-id="ejercicio-5.-identificar-responsabilidades-1">Ejercicio 5. Identificar responsabilidades</h3>
+<p>Las tres modificaciones propuestas corresponden a funciones diferentes:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Modificación</th>
+<th style="text-align: left;">Función responsable</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Cambiar los colores de un gráfico</td>
+<td style="text-align: left;"><code>crear_grafico()</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Incorporar la desviación estándar</td>
+<td style="text-align: left;"><code>analisis_descriptivo()</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Construir fórmulas con tres variables explicativas</td>
+<td style="text-align: left;"><code>crear_formula()</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Respuesta y reflexión:</strong></p>
+<p>La asignación es correcta porque cada función tiene una responsabilidad específica.</p>
+<ul>
+<li><code>crear_grafico()</code> se ocupa de construir gráficos.</li>
+<li><code>analisis_descriptivo()</code> se ocupa de calcular resúmenes estadísticos.</li>
+<li><code>crear_formula()</code> se ocupa de construir fórmulas.</li>
+</ul>
+<p>Por tanto, cada modificación debe realizarse en la función que tiene la responsabilidad correspondiente.</p>
+<p>Esta reflexión permite distinguir dos conceptos relacionados: <strong>abstracción y modularidad</strong>.</p>
+<p>La abstracción consiste en identificar las características importantes de un problema y construir una representación que permita trabajar con ellas sin tener que ocuparse continuamente de todos los detalles.</p>
+<p>La modularidad consiste en organizar un programa en unidades más pequeñas, con responsabilidades definidas, que puedan desarrollarse, modificarse y mantenerse de manera independiente.</p>
+<p>Ambos conceptos se complementan. La abstracción ayuda a pensar y simplificar el problema; la modularidad ayuda a organizar la solución en componentes que colaboran entre sí.</p>
+<p>En programación funcional, como la que hemos explorado mediante Racket, la abstracción y la composición de funciones son herramientas importantes para razonar sobre los problemas. En otros contextos de programación, como el imperativo, suele destacarse especialmente la organización modular del código.</p>
+<p>Sin embargo, no son propiedades exclusivas de un paradigma o de un lenguaje. Podemos utilizar abstracción y modularidad tanto en R como en Racket, Python u otros lenguajes.</p>
+<p>La idea fundamental es que un programa bien organizado no consiste simplemente en dividir el código en partes pequeñas. También debemos procurar que cada parte tenga un propósito claro y que sus responsabilidades estén bien delimitadas.</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiado");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiado");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>De los fundamentos del lenguaje a la construcción de herramientas para Business Analytics., David Villafuerte MD, MBA.</p>
+</div>   
+    <div class="nav-footer-center">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/jaimedavidvillafuerte/">
+      <i class="bi bi-linkedin" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jaidafuerte2">
+      <i class="bi bi-github" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://x.com/jvillafuertemd">
+      <i class="bi bi-twitter" role="img">
+</i> 
+    </a>
+  </li>  
+</ul>
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

@@ -1,0 +1,1278 @@
+---
+title: "22. Construir las piezas pequeñas"
+lang: es
+format: html
+editor: visual
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| message: false
+#| echo: false
+ 
+library(tidyverse)
+#library(dplyr)
+#library(ggplot2)
+
+path <- "../data/superstore_sales.csv"
+
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+
+
+options(scipen = 999)
+```
+
+## 22.1. Introducción
+
+En el capítulo anterior comenzamos a diseñar un proyecto de análisis mediante una especificación construida con listas anidadas.
+
+La especificación contenía información sobre:
+
+- Los datos que utilizaríamos.
+- Las variables del análisis.
+- Los resúmenes descriptivos.
+- Los gráficos.
+- El modelo estadístico.
+
+Sin embargo, todavía necesitamos construir las funciones que permitan ejecutar cada una de esas tareas.
+
+Nuestro objetivo en este capítulo será desarrollar algunas de esas piezas.
+
+No construiremos todavía una función que ejecute todo el proyecto. Primero necesitamos que las funciones individuales funcionen correctamente y que cada una tenga una responsabilidad clara.
+
+Construiremos tres funciones:
+
+1. `crear_formula()`: construirá fórmulas a partir de nombres de variables.
+2. `analisis_descriptivo()`: calculará resúmenes de variables numéricas.
+3. `crear_grafico()`: construirá gráficos a partir de variables seleccionadas.
+
+Después estudiaremos cómo una función puede recibir otra función como argumento y cómo podemos utilizar `...` para reenviar argumentos.
+
+La idea es sencilla: en lugar de construir un programa enorme, construiremos piezas pequeñas que puedan combinarse.
+
+## 22.2. Preparar el entorno
+
+Trabajaremos nuevamente con el conjunto de datos Superstore.
+
+```r
+library(tidyverse)
+
+# Asignar al objeto path la ruta del dataset
+path <- "superstore_sales.csv"
+
+# Cargar los datos
+superstore <- read_csv(
+  path,
+  guess_max = 10000,
+  show_col_types = FALSE
+)
+
+# Evitar la notación científica
+options(scipen = 999)
+```
+
+La ruta del archivo debe corresponder a la ubicación del dataset en el entorno donde ejecutemos el código.
+
+Antes de continuar, podemos observar su estructura:
+
+```{r}
+glimpse(superstore)
+```
+
+## 22.3. Construir una función para crear fórmulas
+
+Recordemos que en R las fórmulas son objetos.
+
+Por ejemplo:
+
+```{r}
+formula_profit <- Profit ~ Sales
+
+formula_profit
+```
+
+Podemos construir una fórmula mediante `reformulate()`.
+
+```{r}
+reformulate(
+  termlabels = "Sales",
+  response = "Profit"
+)
+```
+
+El resultado representa:
+
+```r
+Profit ~ Sales
+```
+
+La ventaja de `reformulate()` es que permite construir fórmulas utilizando nombres de variables almacenados como cadenas de caracteres.
+
+Esto resulta útil cuando queremos que una función construya fórmulas a partir de una especificación.
+
+### Crear nuestra función
+
+Vamos a construir `crear_formula()`.
+
+La función recibirá dos argumentos:
+
+- `respuesta`: nombre de la variable que queremos explicar.
+- `explicativas`: nombres de las variables que utilizaremos para explicar la respuesta.
+
+```{r}
+crear_formula <- function(respuesta, explicativas) {
+
+  # Validar la variable respuesta
+  if (
+    !is.character(respuesta) ||
+    length(respuesta) != 1 ||
+    is.na(respuesta) ||
+    !nzchar(respuesta)
+  ) {
+    stop("La respuesta debe ser un nombre de variable.")
+  }
+
+  # Validar las variables explicativas
+  if (
+    !is.character(explicativas) ||
+    length(explicativas) == 0 ||
+    anyNA(explicativas) ||
+    any(!nzchar(explicativas))
+  ) {
+    stop("Debes proporcionar variables explicativas.")
+  }
+
+  # Evitar variables repetidas
+  if (anyDuplicated(explicativas)) {
+    stop("Las variables explicativas no deben repetirse.")
+  }
+
+  # Construir la fórmula
+  reformulate(
+    termlabels = explicativas,
+    response = respuesta
+  )
+}
+```
+
+Observemos que hemos incorporado varias validaciones.
+
+`is.character()` comprueba que los argumentos sean cadenas de caracteres.
+
+`length()` permite comprobar cuántos elementos contiene un objeto.
+
+`is.na()` detecta valores ausentes.
+
+`nzchar()` permite detectar cadenas vacías.
+
+`anyNA()` permite comprobar si existe al menos un valor ausente.
+
+`any()` permite comprobar si existe al menos un valor `TRUE` dentro de un vector lógico.
+
+Finalmente, `anyDuplicated()` permite detectar si existen elementos repetidos.
+
+Estas comprobaciones no son requisitos universales para cualquier función. Se incorporan porque corresponden a las condiciones que necesitamos para utilizar correctamente los argumentos de esta función.
+
+### Construir diferentes fórmulas
+
+Probemos nuestra función:
+
+```{r}
+formula_profit <- crear_formula(
+  respuesta = "Profit",
+  explicativas = "Sales"
+)
+
+formula_profit
+```
+
+Ahora construiremos una fórmula con dos variables explicativas:
+
+```{r}
+formula_profit_2 <- crear_formula(
+  respuesta = "Profit",
+  explicativas = c("Sales", "Discount")
+)
+
+formula_profit_2
+```
+
+También podemos construir una fórmula con tres variables explicativas:
+
+```{r}
+formula_profit_3 <- crear_formula(
+  respuesta = "Profit",
+  explicativas = c(
+    "Sales",
+    "Quantity",
+    "Discount"
+  )
+)
+
+formula_profit_3
+```
+
+No necesitamos modificar la función para incorporar más variables explicativas. Su argumento `explicativas` ya admite un vector de nombres.
+
+Podemos inspeccionar las fórmulas:
+
+```{r}
+class(formula_profit)
+
+typeof(formula_profit)
+
+all.vars(formula_profit)
+
+all.vars(formula_profit_3)
+```
+
+`all.vars()` extrae los nombres de las variables que aparecen en una fórmula o expresión.
+
+Por ejemplo, en `formula_profit_3` encontraremos:
+
+- Profit
+- Sales
+- Quantity
+- Discount
+
+Esto nos permite conocer qué variables intervienen en una fórmula sin tener que examinarla manualmente.
+
+Una observación importante: nuestra función comprueba que los nombres tengan una estructura válida, pero no comprueba que existan en un conjunto de datos. Para hacer esa comprobación necesitaríamos pasar también los datos a la función.
+
+## 22.4. Construir una función para análisis descriptivo
+
+Ahora construiremos una función que permita calcular resúmenes de una variable numérica agrupada por otra variable.
+
+Podríamos escribir directamente:
+
+```{r}
+superstore |>
+  group_by(Category) |>
+  summarise(
+    promedio_profit = mean(
+      Profit,
+      na.rm = TRUE
+    ),
+    .groups = "drop"
+  )
+```
+
+El problema es que, si queremos calcular la suma, la mediana o el máximo, tendríamos que modificar el código.
+
+Podemos evitarlo construyendo una función que reciba los nombres de las variables y la operación que deseamos realizar.
+
+### Crear analisis_descriptivo()
+
+```{r}
+analisis_descriptivo <- function(
+  datos,
+  variable,
+  grupo,
+  operacion = "promedio"
+) {
+
+  # Validar que la variable exista
+  if (!variable %in% names(datos)) {
+    stop("La variable no existe en los datos.")
+  }
+
+  # Validar que el grupo exista
+  if (!grupo %in% names(datos)) {
+    stop("La variable de agrupación no existe.")
+  }
+
+  # Comprobar que la variable sea numérica
+  if (!is.numeric(datos[[variable]])) {
+    stop("La variable de análisis debe ser numérica.")
+  }
+
+  # Validar la operación
+  if (!operacion %in% c(
+    "promedio",
+    "suma",
+    "mediana"
+  )) {
+    stop("Operación no reconocida.")
+  }
+
+  # Agrupar y resumir
+  datos |>
+    group_by(.data[[grupo]]) |>
+    summarise(
+      valor = switch(
+        operacion,
+
+        promedio = mean(
+          .data[[variable]],
+          na.rm = TRUE
+        ),
+
+        suma = sum(
+          .data[[variable]],
+          na.rm = TRUE
+        ),
+
+        mediana = median(
+          .data[[variable]],
+          na.rm = TRUE
+        )
+      ),
+      .groups = "drop"
+    )
+}
+```
+
+### Comprender switch()
+
+En esta función aparece una instrucción que merece nuestra atención:
+
+```r
+switch(
+  operacion,
+
+  promedio = mean(datos),
+
+  suma = sum(datos),
+
+  mediana = median(datos),
+
+  maximo = max(datos)
+)
+```
+
+`switch()` permite seleccionar una alternativa a partir del valor de un argumento.
+
+En nuestro caso, si `operacion` contiene `"promedio"`, se ejecutará `mean()`.
+
+Si contiene `"suma"`, se ejecutará `sum()`.
+
+Si contiene `"mediana"`, se ejecutará `median()`.
+
+Y si contiene `"maximo"`, se ejecutará `max()`.
+
+Podemos probarlo con un vector sencillo:
+
+```{r}
+profit <- c(100, 200, 300, 400, 500)
+
+calcular <- function(datos, operacion) {
+
+  resultado <- switch(
+    operacion,
+
+    promedio = mean(datos),
+
+    suma = sum(datos),
+
+    mediana = median(datos),
+
+    maximo = max(datos),
+
+    stop("Operación no reconocida.")
+  )
+
+  resultado
+}
+
+calcular(profit, "promedio")
+
+calcular(profit, "suma")
+
+calcular(profit, "mediana")
+
+calcular(profit, "maximo")
+```
+
+Si solicitamos una operación que no existe:
+
+```{r}
+# calcular(profit, "minimo")
+```
+
+Se ejecutará `stop()` y R mostrará un error.
+
+La ventaja de `switch()` es que permite organizar alternativas identificadas mediante nombres. En este caso evita escribir varias comparaciones con `if` y `else if`.
+
+Esto no significa que `if` sea incorrecto. Ambos mecanismos tienen utilidad. Cuando tenemos varias alternativas asociadas a nombres, `switch()` puede expresar la intención de forma más directa.
+
+### ¿Por qué el resultado siempre se llama valor?
+
+En nuestra función utilizamos:
+
+```r
+summarise(
+  valor = switch(...)
+)
+```
+
+El nombre `valor` es el nombre que hemos decidido asignar a la columna del resultado.
+
+No depende de los nombres `promedio`, `suma`, `mediana` o `maximo`.
+
+Por eso, independientemente de la operación, el resultado tendrá una columna llamada `valor`.
+
+Si quisiéramos que el nombre de la columna cambiara según la operación, tendríamos que programar esa funcionalidad expresamente.
+
+Por ahora mantendremos un nombre común porque facilita la combinación de resultados posteriores.
+
+### Ejecutar la función
+
+Calculemos el promedio de Profit por categoría:
+
+```{r}
+resumen_profit <- analisis_descriptivo(
+  datos = superstore,
+  variable = "Profit",
+  grupo = "Category",
+  operacion = "promedio"
+)
+
+resumen_profit
+```
+
+Calculemos ahora la suma:
+
+```{r}
+suma_profit <- analisis_descriptivo(
+  datos = superstore,
+  variable = "Profit",
+  grupo = "Category",
+  operacion = "suma"
+)
+
+suma_profit
+```
+
+Y finalmente calculemos la mediana de Sales por segmento:
+
+```{r}
+mediana_sales <- analisis_descriptivo(
+  datos = superstore,
+  variable = "Sales",
+  grupo = "Segment",
+  operacion = "mediana"
+)
+
+mediana_sales
+```
+
+
+La misma función puede ejecutar tres operaciones diferentes.
+
+Podemos inspeccionar la estructura de uno de los resultados:
+
+```{r}
+class(resumen_profit)
+
+names(resumen_profit)
+
+str(resumen_profit)
+```
+
+Observamos que el resultado es un tibble y que contiene dos columnas: la variable de agrupación y la columna `valor`.
+
+## 22.5. Construir una función para crear gráficos
+
+Ahora construiremos una función para crear diagramas de dispersión.
+
+Primero observemos un gráfico sencillo:
+
+```{r}
+ggplot(
+  superstore,
+  aes(
+    x = Sales,
+    y = Profit
+  )
+) +
+  geom_point()
+```
+
+Podemos construir una función que reciba los nombres de las variables que queremos representar.
+
+Además, permitiremos que el usuario proporcione una variable de agrupación opcional.
+
+### Crear crear_grafico()
+
+```{r}
+crear_grafico <- function(
+  datos,
+  x,
+  y,
+  grupo = NULL
+) {
+
+  # Validar la variable x
+  if (!x %in% names(datos)) {
+    stop("La variable x no existe.")
+  }
+
+  # Validar la variable y
+  if (!y %in% names(datos)) {
+    stop("La variable y no existe.")
+  }
+
+  # Comprobar que x e y sean numéricas
+  if (
+    !is.numeric(datos[[x]]) ||
+    !is.numeric(datos[[y]])
+  ) {
+    stop("Las variables x e y deben ser numéricas.")
+  }
+
+  # Validar el grupo si fue proporcionado
+  if (
+    !is.null(grupo) &&
+    !grupo %in% names(datos)
+  ) {
+    stop("La variable de agrupación no existe.")
+  }
+
+  # Construir el gráfico
+  grafico <- ggplot(
+    datos,
+    aes(
+      x = .data[[x]],
+      y = .data[[y]]
+    )
+  ) +
+    geom_point(alpha = 0.5) +
+    labs(
+      x = x,
+      y = y,
+      title = paste(y, "frente a", x)
+    ) +
+    theme_minimal()
+
+  # Incorporar color si existe una variable de agrupación
+  if (!is.null(grupo)) {
+
+    grafico <- grafico +
+      aes(color = .data[[grupo]])
+
+  }
+
+  grafico
+}
+```
+
+### Comprender NULL y &&
+
+Observemos esta parte:
+
+```r
+if (
+  !is.null(grupo) &&
+  !grupo %in% names(datos)
+) {
+  stop("La variable de agrupación no existe.")
+}
+```
+
+El argumento `grupo` tiene un valor predeterminado:
+
+```r
+grupo = NULL
+```
+
+Esto significa que podemos llamar a la función sin proporcionar una variable de agrupación.
+
+`NULL` representa la ausencia de un objeto o valor. No es lo mismo que una cadena vacía:
+
+```{r}
+grupo <- NULL
+
+grupo_vacio <- ""
+
+is.null(grupo)
+
+is.null(grupo_vacio)
+```
+
+El primer objeto es `NULL`; el segundo es una cadena de caracteres que no contiene texto.
+
+Ahora examinemos `&&`.
+
+Es el operador lógico AND de evaluación corta. Para que la condición completa sea verdadera, ambas condiciones deben ser verdaderas.
+
+Pero hay un detalle importante: R evalúa primero la condición de la izquierda.
+
+Si esta resulta falsa, no necesita evaluar la condición de la derecha.
+
+Por eso:
+
+```r
+!is.null(grupo) &&
+  !grupo %in% names(datos)
+```
+
+primero comprueba que `grupo` no sea `NULL`.
+
+Solo si existe un grupo comprueba que su nombre no esté entre las columnas de los datos.
+
+Esta característica se denomina evaluación de cortocircuito.
+
+La segunda condición también evita que intentemos comprobar la existencia de una variable de agrupación cuando el usuario no ha proporcionado ninguna.
+
+Más adelante, dentro de la función, encontramos:
+
+```r
+if (!is.null(grupo)) {
+
+  grafico <- grafico +
+    aes(color = .data[[grupo]])
+
+}
+```
+
+Aquí hacemos algo diferente: si existe una variable de agrupación, añadimos una estética de color al gráfico.
+
+Si `grupo` es `NULL`, no añadimos esa estética.
+
+### Ejecutar la función
+
+Primero crearemos un gráfico sin agrupación:
+
+```{r}
+grafico_profit <- crear_grafico(
+  datos = superstore,
+  x = "Sales",
+  y = "Profit"
+)
+
+grafico_profit
+```
+
+Ahora colorearemos los puntos según la categoría:
+
+```{r}
+grafico_category <- crear_grafico(
+  datos = superstore,
+  x = "Sales",
+  y = "Profit",
+  grupo = "Category"
+)
+
+grafico_category
+```
+
+Y finalmente utilizaremos el segmento:
+
+```{r}
+grafico_discount <- crear_grafico(
+  datos = superstore,
+  x = "Discount",
+  y = "Sales",
+  grupo = "Segment"
+)
+
+grafico_discount
+```
+
+La función permite construir diferentes gráficos cambiando los argumentos, sin repetir toda la estructura de `ggplot()`.
+
+## 22.6. Las funciones también son objetos
+
+Hasta ahora hemos utilizado nuestras funciones para construir fórmulas, resúmenes y gráficos.
+
+Pero hay otra característica importante: las funciones también son objetos en R.
+
+Podemos asignar una función a otro nombre:
+
+```{r}
+mi_funcion <- crear_formula
+
+mi_funcion(
+  "Profit",
+  "Sales"
+)
+```
+
+No hemos creado una función nueva desde cero. Simplemente hemos asignado el objeto función a otro nombre.
+
+Podemos examinar algunas de sus características:
+
+```{r}
+typeof(crear_formula)
+
+class(crear_formula)
+```
+
+En este caso, `typeof()` devuelve `"closure"` y `class()` devuelve `"function"`.
+
+Una función creada mediante `function()` es una closure en R.
+
+Una closure contiene tres elementos:
+
+- Sus argumentos formales.
+- Su cuerpo.
+- Su entorno de definición.
+
+No todas las funciones de R son closures. Por ejemplo, algunas funciones primitivas son de tipo `builtin` o `special`.
+
+Esta distinción es importante porque las funciones son objetos que podemos almacenar, pasar como argumentos y utilizar para construir otras funciones.
+
+## 22.7. Una función que recibe otra función
+
+Podemos aprovechar que las funciones son objetos para construir una función que reciba otra función como argumento.
+
+A estas funciones se las suele llamar funciones de orden superior.
+
+Construyamos un ejemplo:
+
+```{r}
+ejecutar_analisis <- function(
+  funcion,
+  datos,
+  ...
+) {
+
+  funcion(
+    datos = datos,
+    ...
+  )
+
+}
+```
+
+El argumento `funcion` recibirá una función que queremos ejecutar.
+
+El argumento `datos` recibirá el conjunto de datos.
+
+Los tres puntos `...` permitirán recibir argumentos adicionales.
+
+Después, dentro de la función, reenviamos esos argumentos a la función recibida.
+
+Probemos:
+
+```{r}
+ejecutar_analisis(
+  funcion = analisis_descriptivo,
+  datos = superstore,
+  variable = "Profit",
+  grupo = "Category",
+  operacion = "promedio"
+)
+```
+
+La función `ejecutar_analisis()` no necesita conocer los detalles internos de `analisis_descriptivo()`.
+
+Simplemente recibe una función y le entrega los argumentos correspondientes.
+
+Podemos explicar este comportamiento en tres pasos:
+
+1. Recibimos una función mediante el argumento `funcion`.
+2. Recibimos argumentos adicionales mediante `...`.
+3. Ejecutamos la función recibida y reenviamos esos argumentos.
+
+### Comprender los tres puntos
+
+En R, `...` permite que una función reciba un número variable de argumentos.
+
+Por ejemplo:
+
+```{r}
+sumar <- function(a, b) {
+  a + b
+}
+
+multiplicar <- function(a, b) {
+  a * b
+}
+
+ejecutar <- function(funcion, ...) {
+
+  funcion(...)
+
+}
+
+ejecutar(
+  sumar,
+  a = 10,
+  b = 20
+)
+
+ejecutar(
+  multiplicar,
+  a = 10,
+  b = 20
+)
+```
+
+La expresión `funcion(...)` reenvía los argumentos capturados por los tres puntos a la función que recibimos.
+
+También podemos convertir esos argumentos en una lista:
+
+```{r}
+inspeccionar <- function(...) {
+
+  argumentos <- list(...)
+
+  print(argumentos)
+
+  print(names(argumentos))
+
+}
+
+inspeccionar(
+  variable = "Sales",
+  grupo = "Category",
+  operacion = "promedio"
+)
+```
+
+`list(...)` recoge los argumentos adicionales y los organiza en una lista.
+
+Esto resulta útil cuando no sabemos de antemano cuántos argumentos recibirá una función.
+
+Hay que distinguir dos situaciones:
+
+- `...` en la definición de una función permite recibir argumentos adicionales.
+- `...` dentro de una llamada a otra función permite reenviar los argumentos recibidos.
+
+Esta capacidad será importante cuando construyamos funciones que coordinen varias operaciones.
+
+## 22.8. Abstracción y modularidad
+
+Llegamos a una idea fundamental del capítulo.
+
+Hemos construido tres funciones:
+
+```r
+crear_formula()
+
+analisis_descriptivo()
+
+crear_grafico()
+```
+
+Cada una resuelve una tarea diferente.
+
+Podríamos escribir todo el código en una sola función. Sin embargo, eso haría más difícil comprenderlo, modificarlo y reutilizarlo.
+
+Aquí aparecen dos conceptos relacionados: abstracción y modularidad.
+
+### Abstracción: pensar en el problema
+
+La abstracción consiste en identificar las características importantes de un problema y dejar de lado los detalles que no necesitamos considerar en ese momento.
+
+Por ejemplo, cuando utilizamos:
+
+```r
+crear_formula(
+  "Profit",
+  c("Sales", "Discount")
+)
+```
+
+no necesitamos pensar en todos los pasos internos que utiliza R para construir una fórmula.
+
+Nos concentramos en lo que queremos obtener: una fórmula que represente una relación entre variables.
+
+La función nos ofrece una abstracción de ese proceso.
+
+### Modularidad: organizar la solución
+
+La modularidad consiste en dividir un programa en unidades que tienen responsabilidades definidas y que pueden desarrollarse, modificarse y utilizarse de manera relativamente independiente.
+
+Por ejemplo:
+
+- Si queremos modificar la apariencia de un gráfico, podemos modificar `crear_grafico()`.
+- Si queremos incorporar una nueva operación descriptiva, podemos modificar `analisis_descriptivo()`.
+- Si queremos ampliar la construcción de fórmulas, podemos modificar `crear_formula()`.
+
+No necesitamos modificar todas las funciones para incorporar cada cambio.
+
+### Dos ideas complementarias
+
+Podemos resumir la diferencia de esta manera:
+
+| Concepto | Pregunta principal |
+|---|---|
+| Abstracción | ¿Cómo puedo pensar en el problema sin ocuparme de todos sus detalles? |
+| Modularidad | ¿Cómo puedo organizar el código para que sus partes tengan responsabilidades definidas? |
+
+No son conceptos exclusivos de un paradigma de programación.
+
+La abstracción y la modularidad aparecen tanto en la programación imperativa como en la funcional.
+
+Sin embargo, cuando trabajamos con funciones pequeñas y composición, podemos construir abstracciones que también facilitan la organización modular del programa.
+
+En nuestro proyecto, ambas ideas trabajan juntas.
+
+## 22.9. Relación con Racket
+
+En Racket también podemos dividir un problema en funciones pequeñas.
+
+Por ejemplo:
+
+```racket
+(define (promedio x y)
+  (/ (+ x y) 2))
+
+(define (duplicar x)
+  (* x 2))
+```
+
+Cada función tiene una responsabilidad concreta.
+
+También podemos construir funciones que reciban otras funciones:
+
+```racket
+(define (ejecutar funcion valor)
+  (funcion valor))
+
+(define (duplicar x)
+  (* x 2))
+
+(ejecutar duplicar 10)
+```
+
+El resultado es:
+
+```racket
+20
+```
+
+La idea general es similar a lo que hemos hecho en R: las funciones pueden utilizarse como valores y pueden recibirse como argumentos.
+
+Sin embargo, debemos recordar que R y Racket tienen modelos de evaluación, estructuras y características propias. La comparación sirve para comprender la idea de composición y reutilización, no para afirmar que ambos lenguajes funcionan exactamente igual.
+
+## 22.10. Resumen del capítulo
+
+En este capítulo hemos construido tres funciones que representan piezas de nuestro futuro proyecto:
+
+- `crear_formula()` construye fórmulas a partir de nombres de variables.
+- `analisis_descriptivo()` calcula diferentes resúmenes por grupo.
+- `crear_grafico()` construye gráficos a partir de variables seleccionadas.
+
+También hemos estudiado:
+
+- La validación de argumentos.
+- El uso de `switch()` para seleccionar operaciones.
+- El significado de `NULL`.
+- La evaluación de cortocircuito mediante `&&`.
+- Las funciones como objetos.
+- Las funciones de orden superior.
+- El uso de `...` para recibir y reenviar argumentos.
+- La relación entre abstracción y modularidad.
+
+La idea más importante es que un proyecto puede construirse a partir de funciones pequeñas que resuelven tareas concretas.
+
+Cada función debe ocuparse de una responsabilidad y ofrecer una interfaz que permita utilizarla sin conocer todos sus detalles internos.
+
+En el siguiente capítulo comenzaremos a conectar estas piezas para construir un pipeline de análisis.
+
+## 22.11. Ejercicios
+
+### Ejercicio 1. Construir otra fórmula
+
+Utiliza `crear_formula()` para construir una fórmula que represente:
+
+```r
+Sales ~ Discount
+```
+
+Después construye otra fórmula que represente:
+
+```r
+Profit ~ Sales + Quantity
+```
+
+Inspecciona ambas utilizando:
+
+```r
+all.vars()
+```
+
+**Pregunta:** ¿Necesitaste modificar la función para construir las dos fórmulas?
+
+### Ejercicio 2. Calcular otro resumen
+
+Utiliza `analisis_descriptivo()` para calcular la suma de Profit por Category.
+
+Después calcula la mediana de Sales por Category.
+
+Compara los dos resultados.
+
+**Pregunta:** ¿Qué parte del código cambió entre las dos llamadas?
+
+### Ejercicio 3. Crear otro gráfico
+
+Utiliza `crear_grafico()` para representar:
+
+- X: Discount.
+- Y: Sales.
+- Grupo: Segment.
+
+Después construye otro gráfico utilizando:
+
+- X: Sales.
+- Y: Profit.
+- Grupo: Category.
+
+**Pregunta:** ¿Qué ventajas tiene utilizar una función en lugar de escribir cada gráfico desde cero?
+
+### Ejercicio 4. Modificar una función
+
+Modifica `analisis_descriptivo()` para incorporar una nueva operación:
+
+```r
+maximo
+```
+
+La operación deberá calcular el valor máximo de la variable para cada grupo.
+
+Prueba:
+
+```r
+analisis_descriptivo(
+  datos = superstore,
+  variable = "Profit",
+  grupo = "Category",
+  operacion = "maximo"
+)
+```
+
+**Pregunta:** ¿Fue necesario modificar las otras funciones?
+
+### Ejercicio 5. Identificar responsabilidades
+
+Imagina que nuestro proyecto necesita incorporar tres cambios:
+
+1. Cambiar los colores de los gráficos.
+2. Incorporar el cálculo de la desviación estándar.
+3. Construir fórmulas con tres variables explicativas.
+
+Indica qué función debería modificarse en cada caso:
+
+- `crear_formula()`
+- `analisis_descriptivo()`
+- `crear_grafico()`
+
+**Pregunta:** ¿Por qué es conveniente que cada función tenga una responsabilidad específica?
+
+
+## 22.12. Soluciones y reflexiones sobre los ejercicios
+
+### Ejercicio 1. Construir otra fórmula
+
+Utilizamos `crear_formula()` para construir las dos fórmulas solicitadas:
+
+```{r}
+mi_formula1 <- crear_formula(
+  "Sales",
+  "Discount"
+)
+
+mi_formula2 <- crear_formula(
+  "Profit",
+  c("Sales", "Quantity")
+)
+
+all.vars(mi_formula1)
+all.vars(mi_formula2)
+```
+
+La primera fórmula contiene las variables `Sales` y `Discount`. La segunda contiene `Profit`, `Sales` y `Quantity`.
+
+**Respuesta:** No fue necesario modificar la función. `crear_formula()` ya permite recibir una o varias variables explicativas. Cuando recibe un vector con varios nombres, `reformulate()` construye una fórmula que incorpora todas esas variables.
+
+Esto muestra una ventaja de la abstracción: podemos utilizar una misma función para construir fórmulas diferentes sin tener que escribir código específico para cada caso.
+
+### Ejercicio 2. Calcular otro resumen
+
+Primero calculamos la suma de `Profit` por categoría:
+
+```{r}
+analisis_descriptivo(
+  superstore,
+  "Profit",
+  "Category",
+  "suma"
+)
+```
+
+Resultado:
+
+| Category | valor |
+|:--|--:|
+| Furniture | 18451.27 |
+| Office Supplies | 122490.80 |
+| Technology | 145454.95 |
+
+Después calculamos la mediana de `Sales` por categoría:
+
+```{r}
+analisis_descriptivo(
+  superstore,
+  "Sales",
+  "Category",
+  operacion = "mediana"
+)
+```
+
+Resultado:
+
+| Category | valor |
+|:--|--:|
+| Furniture | 182.220 |
+| Office Supplies | 27.418 |
+| Technology | 166.160 |
+
+**Respuesta:** Entre las dos llamadas cambiaron dos argumentos: `variable` y `operacion`.
+
+En la primera llamada analizamos `Profit` y calculamos su suma. En la segunda analizamos `Sales` y calculamos su mediana.
+
+El argumento `grupo` permaneció igual: en ambos casos agrupamos los datos por `Category`.
+
+La función no necesitó modificarse. Su comportamiento cambia según los argumentos que recibe. Esta es precisamente una de las ventajas de construir funciones reutilizables: podemos aplicar una misma operación general a distintas variables y solicitar diferentes cálculos.
+
+### Ejercicio 3. Crear otro gráfico
+
+Construimos el primer gráfico relacionando los descuentos con las ventas y coloreando los puntos según el segmento:
+
+```{r}
+crear_grafico(
+  superstore,
+  "Discount",
+  "Sales",
+  grupo = "Segment"
+)
+```
+
+Después construimos el segundo gráfico relacionando las ventas con las ganancias y coloreando los puntos según la categoría:
+
+```{r}
+crear_grafico(
+  superstore,
+  "Sales",
+  "Profit",
+  grupo = "Category"
+)
+```
+
+**Respuesta:** Utilizar una función evita tener que escribir desde cero todos los componentes de cada gráfico. En lugar de repetir el código de `ggplot()`, `geom_point()`, `labs()` y `theme_minimal()`, solamente proporcionamos los nombres de las variables que queremos representar.
+
+Además, la función mantiene una estructura común para los gráficos y permite modificar sus variables y agrupaciones mediante argumentos.
+
+Esto facilita la reutilización del código y reduce las posibilidades de introducir diferencias accidentales entre gráficos que deberían seguir el mismo criterio de presentación.
+
+### Ejercicio 4. Modificar una función
+
+Para incorporar la operación `maximo`, modificamos dos partes de `analisis_descriptivo()`.
+
+Primero, agregamos `"maximo"` a la lista de operaciones reconocidas:
+
+```r
+if (!operacion %in% c(
+  "promedio", "suma", "mediana", "maximo"
+)) {
+  stop("Operación no reconocida.")
+}
+```
+
+Después, incorporamos la operación correspondiente dentro de `switch()`:
+
+```r
+maximo = max(
+  .data[[variable]],
+  na.rm = TRUE
+)
+```
+
+La parte de `summarise()` queda así:
+
+```r
+summarise(
+  valor = switch(
+    operacion,
+    promedio = mean(
+      .data[[variable]],
+      na.rm = TRUE
+    ),
+    suma = sum(
+      .data[[variable]],
+      na.rm = TRUE
+    ),
+    mediana = median(
+      .data[[variable]],
+      na.rm = TRUE
+    ),
+    maximo = max(
+      .data[[variable]],
+      na.rm = TRUE
+    )
+  ),
+  .groups = "drop"
+)
+```
+
+Al ejecutar la nueva operación:
+
+```r
+analisis_descriptivo(
+  superstore,
+  "Profit",
+  "Category",
+  "maximo"
+)
+```
+
+Obtenemos:
+
+| Category | valor |
+|:--|--:|
+| Furniture | 1013.127 |
+| Office Supplies | 4946.370 |
+| Technology | 8399.976 |
+
+**Respuesta:** No fue necesario modificar las otras funciones. Solamente modificamos `analisis_descriptivo()`, porque es la responsable de realizar los cálculos descriptivos.
+
+`crear_formula()` y `crear_grafico()` tienen responsabilidades diferentes y no dependen de la operación estadística que agregamos.
+
+Este ejercicio permite observar una ventaja de la modularidad: cuando cada función tiene una responsabilidad bien definida, podemos ampliar una parte del programa sin tener que modificar todas las demás.
+
+### Ejercicio 5. Identificar responsabilidades
+
+Las tres modificaciones propuestas corresponden a funciones diferentes:
+
+| Modificación | Función responsable |
+|:--|:--|
+| Cambiar los colores de un gráfico | `crear_grafico()` |
+| Incorporar la desviación estándar | `analisis_descriptivo()` |
+| Construir fórmulas con tres variables explicativas | `crear_formula()` |
+
+**Respuesta y reflexión:**
+
+La asignación es correcta porque cada función tiene una responsabilidad específica.
+
+- `crear_grafico()` se ocupa de construir gráficos.
+- `analisis_descriptivo()` se ocupa de calcular resúmenes estadísticos.
+- `crear_formula()` se ocupa de construir fórmulas.
+
+Por tanto, cada modificación debe realizarse en la función que tiene la responsabilidad correspondiente.
+
+Esta reflexión permite distinguir dos conceptos relacionados: **abstracción y modularidad**.
+
+La abstracción consiste en identificar las características importantes de un problema y construir una representación que permita trabajar con ellas sin tener que ocuparse continuamente de todos los detalles.
+
+La modularidad consiste en organizar un programa en unidades más pequeñas, con responsabilidades definidas, que puedan desarrollarse, modificarse y mantenerse de manera independiente.
+
+Ambos conceptos se complementan. La abstracción ayuda a pensar y simplificar el problema; la modularidad ayuda a organizar la solución en componentes que colaboran entre sí.
+
+En programación funcional, como la que hemos explorado mediante Racket, la abstracción y la composición de funciones son herramientas importantes para razonar sobre los problemas. En otros contextos de programación, como el imperativo, suele destacarse especialmente la organización modular del código.
+
+Sin embargo, no son propiedades exclusivas de un paradigma o de un lenguaje. Podemos utilizar abstracción y modularidad tanto en R como en Racket, Python u otros lenguajes.
+
+La idea fundamental es que un programa bien organizado no consiste simplemente en dividir el código en partes pequeñas. También debemos procurar que cada parte tenga un propósito claro y que sus responsabilidades estén bien delimitadas.
+
+
+

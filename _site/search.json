@@ -5628,5 +5628,378 @@
       "PARTE V — Proyecto completo.",
       "21. Diseñar el proyecto"
     ]
+  },
+  {
+    "objectID": "analysis/c22.html",
+    "href": "analysis/c22.html",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "",
+    "text": "En el capítulo anterior comenzamos a diseñar un proyecto de análisis mediante una especificación construida con listas anidadas.\nLa especificación contenía información sobre:\n\nLos datos que utilizaríamos.\nLas variables del análisis.\nLos resúmenes descriptivos.\nLos gráficos.\nEl modelo estadístico.\n\nSin embargo, todavía necesitamos construir las funciones que permitan ejecutar cada una de esas tareas.\nNuestro objetivo en este capítulo será desarrollar algunas de esas piezas.\nNo construiremos todavía una función que ejecute todo el proyecto. Primero necesitamos que las funciones individuales funcionen correctamente y que cada una tenga una responsabilidad clara.\nConstruiremos tres funciones:\n\ncrear_formula(): construirá fórmulas a partir de nombres de variables.\nanalisis_descriptivo(): calculará resúmenes de variables numéricas.\ncrear_grafico(): construirá gráficos a partir de variables seleccionadas.\n\nDespués estudiaremos cómo una función puede recibir otra función como argumento y cómo podemos utilizar ... para reenviar argumentos.\nLa idea es sencilla: en lugar de construir un programa enorme, construiremos piezas pequeñas que puedan combinarse.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "22. Construir las piezas pequeñas"
+    ]
+  },
+  {
+    "objectID": "analysis/c22.html#construir-la-función",
+    "href": "analysis/c22.html#construir-la-función",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "3.1. Construir la función",
+    "text": "3.1. Construir la función\n\ncrear_formula &lt;- function(respuesta, explicativas) {\n\n  if (!is.character(respuesta) ||\n      length(respuesta) != 1 ||\n      is.na(respuesta) ||\n      !nzchar(respuesta)) {\n\n    stop(\"La respuesta debe ser un nombre de variable.\")\n\n  }\n\n  if (!is.character(explicativas) ||\n      length(explicativas) == 0 ||\n      anyNA(explicativas) ||\n      any(!nzchar(explicativas))) {\n\n    stop(\"Debes proporcionar variables explicativas.\")\n\n  }\n\n  if (anyDuplicated(explicativas)) {\n\n    stop(\"Las variables explicativas no deben repetirse.\")\n\n  }\n\n  reformulate(\n    termlabels = explicativas,\n    response = respuesta\n  )\n\n}\n\nHemos construido una función que recibe dos argumentos:\n\nrespuesta: variable que queremos explicar.\nexplicativas: variables que utilizaremos para explicar la respuesta.\n\nLa función utiliza reformulate() para construir la fórmula.\nTambién incorporamos algunas comprobaciones para evitar entradas incorrectas."
+  },
+  {
+    "objectID": "analysis/c22.html#probar-la-función",
+    "href": "analysis/c22.html#probar-la-función",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "3.2. Probar la función",
+    "text": "3.2. Probar la función\nConstruyamos una primera fórmula:\n\nformula_profit &lt;- crear_formula(\n  respuesta = \"Profit\",\n  explicativas = \"Sales\"\n)\n\nformula_profit\n\nProfit ~ Sales\n&lt;environment: 0x5c2c24039108&gt;\n\n\nAhora probemos con dos variables explicativas:\n\nformula_profit_2 &lt;- crear_formula(\n  respuesta = \"Profit\",\n  explicativas = c(\"Sales\", \"Discount\")\n)\n\nformula_profit_2\n\nProfit ~ Sales + Discount\n&lt;environment: 0x5c2c292e8f88&gt;\n\n\nInspeccionemos los objetos:\n\nclass(formula_profit)\n\n[1] \"formula\"\n\ntypeof(formula_profit)\n\n[1] \"language\"\n\nall.vars(formula_profit)\n\n[1] \"Profit\" \"Sales\" \n\nall.vars(formula_profit_2)\n\n[1] \"Profit\"   \"Sales\"    \"Discount\"\n\n\nTambién podemos comprobar qué sucede cuando proporcionamos una entrada incorrecta:\ncrear_formula(\n  respuesta = \"Profit\",\n  explicativas = character(0)\n)\nLa función debería detenerse y mostrar un mensaje de error."
+  },
+  {
+    "objectID": "analysis/c22.html#qué-acabamos-de-construir",
+    "href": "analysis/c22.html#qué-acabamos-de-construir",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "3.3. ¿Qué acabamos de construir?",
+    "text": "3.3. ¿Qué acabamos de construir?\nHemos creado una función que transforma nombres de variables en una fórmula.\nObservemos la diferencia:\nAntes:\nProfit ~ Sales\nAhora:\ncrear_formula(\"Profit\", \"Sales\")\nLa segunda expresión permite construir la primera de manera programática.\nLa función no realiza todavía ningún análisis estadístico.\nSu responsabilidad es únicamente construir una fórmula.\nEsta separación es importante porque podremos utilizar la misma función posteriormente para construir modelos diferentes.\nPor ejemplo:\n\ncrear_formula(\n  \"Sales\",\n  \"Discount\"\n)\n\nSales ~ Discount\n&lt;environment: 0x5c2c2a01fad8&gt;\n\n\nO:\n\ncrear_formula(\n  \"Profit\",\n  c(\"Sales\", \"Quantity\", \"Discount\")\n)\n\nProfit ~ Sales + Quantity + Discount\n&lt;environment: 0x5c2c2a254eb0&gt;\n\n\nNo necesitamos escribir una función diferente para cada fórmula."
+  },
+  {
+    "objectID": "analysis/c22.html#construir-la-función-1",
+    "href": "analysis/c22.html#construir-la-función-1",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "4.1. Construir la función",
+    "text": "4.1. Construir la función\n\nanalisis_descriptivo &lt;- function(\n  datos,\n  variable,\n  grupo,\n  operacion = \"promedio\"\n) {\n\n  if (!variable %in% names(datos)) {\n    stop(\"La variable no existe en los datos.\")\n  }\n\n  if (!grupo %in% names(datos)) {\n    stop(\"La variable de agrupación no existe.\")\n  }\n\n  if (!is.numeric(datos[[variable]])) {\n    stop(\"La variable de análisis debe ser numérica.\")\n  }\n\n  if (!operacion %in% c(\n    \"promedio\",\n    \"suma\",\n    \"mediana\"\n  )) {\n\n    stop(\"Operación no reconocida.\")\n\n  }\n\n  datos |&gt;\n    group_by(.data[[grupo]]) |&gt;\n    summarise(\n\n      valor = switch(\n\n        operacion,\n\n        promedio = mean(\n          .data[[variable]],\n          na.rm = TRUE\n        ),\n\n        suma = sum(\n          .data[[variable]],\n          na.rm = TRUE\n        ),\n\n        mediana = median(\n          .data[[variable]],\n          na.rm = TRUE\n        )\n\n      ),\n\n      .groups = \"drop\"\n\n    )\n\n}\n\nAquí aparecen algunos elementos que ya conocemos.\nPrimero:\ndatos[[variable]]\nPermite acceder a una columna utilizando el nombre almacenado en una variable.\nSegundo:\n.data[[variable]]\nEs la forma de acceso programático que utilizamos dentro de dplyr.\nTercero:\nswitch()\nPermite seleccionar una operación dependiendo del valor recibido.\nLa función puede realizar tres operaciones:\n\npromedio;\nsuma;\nmediana.\n\nNo estamos construyendo todavía un lenguaje de análisis. Estamos creando una función especializada que acepta diferentes parámetros."
+  },
+  {
+    "objectID": "analysis/c22.html#calcular-el-promedio-de-las-ganancias",
+    "href": "analysis/c22.html#calcular-el-promedio-de-las-ganancias",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "4.2. Calcular el promedio de las ganancias",
+    "text": "4.2. Calcular el promedio de las ganancias\n\nresumen_profit &lt;- analisis_descriptivo(\n\n  datos = superstore,\n\n  variable = \"Profit\",\n\n  grupo = \"Category\",\n\n  operacion = \"promedio\"\n\n)\n\nresumen_profit\n\n# A tibble: 3 × 2\n  Category        valor\n  &lt;chr&gt;           &lt;dbl&gt;\n1 Furniture        8.70\n2 Office Supplies 20.3 \n3 Technology      78.8"
+  },
+  {
+    "objectID": "analysis/c22.html#calcular-la-suma-de-las-ganancias",
+    "href": "analysis/c22.html#calcular-la-suma-de-las-ganancias",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "4.3. Calcular la suma de las ganancias",
+    "text": "4.3. Calcular la suma de las ganancias\n\nsuma_profit &lt;- analisis_descriptivo(\n\n  datos = superstore,\n\n  variable = \"Profit\",\n\n  grupo = \"Category\",\n\n  operacion = \"suma\"\n\n)\n\nsuma_profit\n\n# A tibble: 3 × 2\n  Category          valor\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Furniture        18451.\n2 Office Supplies 122491.\n3 Technology      145455."
+  },
+  {
+    "objectID": "analysis/c22.html#calcular-la-mediana-de-las-ventas",
+    "href": "analysis/c22.html#calcular-la-mediana-de-las-ventas",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "4.4. Calcular la mediana de las ventas",
+    "text": "4.4. Calcular la mediana de las ventas\n\nmediana_sales &lt;- analisis_descriptivo(\n\n  datos = superstore,\n\n  variable = \"Sales\",\n\n  grupo = \"Segment\",\n\n  operacion = \"mediana\"\n\n)\n\nmediana_sales\n\n# A tibble: 3 × 2\n  Segment     valor\n  &lt;chr&gt;       &lt;dbl&gt;\n1 Consumer     53.7\n2 Corporate    56.5\n3 Home Office  52.4"
+  },
+  {
+    "objectID": "analysis/c22.html#inspeccionar-los-resultados",
+    "href": "analysis/c22.html#inspeccionar-los-resultados",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "4.5. Inspeccionar los resultados",
+    "text": "4.5. Inspeccionar los resultados\n\nclass(resumen_profit)\n\n[1] \"tbl_df\"     \"tbl\"        \"data.frame\"\n\nnames(resumen_profit)\n\n[1] \"Category\" \"valor\"   \n\nstr(resumen_profit)\n\ntibble [3 × 2] (S3: tbl_df/tbl/data.frame)\n $ Category: chr [1:3] \"Furniture\" \"Office Supplies\" \"Technology\"\n $ valor   : num [1:3] 8.7 20.3 78.8\n\n\nObservemos algo interesante.\nLas tres llamadas utilizan exactamente la misma función.\nLo único que cambia es la información que recibe.\nEsto significa que hemos separado dos cosas:\nLa operación que realiza la función y los datos concretos sobre los que trabaja.\nEsta separación será fundamental para nuestro proyecto."
+  },
+  {
+    "objectID": "analysis/c22.html#construir-la-función-2",
+    "href": "analysis/c22.html#construir-la-función-2",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "5.1. Construir la función",
+    "text": "5.1. Construir la función\n\ncrear_grafico &lt;- function(\n  datos,\n  x,\n  y,\n  grupo = NULL\n) {\n\n  if (!x %in% names(datos)) {\n    stop(\"La variable x no existe.\")\n  }\n\n  if (!y %in% names(datos)) {\n    stop(\"La variable y no existe.\")\n  }\n\n  if (!is.numeric(datos[[x]]) ||\n      !is.numeric(datos[[y]])) {\n\n    stop(\"Las variables x e y deben ser numéricas.\")\n\n  }\n\n  if (!is.null(grupo) &&\n      !grupo %in% names(datos)) {\n\n    stop(\"La variable de agrupación no existe.\")\n\n  }\n\n  grafico &lt;- ggplot(\n    datos,\n    aes(\n      x = .data[[x]],\n      y = .data[[y]]\n    )\n  ) +\n\n    geom_point(alpha = 0.5) +\n\n    labs(\n      x = x,\n      y = y,\n      title = paste(y, \"frente a\", x)\n    ) +\n\n    theme_minimal()\n\n  if (!is.null(grupo)) {\n\n    grafico &lt;- grafico +\n      aes(color = .data[[grupo]])\n\n  }\n\n  grafico\n\n}\n\nEsta función recibe:\n\nUn data frame.\nEl nombre de la variable del eje X.\nEl nombre de la variable del eje Y.\nOpcionalmente, una variable para diferenciar los grupos.\n\nLa función construye un objeto ggplot y lo devuelve.\nObserva que no utilizamos print() dentro de la función.\nEsto es deliberado.\nQueremos que la función devuelva el gráfico para que podamos guardarlo, inspeccionarlo o utilizarlo posteriormente."
+  },
+  {
+    "objectID": "analysis/c22.html#crear-un-gráfico-de-ventas-y-ganancias",
+    "href": "analysis/c22.html#crear-un-gráfico-de-ventas-y-ganancias",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "5.2. Crear un gráfico de ventas y ganancias",
+    "text": "5.2. Crear un gráfico de ventas y ganancias\n\ngrafico_profit &lt;- crear_grafico(\n\n  datos = superstore,\n\n  x = \"Sales\",\n\n  y = \"Profit\"\n\n)\n\ngrafico_profit"
+  },
+  {
+    "objectID": "analysis/c22.html#diferenciar-las-categorías",
+    "href": "analysis/c22.html#diferenciar-las-categorías",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "5.3. Diferenciar las categorías",
+    "text": "5.3. Diferenciar las categorías\n\ngrafico_category &lt;- crear_grafico(\n\n  datos = superstore,\n\n  x = \"Sales\",\n\n  y = \"Profit\",\n\n  grupo = \"Category\"\n\n)\n\ngrafico_category"
+  },
+  {
+    "objectID": "analysis/c22.html#cambiar-las-variables",
+    "href": "analysis/c22.html#cambiar-las-variables",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "5.4. Cambiar las variables",
+    "text": "5.4. Cambiar las variables\n\ngrafico_discount &lt;- crear_grafico(\n\n  datos = superstore,\n\n  x = \"Discount\",\n\n  y = \"Sales\",\n\n  grupo = \"Segment\"\n\n)\n\ngrafico_discount"
+  },
+  {
+    "objectID": "analysis/c22.html#inspeccionar-el-objeto",
+    "href": "analysis/c22.html#inspeccionar-el-objeto",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "5.5. Inspeccionar el objeto",
+    "text": "5.5. Inspeccionar el objeto\n\nclass(grafico_profit)\n\n[1] \"ggplot2::ggplot\" \"ggplot\"          \"ggplot2::gg\"     \"S7_object\"      \n[5] \"gg\"             \n\nnames(grafico_profit)\n\nNULL\n\ngrafico_profit$mapping\n\nAesthetic mapping: \n* `x` -&gt; `.data[[\"Sales\"]]`\n* `y` -&gt; `.data[[\"Profit\"]]`\n\n\nRecordemos algo que ya estudiamos anteriormente:\nUn gráfico de ggplot2 no es solamente una imagen.\nEs un objeto que contiene información sobre los datos, las variables utilizadas, las capas y otros elementos necesarios para construir la visualización.\nPor eso podemos devolverlo desde una función y trabajar con él posteriormente."
+  },
+  {
+    "objectID": "analysis/c22.html#las-funciones-también-son-objetos",
+    "href": "analysis/c22.html#las-funciones-también-son-objetos",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "22.6. Las funciones también son objetos",
+    "text": "22.6. Las funciones también son objetos\nHasta ahora hemos utilizado nuestras funciones para construir fórmulas, resúmenes y gráficos.\nPero hay otra característica importante: las funciones también son objetos en R.\nPodemos asignar una función a otro nombre:\n\nmi_funcion &lt;- crear_formula\n\nmi_funcion(\n  \"Profit\",\n  \"Sales\"\n)\n\nProfit ~ Sales\n&lt;environment: 0x57b2ad17ff58&gt;\n\n\nNo hemos creado una función nueva desde cero. Simplemente hemos asignado el objeto función a otro nombre.\nPodemos examinar algunas de sus características:\n\ntypeof(crear_formula)\n\n[1] \"closure\"\n\nclass(crear_formula)\n\n[1] \"function\"\n\n\nEn este caso, typeof() devuelve \"closure\" y class() devuelve \"function\".\nUna función creada mediante function() es una closure en R.\nUna closure contiene tres elementos:\n\nSus argumentos formales.\nSu cuerpo.\nSu entorno de definición.\n\nNo todas las funciones de R son closures. Por ejemplo, algunas funciones primitivas son de tipo builtin o special.\nEsta distinción es importante porque las funciones son objetos que podemos almacenar, pasar como argumentos y utilizar para construir otras funciones.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "22. Construir las piezas pequeñas"
+    ]
+  },
+  {
+    "objectID": "analysis/c22.html#ejercicio-1.-construir-otra-fórmula",
+    "href": "analysis/c22.html#ejercicio-1.-construir-otra-fórmula",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Ejercicio 1. Construir otra fórmula",
+    "text": "Ejercicio 1. Construir otra fórmula\nUtiliza crear_formula() para construir una fórmula que represente:\nSales ~ Discount\nDespués construye otra fórmula que represente:\nProfit ~ Sales + Quantity\nInspecciona ambas utilizando:\nall.vars()\nPregunta: ¿Necesitaste modificar la función para construir las dos fórmulas?"
+  },
+  {
+    "objectID": "analysis/c22.html#ejercicio-2.-calcular-otro-resumen",
+    "href": "analysis/c22.html#ejercicio-2.-calcular-otro-resumen",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Ejercicio 2. Calcular otro resumen",
+    "text": "Ejercicio 2. Calcular otro resumen\nUtiliza analisis_descriptivo() para calcular la suma de Profit por Category.\nDespués calcula la mediana de Sales por Category.\nCompara los dos resultados.\nPregunta: ¿Qué parte del código cambió entre las dos llamadas?"
+  },
+  {
+    "objectID": "analysis/c22.html#ejercicio-3.-crear-otro-gráfico",
+    "href": "analysis/c22.html#ejercicio-3.-crear-otro-gráfico",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Ejercicio 3. Crear otro gráfico",
+    "text": "Ejercicio 3. Crear otro gráfico\nUtiliza crear_grafico() para representar:\n\nX: Discount.\nY: Sales.\nGrupo: Segment.\n\nDespués construye otro gráfico utilizando:\n\nX: Sales.\nY: Profit.\nGrupo: Category.\n\nPregunta: ¿Qué ventajas tiene utilizar una función en lugar de escribir cada gráfico desde cero?"
+  },
+  {
+    "objectID": "analysis/c22.html#ejercicio-4.-modificar-una-función",
+    "href": "analysis/c22.html#ejercicio-4.-modificar-una-función",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Ejercicio 4. Modificar una función",
+    "text": "Ejercicio 4. Modificar una función\nModifica analisis_descriptivo() para incorporar una nueva operación:\nmaximo\nLa operación deberá calcular el valor máximo de la variable para cada grupo.\nPrueba:\nanalisis_descriptivo(\n  datos = superstore,\n  variable = \"Profit\",\n  grupo = \"Category\",\n  operacion = \"maximo\"\n)\nPregunta: ¿Fue necesario modificar las otras funciones?"
+  },
+  {
+    "objectID": "analysis/c22.html#ejercicio-5.-identificar-responsabilidades",
+    "href": "analysis/c22.html#ejercicio-5.-identificar-responsabilidades",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Ejercicio 5. Identificar responsabilidades",
+    "text": "Ejercicio 5. Identificar responsabilidades\nImagina que nuestro proyecto necesita incorporar tres cambios:\n\nCambiar los colores de los gráficos.\nIncorporar el cálculo de la desviación estándar.\nConstruir fórmulas con tres variables explicativas.\n\nIndica qué función debería modificarse en cada caso:\n\ncrear_formula()\nanalisis_descriptivo()\ncrear_grafico()\n\nPregunta: ¿Por qué es conveniente que cada función tenga una responsabilidad específica?\n\nFin del capítulo 22."
+  },
+  {
+    "objectID": "analysis/c22.html#crear-nuestra-función",
+    "href": "analysis/c22.html#crear-nuestra-función",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Crear nuestra función",
+    "text": "Crear nuestra función\nVamos a construir crear_formula().\nLa función recibirá dos argumentos:\n\nrespuesta: nombre de la variable que queremos explicar.\nexplicativas: nombres de las variables que utilizaremos para explicar la respuesta.\n\n\ncrear_formula &lt;- function(respuesta, explicativas) {\n\n  # Validar la variable respuesta\n  if (\n    !is.character(respuesta) ||\n    length(respuesta) != 1 ||\n    is.na(respuesta) ||\n    !nzchar(respuesta)\n  ) {\n    stop(\"La respuesta debe ser un nombre de variable.\")\n  }\n\n  # Validar las variables explicativas\n  if (\n    !is.character(explicativas) ||\n    length(explicativas) == 0 ||\n    anyNA(explicativas) ||\n    any(!nzchar(explicativas))\n  ) {\n    stop(\"Debes proporcionar variables explicativas.\")\n  }\n\n  # Evitar variables repetidas\n  if (anyDuplicated(explicativas)) {\n    stop(\"Las variables explicativas no deben repetirse.\")\n  }\n\n  # Construir la fórmula\n  reformulate(\n    termlabels = explicativas,\n    response = respuesta\n  )\n}\n\nObservemos que hemos incorporado varias validaciones.\nis.character() comprueba que los argumentos sean cadenas de caracteres.\nlength() permite comprobar cuántos elementos contiene un objeto.\nis.na() detecta valores ausentes.\nnzchar() permite detectar cadenas vacías.\nanyNA() permite comprobar si existe al menos un valor ausente.\nany() permite comprobar si existe al menos un valor TRUE dentro de un vector lógico.\nFinalmente, anyDuplicated() permite detectar si existen elementos repetidos.\nEstas comprobaciones no son requisitos universales para cualquier función. Se incorporan porque corresponden a las condiciones que necesitamos para utilizar correctamente los argumentos de esta función."
+  },
+  {
+    "objectID": "analysis/c22.html#construir-diferentes-fórmulas",
+    "href": "analysis/c22.html#construir-diferentes-fórmulas",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Construir diferentes fórmulas",
+    "text": "Construir diferentes fórmulas\nProbemos nuestra función:\n\nformula_profit &lt;- crear_formula(\n  respuesta = \"Profit\",\n  explicativas = \"Sales\"\n)\n\nformula_profit\n\nProfit ~ Sales\n&lt;environment: 0x6145d6dac2a0&gt;\n\n\nAhora construiremos una fórmula con dos variables explicativas:\n\nformula_profit_2 &lt;- crear_formula(\n  respuesta = \"Profit\",\n  explicativas = c(\"Sales\", \"Discount\")\n)\n\nformula_profit_2\n\nProfit ~ Sales + Discount\n&lt;environment: 0x6145d704ad50&gt;\n\n\nTambién podemos construir una fórmula con tres variables explicativas:\n\nformula_profit_3 &lt;- crear_formula(\n  respuesta = \"Profit\",\n  explicativas = c(\n    \"Sales\",\n    \"Quantity\",\n    \"Discount\"\n  )\n)\n\nformula_profit_3\n\nProfit ~ Sales + Quantity + Discount\n&lt;environment: 0x6145d1fa69f0&gt;\n\n\nNo necesitamos modificar la función para incorporar más variables explicativas. Su argumento explicativas ya admite un vector de nombres.\nPodemos inspeccionar las fórmulas:\n\nclass(formula_profit)\n\n[1] \"formula\"\n\ntypeof(formula_profit)\n\n[1] \"language\"\n\nall.vars(formula_profit)\n\n[1] \"Profit\" \"Sales\" \n\nall.vars(formula_profit_3)\n\n[1] \"Profit\"   \"Sales\"    \"Quantity\" \"Discount\"\n\n\nall.vars() extrae los nombres de las variables que aparecen en una fórmula o expresión.\nPor ejemplo, en formula_profit_3 encontraremos:\n\nProfit\nSales\nQuantity\nDiscount\n\nEsto nos permite conocer qué variables intervienen en una fórmula sin tener que examinarla manualmente.\nUna observación importante: nuestra función comprueba que los nombres tengan una estructura válida, pero no comprueba que existan en un conjunto de datos. Para hacer esa comprobación necesitaríamos pasar también los datos a la función."
+  },
+  {
+    "objectID": "analysis/c22.html#crear-analisis_descriptivo",
+    "href": "analysis/c22.html#crear-analisis_descriptivo",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Crear analisis_descriptivo()",
+    "text": "Crear analisis_descriptivo()\n\nanalisis_descriptivo &lt;- function(\n  datos,\n  variable,\n  grupo,\n  operacion = \"promedio\"\n) {\n\n  # Validar que la variable exista\n  if (!variable %in% names(datos)) {\n    stop(\"La variable no existe en los datos.\")\n  }\n\n  # Validar que el grupo exista\n  if (!grupo %in% names(datos)) {\n    stop(\"La variable de agrupación no existe.\")\n  }\n\n  # Comprobar que la variable sea numérica\n  if (!is.numeric(datos[[variable]])) {\n    stop(\"La variable de análisis debe ser numérica.\")\n  }\n\n  # Validar la operación\n  if (!operacion %in% c(\n    \"promedio\",\n    \"suma\",\n    \"mediana\",\n    \"maximo\"\n  )) {\n    stop(\"Operación no reconocida.\")\n  }\n\n  # Agrupar y resumir\n  datos |&gt;\n    group_by(.data[[grupo]]) |&gt;\n    summarise(\n      valor = switch(\n        operacion,\n\n        promedio = mean(\n          .data[[variable]],\n          na.rm = TRUE\n        ),\n\n        suma = sum(\n          .data[[variable]],\n          na.rm = TRUE\n        ),\n\n        mediana = median(\n          .data[[variable]],\n          na.rm = TRUE\n        ),\n\n        maximo = max(\n          .data[[variable]],\n          na.rm = TRUE\n        )\n      ),\n      .groups = \"drop\"\n    )\n}"
+  },
+  {
+    "objectID": "analysis/c22.html#comprender-switch",
+    "href": "analysis/c22.html#comprender-switch",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Comprender switch()",
+    "text": "Comprender switch()\nEn esta función aparece una instrucción que merece nuestra atención:\nswitch(\n  operacion,\n\n  promedio = mean(datos),\n\n  suma = sum(datos),\n\n  mediana = median(datos),\n\n  maximo = max(datos)\n)\nswitch() permite seleccionar una alternativa a partir del valor de un argumento.\nEn nuestro caso, si operacion contiene \"promedio\", se ejecutará mean().\nSi contiene \"suma\", se ejecutará sum().\nSi contiene \"mediana\", se ejecutará median().\nY si contiene \"maximo\", se ejecutará max().\nPodemos probarlo con un vector sencillo:\n\nprofit &lt;- c(100, 200, 300, 400, 500)\n\ncalcular &lt;- function(datos, operacion) {\n\n  resultado &lt;- switch(\n    operacion,\n\n    promedio = mean(datos),\n\n    suma = sum(datos),\n\n    mediana = median(datos),\n\n    maximo = max(datos),\n\n    stop(\"Operación no reconocida.\")\n  )\n\n  resultado\n}\n\ncalcular(profit, \"promedio\")\n\n[1] 300\n\ncalcular(profit, \"suma\")\n\n[1] 1500\n\ncalcular(profit, \"mediana\")\n\n[1] 300\n\ncalcular(profit, \"maximo\")\n\n[1] 500\n\n\nSi solicitamos una operación que no existe:\n\n# calcular(profit, \"minimo\")\n\nSe ejecutará stop() y R mostrará un error.\nLa ventaja de switch() es que permite organizar alternativas identificadas mediante nombres. En este caso evita escribir varias comparaciones con if y else if.\nEsto no significa que if sea incorrecto. Ambos mecanismos tienen utilidad. Cuando tenemos varias alternativas asociadas a nombres, switch() puede expresar la intención de forma más directa."
+  },
+  {
+    "objectID": "analysis/c22.html#por-qué-el-resultado-siempre-se-llama-valor",
+    "href": "analysis/c22.html#por-qué-el-resultado-siempre-se-llama-valor",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "¿Por qué el resultado siempre se llama valor?",
+    "text": "¿Por qué el resultado siempre se llama valor?\nEn nuestra función utilizamos:\nsummarise(\n  valor = switch(...)\n)\nEl nombre valor es el nombre que hemos decidido asignar a la columna del resultado.\nNo depende de los nombres promedio, suma, mediana o maximo.\nPor eso, independientemente de la operación, el resultado tendrá una columna llamada valor.\nSi quisiéramos que el nombre de la columna cambiara según la operación, tendríamos que programar esa funcionalidad expresamente.\nPor ahora mantendremos un nombre común porque facilita la combinación de resultados posteriores."
+  },
+  {
+    "objectID": "analysis/c22.html#ejecutar-la-función",
+    "href": "analysis/c22.html#ejecutar-la-función",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Ejecutar la función",
+    "text": "Ejecutar la función\nCalculemos el promedio de Profit por categoría:\n\nresumen_profit &lt;- analisis_descriptivo(\n  datos = superstore,\n  variable = \"Profit\",\n  grupo = \"Category\",\n  operacion = \"promedio\"\n)\n\nresumen_profit\n\n# A tibble: 3 × 2\n  Category        valor\n  &lt;chr&gt;           &lt;dbl&gt;\n1 Furniture        8.70\n2 Office Supplies 20.3 \n3 Technology      78.8 \n\n\nCalculemos ahora la suma:\n\nsuma_profit &lt;- analisis_descriptivo(\n  datos = superstore,\n  variable = \"Profit\",\n  grupo = \"Category\",\n  operacion = \"suma\"\n)\n\nsuma_profit\n\n# A tibble: 3 × 2\n  Category          valor\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Furniture        18451.\n2 Office Supplies 122491.\n3 Technology      145455.\n\n\nCalculemos la mediana de Sales por segmento:\n\nmediana_sales &lt;- analisis_descriptivo(\n  datos = superstore,\n  variable = \"Sales\",\n  grupo = \"Segment\",\n  operacion = \"mediana\"\n)\n\nmediana_sales\n\n# A tibble: 3 × 2\n  Segment     valor\n  &lt;chr&gt;       &lt;dbl&gt;\n1 Consumer     53.7\n2 Corporate    56.5\n3 Home Office  52.4\n\n\nFinalmente, calculemos el máximo de Profit por categoría:\n\nmaximo_profit &lt;- analisis_descriptivo(\n  datos = superstore,\n  variable = \"Profit\",\n  grupo = \"Category\",\n  operacion = \"maximo\"\n)\n\nmaximo_profit\n\n# A tibble: 3 × 2\n  Category        valor\n  &lt;chr&gt;           &lt;dbl&gt;\n1 Furniture       1013.\n2 Office Supplies 4946.\n3 Technology      8400.\n\n\nLa misma función puede ejecutar cuatro operaciones diferentes.\nPodemos inspeccionar la estructura de uno de los resultados:\n\nclass(resumen_profit)\n\n[1] \"tbl_df\"     \"tbl\"        \"data.frame\"\n\nnames(resumen_profit)\n\n[1] \"Category\" \"valor\"   \n\nstr(resumen_profit)\n\ntibble [3 × 2] (S3: tbl_df/tbl/data.frame)\n $ Category: chr [1:3] \"Furniture\" \"Office Supplies\" \"Technology\"\n $ valor   : num [1:3] 8.7 20.3 78.8\n\n\nObservamos que el resultado es un tibble y que contiene dos columnas: la variable de agrupación y la columna valor."
+  },
+  {
+    "objectID": "analysis/c22.html#crear-crear_grafico",
+    "href": "analysis/c22.html#crear-crear_grafico",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Crear crear_grafico()",
+    "text": "Crear crear_grafico()\n\ncrear_grafico &lt;- function(\n  datos,\n  x,\n  y,\n  grupo = NULL\n) {\n\n  # Validar la variable x\n  if (!x %in% names(datos)) {\n    stop(\"La variable x no existe.\")\n  }\n\n  # Validar la variable y\n  if (!y %in% names(datos)) {\n    stop(\"La variable y no existe.\")\n  }\n\n  # Comprobar que x e y sean numéricas\n  if (\n    !is.numeric(datos[[x]]) ||\n    !is.numeric(datos[[y]])\n  ) {\n    stop(\"Las variables x e y deben ser numéricas.\")\n  }\n\n  # Validar el grupo si fue proporcionado\n  if (\n    !is.null(grupo) &&\n    !grupo %in% names(datos)\n  ) {\n    stop(\"La variable de agrupación no existe.\")\n  }\n\n  # Construir el gráfico\n  grafico &lt;- ggplot(\n    datos,\n    aes(\n      x = .data[[x]],\n      y = .data[[y]]\n    )\n  ) +\n    geom_point(alpha = 0.5) +\n    labs(\n      x = x,\n      y = y,\n      title = paste(y, \"frente a\", x)\n    ) +\n    theme_minimal()\n\n  # Incorporar color si existe una variable de agrupación\n  if (!is.null(grupo)) {\n\n    grafico &lt;- grafico +\n      aes(color = .data[[grupo]])\n\n  }\n\n  grafico\n}"
+  },
+  {
+    "objectID": "analysis/c22.html#comprender-null-y",
+    "href": "analysis/c22.html#comprender-null-y",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Comprender NULL y &&",
+    "text": "Comprender NULL y &&\nObservemos esta parte:\nif (\n  !is.null(grupo) &&\n  !grupo %in% names(datos)\n) {\n  stop(\"La variable de agrupación no existe.\")\n}\nEl argumento grupo tiene un valor predeterminado:\ngrupo = NULL\nEsto significa que podemos llamar a la función sin proporcionar una variable de agrupación.\nNULL representa la ausencia de un objeto o valor. No es lo mismo que una cadena vacía:\n\ngrupo &lt;- NULL\n\ngrupo_vacio &lt;- \"\"\n\nis.null(grupo)\n\n[1] TRUE\n\nis.null(grupo_vacio)\n\n[1] FALSE\n\n\nEl primer objeto es NULL; el segundo es una cadena de caracteres que no contiene texto.\nAhora examinemos &&.\nEs el operador lógico AND de evaluación corta. Para que la condición completa sea verdadera, ambas condiciones deben ser verdaderas.\nPero hay un detalle importante: R evalúa primero la condición de la izquierda.\nSi esta resulta falsa, no necesita evaluar la condición de la derecha.\nPor eso:\n!is.null(grupo) &&\n  !grupo %in% names(datos)\nprimero comprueba que grupo no sea NULL.\nSolo si existe un grupo comprueba que su nombre no esté entre las columnas de los datos.\nEsta característica se denomina evaluación de cortocircuito.\nLa segunda condición también evita que intentemos comprobar la existencia de una variable de agrupación cuando el usuario no ha proporcionado ninguna.\nMás adelante, dentro de la función, encontramos:\nif (!is.null(grupo)) {\n\n  grafico &lt;- grafico +\n    aes(color = .data[[grupo]])\n\n}\nAquí hacemos algo diferente: si existe una variable de agrupación, añadimos una estética de color al gráfico.\nSi grupo es NULL, no añadimos esa estética."
+  },
+  {
+    "objectID": "analysis/c22.html#ejecutar-la-función-1",
+    "href": "analysis/c22.html#ejecutar-la-función-1",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Ejecutar la función",
+    "text": "Ejecutar la función\nPrimero crearemos un gráfico sin agrupación:\n\ngrafico_profit &lt;- crear_grafico(\n  datos = superstore,\n  x = \"Sales\",\n  y = \"Profit\"\n)\n\ngrafico_profit\n\n\n\n\n\n\n\n\nAhora colorearemos los puntos según la categoría:\n\ngrafico_category &lt;- crear_grafico(\n  datos = superstore,\n  x = \"Sales\",\n  y = \"Profit\",\n  grupo = \"Category\"\n)\n\ngrafico_category\n\n\n\n\n\n\n\n\nY finalmente utilizaremos el segmento:\n\ngrafico_discount &lt;- crear_grafico(\n  datos = superstore,\n  x = \"Discount\",\n  y = \"Sales\",\n  grupo = \"Segment\"\n)\n\ngrafico_discount\n\n\n\n\n\n\n\n\nLa función permite construir diferentes gráficos cambiando los argumentos, sin repetir toda la estructura de ggplot()."
+  },
+  {
+    "objectID": "analysis/c22.html#comprender-los-tres-puntos",
+    "href": "analysis/c22.html#comprender-los-tres-puntos",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Comprender los tres puntos",
+    "text": "Comprender los tres puntos\nEn R, ... permite que una función reciba un número variable de argumentos.\nPor ejemplo:\n\nsumar &lt;- function(a, b) {\n  a + b\n}\n\nmultiplicar &lt;- function(a, b) {\n  a * b\n}\n\nejecutar &lt;- function(funcion, ...) {\n\n  funcion(...)\n\n}\n\nejecutar(\n  sumar,\n  a = 10,\n  b = 20\n)\n\n[1] 30\n\nejecutar(\n  multiplicar,\n  a = 10,\n  b = 20\n)\n\n[1] 200\n\n\nLa expresión funcion(...) reenvía los argumentos capturados por los tres puntos a la función que recibimos.\nTambién podemos convertir esos argumentos en una lista:\n\ninspeccionar &lt;- function(...) {\n\n  argumentos &lt;- list(...)\n\n  print(argumentos)\n\n  print(names(argumentos))\n\n}\n\ninspeccionar(\n  variable = \"Sales\",\n  grupo = \"Category\",\n  operacion = \"promedio\"\n)\n\n$variable\n[1] \"Sales\"\n\n$grupo\n[1] \"Category\"\n\n$operacion\n[1] \"promedio\"\n\n[1] \"variable\"  \"grupo\"     \"operacion\"\n\n\nlist(...) recoge los argumentos adicionales y los organiza en una lista.\nEsto resulta útil cuando no sabemos de antemano cuántos argumentos recibirá una función.\nHay que distinguir dos situaciones:\n\n... en la definición de una función permite recibir argumentos adicionales.\n... dentro de una llamada a otra función permite reenviar los argumentos recibidos.\n\nEsta capacidad será importante cuando construyamos funciones que coordinen varias operaciones."
+  },
+  {
+    "objectID": "analysis/c22.html#abstracción-pensar-en-el-problema",
+    "href": "analysis/c22.html#abstracción-pensar-en-el-problema",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Abstracción: pensar en el problema",
+    "text": "Abstracción: pensar en el problema\nLa abstracción consiste en identificar las características importantes de un problema y dejar de lado los detalles que no necesitamos considerar en ese momento.\nPor ejemplo, cuando utilizamos:\ncrear_formula(\n  \"Profit\",\n  c(\"Sales\", \"Discount\")\n)\nno necesitamos pensar en todos los pasos internos que utiliza R para construir una fórmula.\nNos concentramos en lo que queremos obtener: una fórmula que represente una relación entre variables.\nLa función nos ofrece una abstracción de ese proceso."
+  },
+  {
+    "objectID": "analysis/c22.html#modularidad-organizar-la-solución",
+    "href": "analysis/c22.html#modularidad-organizar-la-solución",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Modularidad: organizar la solución",
+    "text": "Modularidad: organizar la solución\nLa modularidad consiste en dividir un programa en unidades que tienen responsabilidades definidas y que pueden desarrollarse, modificarse y utilizarse de manera relativamente independiente.\nPor ejemplo:\n\nSi queremos modificar la apariencia de un gráfico, podemos modificar crear_grafico().\nSi queremos incorporar una nueva operación descriptiva, podemos modificar analisis_descriptivo().\nSi queremos ampliar la construcción de fórmulas, podemos modificar crear_formula().\n\nNo necesitamos modificar todas las funciones para incorporar cada cambio."
+  },
+  {
+    "objectID": "analysis/c22.html#dos-ideas-complementarias",
+    "href": "analysis/c22.html#dos-ideas-complementarias",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "Dos ideas complementarias",
+    "text": "Dos ideas complementarias\nPodemos resumir la diferencia de esta manera:\n\n\n\n\n\n\n\nConcepto\nPregunta principal\n\n\n\n\nAbstracción\n¿Cómo puedo pensar en el problema sin ocuparme de todos sus detalles?\n\n\nModularidad\n¿Cómo puedo organizar el código para que sus partes tengan responsabilidades definidas?\n\n\n\nNo son conceptos exclusivos de un paradigma de programación.\nLa abstracción y la modularidad aparecen tanto en la programación imperativa como en la funcional.\nSin embargo, cuando trabajamos con funciones pequeñas y composición, podemos construir abstracciones que también facilitan la organización modular del programa.\nEn nuestro proyecto, ambas ideas trabajan juntas."
+  },
+  {
+    "objectID": "analysis/c22.html#introducción",
+    "href": "analysis/c22.html#introducción",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "",
+    "text": "En el capítulo anterior comenzamos a diseñar un proyecto de análisis mediante una especificación construida con listas anidadas.\nLa especificación contenía información sobre:\n\nLos datos que utilizaríamos.\nLas variables del análisis.\nLos resúmenes descriptivos.\nLos gráficos.\nEl modelo estadístico.\n\nSin embargo, todavía necesitamos construir las funciones que permitan ejecutar cada una de esas tareas.\nNuestro objetivo en este capítulo será desarrollar algunas de esas piezas.\nNo construiremos todavía una función que ejecute todo el proyecto. Primero necesitamos que las funciones individuales funcionen correctamente y que cada una tenga una responsabilidad clara.\nConstruiremos tres funciones:\n\ncrear_formula(): construirá fórmulas a partir de nombres de variables.\nanalisis_descriptivo(): calculará resúmenes de variables numéricas.\ncrear_grafico(): construirá gráficos a partir de variables seleccionadas.\n\nDespués estudiaremos cómo una función puede recibir otra función como argumento y cómo podemos utilizar ... para reenviar argumentos.\nLa idea es sencilla: en lugar de construir un programa enorme, construiremos piezas pequeñas que puedan combinarse.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "22. Construir las piezas pequeñas"
+    ]
+  },
+  {
+    "objectID": "analysis/c22.html#preparar-el-entorno",
+    "href": "analysis/c22.html#preparar-el-entorno",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "22.2. Preparar el entorno",
+    "text": "22.2. Preparar el entorno\nTrabajaremos nuevamente con el conjunto de datos Superstore.\nlibrary(tidyverse)\n\n# Asignar al objeto path la ruta del dataset\npath &lt;- \"superstore_sales.csv\"\n\n# Cargar los datos\nsuperstore &lt;- read_csv(\n  path,\n  guess_max = 10000,\n  show_col_types = FALSE\n)\n\n# Evitar la notación científica\noptions(scipen = 999)\nLa ruta del archivo debe corresponder a la ubicación del dataset en el entorno donde ejecutemos el código.\nAntes de continuar, podemos observar su estructura:\n\nglimpse(superstore)\n\nRows: 9,994\nColumns: 21\n$ `Row ID`        &lt;dbl&gt; 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,…\n$ `Order ID`      &lt;chr&gt; \"CA-2016-152156\", \"CA-2016-152156\", \"CA-2016-138688\", …\n$ `Order Date`    &lt;chr&gt; \"11/8/2016\", \"11/8/2016\", \"6/12/2016\", \"10/11/2015\", \"…\n$ `Ship Date`     &lt;chr&gt; \"11/11/2016\", \"11/11/2016\", \"6/16/2016\", \"10/18/2015\",…\n$ `Ship Mode`     &lt;chr&gt; \"Second Class\", \"Second Class\", \"Second Class\", \"Stand…\n$ `Customer ID`   &lt;chr&gt; \"CG-12520\", \"CG-12520\", \"DV-13045\", \"SO-20335\", \"SO-20…\n$ `Customer Name` &lt;chr&gt; \"Claire Gute\", \"Claire Gute\", \"Darrin Van Huff\", \"Sean…\n$ Segment         &lt;chr&gt; \"Consumer\", \"Consumer\", \"Corporate\", \"Consumer\", \"Cons…\n$ Country         &lt;chr&gt; \"United States\", \"United States\", \"United States\", \"Un…\n$ City            &lt;chr&gt; \"Henderson\", \"Henderson\", \"Los Angeles\", \"Fort Lauderd…\n$ State           &lt;chr&gt; \"Kentucky\", \"Kentucky\", \"California\", \"Florida\", \"Flor…\n$ `Postal Code`   &lt;chr&gt; \"42420\", \"42420\", \"90036\", \"33311\", \"33311\", \"90032\", …\n$ Region          &lt;chr&gt; \"South\", \"South\", \"West\", \"South\", \"South\", \"West\", \"W…\n$ `Product ID`    &lt;chr&gt; \"FUR-BO-10001798\", \"FUR-CH-10000454\", \"OFF-LA-10000240…\n$ Category        &lt;chr&gt; \"Furniture\", \"Furniture\", \"Office Supplies\", \"Furnitur…\n$ `Sub-Category`  &lt;chr&gt; \"Bookcases\", \"Chairs\", \"Labels\", \"Tables\", \"Storage\", …\n$ `Product Name`  &lt;chr&gt; \"Bush Somerset Collection Bookcase\", \"Hon Deluxe Fabri…\n$ Sales           &lt;dbl&gt; 261.9600, 731.9400, 14.6200, 957.5775, 22.3680, 48.860…\n$ Quantity        &lt;dbl&gt; 2, 3, 2, 5, 2, 7, 4, 6, 3, 5, 9, 4, 3, 3, 5, 3, 6, 2, …\n$ Discount        &lt;dbl&gt; 0.00, 0.00, 0.00, 0.45, 0.20, 0.00, 0.00, 0.20, 0.20, …\n$ Profit          &lt;dbl&gt; 41.9136, 219.5820, 6.8714, -383.0310, 2.5164, 14.1694,…",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "22. Construir las piezas pequeñas"
+    ]
+  },
+  {
+    "objectID": "analysis/c22.html#construir-una-función-para-crear-fórmulas",
+    "href": "analysis/c22.html#construir-una-función-para-crear-fórmulas",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "22.3. Construir una función para crear fórmulas",
+    "text": "22.3. Construir una función para crear fórmulas\nRecordemos que en R las fórmulas son objetos.\nPor ejemplo:\n\nformula_profit &lt;- Profit ~ Sales\n\nformula_profit\n\nProfit ~ Sales\n\n\nPodemos construir una fórmula mediante reformulate().\n\nreformulate(\n  termlabels = \"Sales\",\n  response = \"Profit\"\n)\n\nProfit ~ Sales\n\n\nEl resultado representa:\nProfit ~ Sales\nLa ventaja de reformulate() es que permite construir fórmulas utilizando nombres de variables almacenados como cadenas de caracteres.\nEsto resulta útil cuando queremos que una función construya fórmulas a partir de una especificación.\n\nCrear nuestra función\nVamos a construir crear_formula().\nLa función recibirá dos argumentos:\n\nrespuesta: nombre de la variable que queremos explicar.\nexplicativas: nombres de las variables que utilizaremos para explicar la respuesta.\n\n\ncrear_formula &lt;- function(respuesta, explicativas) {\n\n  # Validar la variable respuesta\n  if (\n    !is.character(respuesta) ||\n    length(respuesta) != 1 ||\n    is.na(respuesta) ||\n    !nzchar(respuesta)\n  ) {\n    stop(\"La respuesta debe ser un nombre de variable.\")\n  }\n\n  # Validar las variables explicativas\n  if (\n    !is.character(explicativas) ||\n    length(explicativas) == 0 ||\n    anyNA(explicativas) ||\n    any(!nzchar(explicativas))\n  ) {\n    stop(\"Debes proporcionar variables explicativas.\")\n  }\n\n  # Evitar variables repetidas\n  if (anyDuplicated(explicativas)) {\n    stop(\"Las variables explicativas no deben repetirse.\")\n  }\n\n  # Construir la fórmula\n  reformulate(\n    termlabels = explicativas,\n    response = respuesta\n  )\n}\n\nObservemos que hemos incorporado varias validaciones.\nis.character() comprueba que los argumentos sean cadenas de caracteres.\nlength() permite comprobar cuántos elementos contiene un objeto.\nis.na() detecta valores ausentes.\nnzchar() permite detectar cadenas vacías.\nanyNA() permite comprobar si existe al menos un valor ausente.\nany() permite comprobar si existe al menos un valor TRUE dentro de un vector lógico.\nFinalmente, anyDuplicated() permite detectar si existen elementos repetidos.\nEstas comprobaciones no son requisitos universales para cualquier función. Se incorporan porque corresponden a las condiciones que necesitamos para utilizar correctamente los argumentos de esta función.\n\n\nConstruir diferentes fórmulas\nProbemos nuestra función:\n\nformula_profit &lt;- crear_formula(\n  respuesta = \"Profit\",\n  explicativas = \"Sales\"\n)\n\nformula_profit\n\nProfit ~ Sales\n&lt;environment: 0x57b2b241fe28&gt;\n\n\nAhora construiremos una fórmula con dos variables explicativas:\n\nformula_profit_2 &lt;- crear_formula(\n  respuesta = \"Profit\",\n  explicativas = c(\"Sales\", \"Discount\")\n)\n\nformula_profit_2\n\nProfit ~ Sales + Discount\n&lt;environment: 0x57b2ad6bcdf8&gt;\n\n\nTambién podemos construir una fórmula con tres variables explicativas:\n\nformula_profit_3 &lt;- crear_formula(\n  respuesta = \"Profit\",\n  explicativas = c(\n    \"Sales\",\n    \"Quantity\",\n    \"Discount\"\n  )\n)\n\nformula_profit_3\n\nProfit ~ Sales + Quantity + Discount\n&lt;environment: 0x57b2ac70a8d8&gt;\n\n\nNo necesitamos modificar la función para incorporar más variables explicativas. Su argumento explicativas ya admite un vector de nombres.\nPodemos inspeccionar las fórmulas:\n\nclass(formula_profit)\n\n[1] \"formula\"\n\ntypeof(formula_profit)\n\n[1] \"language\"\n\nall.vars(formula_profit)\n\n[1] \"Profit\" \"Sales\" \n\nall.vars(formula_profit_3)\n\n[1] \"Profit\"   \"Sales\"    \"Quantity\" \"Discount\"\n\n\nall.vars() extrae los nombres de las variables que aparecen en una fórmula o expresión.\nPor ejemplo, en formula_profit_3 encontraremos:\n\nProfit\nSales\nQuantity\nDiscount\n\nEsto nos permite conocer qué variables intervienen en una fórmula sin tener que examinarla manualmente.\nUna observación importante: nuestra función comprueba que los nombres tengan una estructura válida, pero no comprueba que existan en un conjunto de datos. Para hacer esa comprobación necesitaríamos pasar también los datos a la función.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "22. Construir las piezas pequeñas"
+    ]
+  },
+  {
+    "objectID": "analysis/c22.html#construir-una-función-para-análisis-descriptivo",
+    "href": "analysis/c22.html#construir-una-función-para-análisis-descriptivo",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "22.4. Construir una función para análisis descriptivo",
+    "text": "22.4. Construir una función para análisis descriptivo\nAhora construiremos una función que permita calcular resúmenes de una variable numérica agrupada por otra variable.\nPodríamos escribir directamente:\n\nsuperstore |&gt;\n  group_by(Category) |&gt;\n  summarise(\n    promedio_profit = mean(\n      Profit,\n      na.rm = TRUE\n    ),\n    .groups = \"drop\"\n  )\n\n# A tibble: 3 × 2\n  Category        promedio_profit\n  &lt;chr&gt;                     &lt;dbl&gt;\n1 Furniture                  8.70\n2 Office Supplies           20.3 \n3 Technology                78.8 \n\n\nEl problema es que, si queremos calcular la suma, la mediana o el máximo, tendríamos que modificar el código.\nPodemos evitarlo construyendo una función que reciba los nombres de las variables y la operación que deseamos realizar.\n\nCrear analisis_descriptivo()\n\nanalisis_descriptivo &lt;- function(\n  datos,\n  variable,\n  grupo,\n  operacion = \"promedio\"\n) {\n\n  # Validar que la variable exista\n  if (!variable %in% names(datos)) {\n    stop(\"La variable no existe en los datos.\")\n  }\n\n  # Validar que el grupo exista\n  if (!grupo %in% names(datos)) {\n    stop(\"La variable de agrupación no existe.\")\n  }\n\n  # Comprobar que la variable sea numérica\n  if (!is.numeric(datos[[variable]])) {\n    stop(\"La variable de análisis debe ser numérica.\")\n  }\n\n  # Validar la operación\n  if (!operacion %in% c(\n    \"promedio\",\n    \"suma\",\n    \"mediana\"\n  )) {\n    stop(\"Operación no reconocida.\")\n  }\n\n  # Agrupar y resumir\n  datos |&gt;\n    group_by(.data[[grupo]]) |&gt;\n    summarise(\n      valor = switch(\n        operacion,\n\n        promedio = mean(\n          .data[[variable]],\n          na.rm = TRUE\n        ),\n\n        suma = sum(\n          .data[[variable]],\n          na.rm = TRUE\n        ),\n\n        mediana = median(\n          .data[[variable]],\n          na.rm = TRUE\n        )\n      ),\n      .groups = \"drop\"\n    )\n}\n\n\n\nComprender switch()\nEn esta función aparece una instrucción que merece nuestra atención:\nswitch(\n  operacion,\n\n  promedio = mean(datos),\n\n  suma = sum(datos),\n\n  mediana = median(datos),\n\n  maximo = max(datos)\n)\nswitch() permite seleccionar una alternativa a partir del valor de un argumento.\nEn nuestro caso, si operacion contiene \"promedio\", se ejecutará mean().\nSi contiene \"suma\", se ejecutará sum().\nSi contiene \"mediana\", se ejecutará median().\nY si contiene \"maximo\", se ejecutará max().\nPodemos probarlo con un vector sencillo:\n\nprofit &lt;- c(100, 200, 300, 400, 500)\n\ncalcular &lt;- function(datos, operacion) {\n\n  resultado &lt;- switch(\n    operacion,\n\n    promedio = mean(datos),\n\n    suma = sum(datos),\n\n    mediana = median(datos),\n\n    maximo = max(datos),\n\n    stop(\"Operación no reconocida.\")\n  )\n\n  resultado\n}\n\ncalcular(profit, \"promedio\")\n\n[1] 300\n\ncalcular(profit, \"suma\")\n\n[1] 1500\n\ncalcular(profit, \"mediana\")\n\n[1] 300\n\ncalcular(profit, \"maximo\")\n\n[1] 500\n\n\nSi solicitamos una operación que no existe:\n\n# calcular(profit, \"minimo\")\n\nSe ejecutará stop() y R mostrará un error.\nLa ventaja de switch() es que permite organizar alternativas identificadas mediante nombres. En este caso evita escribir varias comparaciones con if y else if.\nEsto no significa que if sea incorrecto. Ambos mecanismos tienen utilidad. Cuando tenemos varias alternativas asociadas a nombres, switch() puede expresar la intención de forma más directa.\n\n\n¿Por qué el resultado siempre se llama valor?\nEn nuestra función utilizamos:\nsummarise(\n  valor = switch(...)\n)\nEl nombre valor es el nombre que hemos decidido asignar a la columna del resultado.\nNo depende de los nombres promedio, suma, mediana o maximo.\nPor eso, independientemente de la operación, el resultado tendrá una columna llamada valor.\nSi quisiéramos que el nombre de la columna cambiara según la operación, tendríamos que programar esa funcionalidad expresamente.\nPor ahora mantendremos un nombre común porque facilita la combinación de resultados posteriores.\n\n\nEjecutar la función\nCalculemos el promedio de Profit por categoría:\n\nresumen_profit &lt;- analisis_descriptivo(\n  datos = superstore,\n  variable = \"Profit\",\n  grupo = \"Category\",\n  operacion = \"promedio\"\n)\n\nresumen_profit\n\n# A tibble: 3 × 2\n  Category        valor\n  &lt;chr&gt;           &lt;dbl&gt;\n1 Furniture        8.70\n2 Office Supplies 20.3 \n3 Technology      78.8 \n\n\nCalculemos ahora la suma:\n\nsuma_profit &lt;- analisis_descriptivo(\n  datos = superstore,\n  variable = \"Profit\",\n  grupo = \"Category\",\n  operacion = \"suma\"\n)\n\nsuma_profit\n\n# A tibble: 3 × 2\n  Category          valor\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Furniture        18451.\n2 Office Supplies 122491.\n3 Technology      145455.\n\n\nY finalmente calculemos la mediana de Sales por segmento:\n\nmediana_sales &lt;- analisis_descriptivo(\n  datos = superstore,\n  variable = \"Sales\",\n  grupo = \"Segment\",\n  operacion = \"mediana\"\n)\n\nmediana_sales\n\n# A tibble: 3 × 2\n  Segment     valor\n  &lt;chr&gt;       &lt;dbl&gt;\n1 Consumer     53.7\n2 Corporate    56.5\n3 Home Office  52.4\n\n\nLa misma función puede ejecutar tres operaciones diferentes.\nPodemos inspeccionar la estructura de uno de los resultados:\n\nclass(resumen_profit)\n\n[1] \"tbl_df\"     \"tbl\"        \"data.frame\"\n\nnames(resumen_profit)\n\n[1] \"Category\" \"valor\"   \n\nstr(resumen_profit)\n\ntibble [3 × 2] (S3: tbl_df/tbl/data.frame)\n $ Category: chr [1:3] \"Furniture\" \"Office Supplies\" \"Technology\"\n $ valor   : num [1:3] 8.7 20.3 78.8\n\n\nObservamos que el resultado es un tibble y que contiene dos columnas: la variable de agrupación y la columna valor.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "22. Construir las piezas pequeñas"
+    ]
+  },
+  {
+    "objectID": "analysis/c22.html#construir-una-función-para-crear-gráficos",
+    "href": "analysis/c22.html#construir-una-función-para-crear-gráficos",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "22.5. Construir una función para crear gráficos",
+    "text": "22.5. Construir una función para crear gráficos\nAhora construiremos una función para crear diagramas de dispersión.\nPrimero observemos un gráfico sencillo:\n\nggplot(\n  superstore,\n  aes(\n    x = Sales,\n    y = Profit\n  )\n) +\n  geom_point()\n\n\n\n\n\n\n\n\nPodemos construir una función que reciba los nombres de las variables que queremos representar.\nAdemás, permitiremos que el usuario proporcione una variable de agrupación opcional.\n\nCrear crear_grafico()\n\ncrear_grafico &lt;- function(\n  datos,\n  x,\n  y,\n  grupo = NULL\n) {\n\n  # Validar la variable x\n  if (!x %in% names(datos)) {\n    stop(\"La variable x no existe.\")\n  }\n\n  # Validar la variable y\n  if (!y %in% names(datos)) {\n    stop(\"La variable y no existe.\")\n  }\n\n  # Comprobar que x e y sean numéricas\n  if (\n    !is.numeric(datos[[x]]) ||\n    !is.numeric(datos[[y]])\n  ) {\n    stop(\"Las variables x e y deben ser numéricas.\")\n  }\n\n  # Validar el grupo si fue proporcionado\n  if (\n    !is.null(grupo) &&\n    !grupo %in% names(datos)\n  ) {\n    stop(\"La variable de agrupación no existe.\")\n  }\n\n  # Construir el gráfico\n  grafico &lt;- ggplot(\n    datos,\n    aes(\n      x = .data[[x]],\n      y = .data[[y]]\n    )\n  ) +\n    geom_point(alpha = 0.5) +\n    labs(\n      x = x,\n      y = y,\n      title = paste(y, \"frente a\", x)\n    ) +\n    theme_minimal()\n\n  # Incorporar color si existe una variable de agrupación\n  if (!is.null(grupo)) {\n\n    grafico &lt;- grafico +\n      aes(color = .data[[grupo]])\n\n  }\n\n  grafico\n}\n\n\n\nComprender NULL y &&\nObservemos esta parte:\nif (\n  !is.null(grupo) &&\n  !grupo %in% names(datos)\n) {\n  stop(\"La variable de agrupación no existe.\")\n}\nEl argumento grupo tiene un valor predeterminado:\ngrupo = NULL\nEsto significa que podemos llamar a la función sin proporcionar una variable de agrupación.\nNULL representa la ausencia de un objeto o valor. No es lo mismo que una cadena vacía:\n\ngrupo &lt;- NULL\n\ngrupo_vacio &lt;- \"\"\n\nis.null(grupo)\n\n[1] TRUE\n\nis.null(grupo_vacio)\n\n[1] FALSE\n\n\nEl primer objeto es NULL; el segundo es una cadena de caracteres que no contiene texto.\nAhora examinemos &&.\nEs el operador lógico AND de evaluación corta. Para que la condición completa sea verdadera, ambas condiciones deben ser verdaderas.\nPero hay un detalle importante: R evalúa primero la condición de la izquierda.\nSi esta resulta falsa, no necesita evaluar la condición de la derecha.\nPor eso:\n!is.null(grupo) &&\n  !grupo %in% names(datos)\nprimero comprueba que grupo no sea NULL.\nSolo si existe un grupo comprueba que su nombre no esté entre las columnas de los datos.\nEsta característica se denomina evaluación de cortocircuito.\nLa segunda condición también evita que intentemos comprobar la existencia de una variable de agrupación cuando el usuario no ha proporcionado ninguna.\nMás adelante, dentro de la función, encontramos:\nif (!is.null(grupo)) {\n\n  grafico &lt;- grafico +\n    aes(color = .data[[grupo]])\n\n}\nAquí hacemos algo diferente: si existe una variable de agrupación, añadimos una estética de color al gráfico.\nSi grupo es NULL, no añadimos esa estética.\n\n\nEjecutar la función\nPrimero crearemos un gráfico sin agrupación:\n\ngrafico_profit &lt;- crear_grafico(\n  datos = superstore,\n  x = \"Sales\",\n  y = \"Profit\"\n)\n\ngrafico_profit\n\n\n\n\n\n\n\n\nAhora colorearemos los puntos según la categoría:\n\ngrafico_category &lt;- crear_grafico(\n  datos = superstore,\n  x = \"Sales\",\n  y = \"Profit\",\n  grupo = \"Category\"\n)\n\ngrafico_category\n\n\n\n\n\n\n\n\nY finalmente utilizaremos el segmento:\n\ngrafico_discount &lt;- crear_grafico(\n  datos = superstore,\n  x = \"Discount\",\n  y = \"Sales\",\n  grupo = \"Segment\"\n)\n\ngrafico_discount\n\n\n\n\n\n\n\n\nLa función permite construir diferentes gráficos cambiando los argumentos, sin repetir toda la estructura de ggplot().",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "22. Construir las piezas pequeñas"
+    ]
+  },
+  {
+    "objectID": "analysis/c22.html#una-función-que-recibe-otra-función",
+    "href": "analysis/c22.html#una-función-que-recibe-otra-función",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "22.7. Una función que recibe otra función",
+    "text": "22.7. Una función que recibe otra función\nPodemos aprovechar que las funciones son objetos para construir una función que reciba otra función como argumento.\nA estas funciones se las suele llamar funciones de orden superior.\nConstruyamos un ejemplo:\n\nejecutar_analisis &lt;- function(\n  funcion,\n  datos,\n  ...\n) {\n\n  funcion(\n    datos = datos,\n    ...\n  )\n\n}\n\nEl argumento funcion recibirá una función que queremos ejecutar.\nEl argumento datos recibirá el conjunto de datos.\nLos tres puntos ... permitirán recibir argumentos adicionales.\nDespués, dentro de la función, reenviamos esos argumentos a la función recibida.\nProbemos:\n\nejecutar_analisis(\n  funcion = analisis_descriptivo,\n  datos = superstore,\n  variable = \"Profit\",\n  grupo = \"Category\",\n  operacion = \"promedio\"\n)\n\n# A tibble: 3 × 2\n  Category        valor\n  &lt;chr&gt;           &lt;dbl&gt;\n1 Furniture        8.70\n2 Office Supplies 20.3 \n3 Technology      78.8 \n\n\nLa función ejecutar_analisis() no necesita conocer los detalles internos de analisis_descriptivo().\nSimplemente recibe una función y le entrega los argumentos correspondientes.\nPodemos explicar este comportamiento en tres pasos:\n\nRecibimos una función mediante el argumento funcion.\nRecibimos argumentos adicionales mediante ....\nEjecutamos la función recibida y reenviamos esos argumentos.\n\n\nComprender los tres puntos\nEn R, ... permite que una función reciba un número variable de argumentos.\nPor ejemplo:\n\nsumar &lt;- function(a, b) {\n  a + b\n}\n\nmultiplicar &lt;- function(a, b) {\n  a * b\n}\n\nejecutar &lt;- function(funcion, ...) {\n\n  funcion(...)\n\n}\n\nejecutar(\n  sumar,\n  a = 10,\n  b = 20\n)\n\n[1] 30\n\nejecutar(\n  multiplicar,\n  a = 10,\n  b = 20\n)\n\n[1] 200\n\n\nLa expresión funcion(...) reenvía los argumentos capturados por los tres puntos a la función que recibimos.\nTambién podemos convertir esos argumentos en una lista:\n\ninspeccionar &lt;- function(...) {\n\n  argumentos &lt;- list(...)\n\n  print(argumentos)\n\n  print(names(argumentos))\n\n}\n\ninspeccionar(\n  variable = \"Sales\",\n  grupo = \"Category\",\n  operacion = \"promedio\"\n)\n\n$variable\n[1] \"Sales\"\n\n$grupo\n[1] \"Category\"\n\n$operacion\n[1] \"promedio\"\n\n[1] \"variable\"  \"grupo\"     \"operacion\"\n\n\nlist(...) recoge los argumentos adicionales y los organiza en una lista.\nEsto resulta útil cuando no sabemos de antemano cuántos argumentos recibirá una función.\nHay que distinguir dos situaciones:\n\n... en la definición de una función permite recibir argumentos adicionales.\n... dentro de una llamada a otra función permite reenviar los argumentos recibidos.\n\nEsta capacidad será importante cuando construyamos funciones que coordinen varias operaciones.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "22. Construir las piezas pequeñas"
+    ]
+  },
+  {
+    "objectID": "analysis/c22.html#abstracción-y-modularidad",
+    "href": "analysis/c22.html#abstracción-y-modularidad",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "22.8. Abstracción y modularidad",
+    "text": "22.8. Abstracción y modularidad\nLlegamos a una idea fundamental del capítulo.\nHemos construido tres funciones:\ncrear_formula()\n\nanalisis_descriptivo()\n\ncrear_grafico()\nCada una resuelve una tarea diferente.\nPodríamos escribir todo el código en una sola función. Sin embargo, eso haría más difícil comprenderlo, modificarlo y reutilizarlo.\nAquí aparecen dos conceptos relacionados: abstracción y modularidad.\n\nAbstracción: pensar en el problema\nLa abstracción consiste en identificar las características importantes de un problema y dejar de lado los detalles que no necesitamos considerar en ese momento.\nPor ejemplo, cuando utilizamos:\ncrear_formula(\n  \"Profit\",\n  c(\"Sales\", \"Discount\")\n)\nno necesitamos pensar en todos los pasos internos que utiliza R para construir una fórmula.\nNos concentramos en lo que queremos obtener: una fórmula que represente una relación entre variables.\nLa función nos ofrece una abstracción de ese proceso.\n\n\nModularidad: organizar la solución\nLa modularidad consiste en dividir un programa en unidades que tienen responsabilidades definidas y que pueden desarrollarse, modificarse y utilizarse de manera relativamente independiente.\nPor ejemplo:\n\nSi queremos modificar la apariencia de un gráfico, podemos modificar crear_grafico().\nSi queremos incorporar una nueva operación descriptiva, podemos modificar analisis_descriptivo().\nSi queremos ampliar la construcción de fórmulas, podemos modificar crear_formula().\n\nNo necesitamos modificar todas las funciones para incorporar cada cambio.\n\n\nDos ideas complementarias\nPodemos resumir la diferencia de esta manera:\n\n\n\n\n\n\n\nConcepto\nPregunta principal\n\n\n\n\nAbstracción\n¿Cómo puedo pensar en el problema sin ocuparme de todos sus detalles?\n\n\nModularidad\n¿Cómo puedo organizar el código para que sus partes tengan responsabilidades definidas?\n\n\n\nNo son conceptos exclusivos de un paradigma de programación.\nLa abstracción y la modularidad aparecen tanto en la programación imperativa como en la funcional.\nSin embargo, cuando trabajamos con funciones pequeñas y composición, podemos construir abstracciones que también facilitan la organización modular del programa.\nEn nuestro proyecto, ambas ideas trabajan juntas.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "22. Construir las piezas pequeñas"
+    ]
+  },
+  {
+    "objectID": "analysis/c22.html#relación-con-racket",
+    "href": "analysis/c22.html#relación-con-racket",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "22.9. Relación con Racket",
+    "text": "22.9. Relación con Racket\nEn Racket también podemos dividir un problema en funciones pequeñas.\nPor ejemplo:\n(define (promedio x y)\n  (/ (+ x y) 2))\n\n(define (duplicar x)\n  (* x 2))\nCada función tiene una responsabilidad concreta.\nTambién podemos construir funciones que reciban otras funciones:\n(define (ejecutar funcion valor)\n  (funcion valor))\n\n(define (duplicar x)\n  (* x 2))\n\n(ejecutar duplicar 10)\nEl resultado es:\n20\nLa idea general es similar a lo que hemos hecho en R: las funciones pueden utilizarse como valores y pueden recibirse como argumentos.\nSin embargo, debemos recordar que R y Racket tienen modelos de evaluación, estructuras y características propias. La comparación sirve para comprender la idea de composición y reutilización, no para afirmar que ambos lenguajes funcionan exactamente igual.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "22. Construir las piezas pequeñas"
+    ]
+  },
+  {
+    "objectID": "analysis/c22.html#resumen-del-capítulo",
+    "href": "analysis/c22.html#resumen-del-capítulo",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "22.10. Resumen del capítulo",
+    "text": "22.10. Resumen del capítulo\nEn este capítulo hemos construido tres funciones que representan piezas de nuestro futuro proyecto:\n\ncrear_formula() construye fórmulas a partir de nombres de variables.\nanalisis_descriptivo() calcula diferentes resúmenes por grupo.\ncrear_grafico() construye gráficos a partir de variables seleccionadas.\n\nTambién hemos estudiado:\n\nLa validación de argumentos.\nEl uso de switch() para seleccionar operaciones.\nEl significado de NULL.\nLa evaluación de cortocircuito mediante &&.\nLas funciones como objetos.\nLas funciones de orden superior.\nEl uso de ... para recibir y reenviar argumentos.\nLa relación entre abstracción y modularidad.\n\nLa idea más importante es que un proyecto puede construirse a partir de funciones pequeñas que resuelven tareas concretas.\nCada función debe ocuparse de una responsabilidad y ofrecer una interfaz que permita utilizarla sin conocer todos sus detalles internos.\nEn el siguiente capítulo comenzaremos a conectar estas piezas para construir un pipeline de análisis.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "22. Construir las piezas pequeñas"
+    ]
+  },
+  {
+    "objectID": "analysis/c22.html#ejercicios",
+    "href": "analysis/c22.html#ejercicios",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "22.11. Ejercicios",
+    "text": "22.11. Ejercicios\n\nEjercicio 1. Construir otra fórmula\nUtiliza crear_formula() para construir una fórmula que represente:\nSales ~ Discount\nDespués construye otra fórmula que represente:\nProfit ~ Sales + Quantity\nInspecciona ambas utilizando:\nall.vars()\nPregunta: ¿Necesitaste modificar la función para construir las dos fórmulas?\n\n\nEjercicio 2. Calcular otro resumen\nUtiliza analisis_descriptivo() para calcular la suma de Profit por Category.\nDespués calcula la mediana de Sales por Category.\nCompara los dos resultados.\nPregunta: ¿Qué parte del código cambió entre las dos llamadas?\n\n\nEjercicio 3. Crear otro gráfico\nUtiliza crear_grafico() para representar:\n\nX: Discount.\nY: Sales.\nGrupo: Segment.\n\nDespués construye otro gráfico utilizando:\n\nX: Sales.\nY: Profit.\nGrupo: Category.\n\nPregunta: ¿Qué ventajas tiene utilizar una función en lugar de escribir cada gráfico desde cero?\n\n\nEjercicio 4. Modificar una función\nModifica analisis_descriptivo() para incorporar una nueva operación:\nmaximo\nLa operación deberá calcular el valor máximo de la variable para cada grupo.\nPrueba:\nanalisis_descriptivo(\n  datos = superstore,\n  variable = \"Profit\",\n  grupo = \"Category\",\n  operacion = \"maximo\"\n)\nPregunta: ¿Fue necesario modificar las otras funciones?\n\n\nEjercicio 5. Identificar responsabilidades\nImagina que nuestro proyecto necesita incorporar tres cambios:\n\nCambiar los colores de los gráficos.\nIncorporar el cálculo de la desviación estándar.\nConstruir fórmulas con tres variables explicativas.\n\nIndica qué función debería modificarse en cada caso:\n\ncrear_formula()\nanalisis_descriptivo()\ncrear_grafico()\n\nPregunta: ¿Por qué es conveniente que cada función tenga una responsabilidad específica?",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "22. Construir las piezas pequeñas"
+    ]
+  },
+  {
+    "objectID": "analysis/c22.html#soluciones-y-reflexiones-sobre-los-ejercicios",
+    "href": "analysis/c22.html#soluciones-y-reflexiones-sobre-los-ejercicios",
+    "title": "22. Construir las piezas pequeñas",
+    "section": "22.12. Soluciones y reflexiones sobre los ejercicios",
+    "text": "22.12. Soluciones y reflexiones sobre los ejercicios\n\nEjercicio 1. Construir otra fórmula\nUtilizamos crear_formula() para construir las dos fórmulas solicitadas:\n\nmi_formula1 &lt;- crear_formula(\n  \"Sales\",\n  \"Discount\"\n)\n\nmi_formula2 &lt;- crear_formula(\n  \"Profit\",\n  c(\"Sales\", \"Quantity\")\n)\n\nall.vars(mi_formula1)\n\n[1] \"Sales\"    \"Discount\"\n\nall.vars(mi_formula2)\n\n[1] \"Profit\"   \"Sales\"    \"Quantity\"\n\n\nLa primera fórmula contiene las variables Sales y Discount. La segunda contiene Profit, Sales y Quantity.\nRespuesta: No fue necesario modificar la función. crear_formula() ya permite recibir una o varias variables explicativas. Cuando recibe un vector con varios nombres, reformulate() construye una fórmula que incorpora todas esas variables.\nEsto muestra una ventaja de la abstracción: podemos utilizar una misma función para construir fórmulas diferentes sin tener que escribir código específico para cada caso.\n\n\nEjercicio 2. Calcular otro resumen\nPrimero calculamos la suma de Profit por categoría:\n\nanalisis_descriptivo(\n  superstore,\n  \"Profit\",\n  \"Category\",\n  \"suma\"\n)\n\n# A tibble: 3 × 2\n  Category          valor\n  &lt;chr&gt;             &lt;dbl&gt;\n1 Furniture        18451.\n2 Office Supplies 122491.\n3 Technology      145455.\n\n\nResultado:\n\n\n\nCategory\nvalor\n\n\n\n\nFurniture\n18451.27\n\n\nOffice Supplies\n122490.80\n\n\nTechnology\n145454.95\n\n\n\nDespués calculamos la mediana de Sales por categoría:\n\nanalisis_descriptivo(\n  superstore,\n  \"Sales\",\n  \"Category\",\n  operacion = \"mediana\"\n)\n\n# A tibble: 3 × 2\n  Category        valor\n  &lt;chr&gt;           &lt;dbl&gt;\n1 Furniture       182. \n2 Office Supplies  27.4\n3 Technology      166. \n\n\nResultado:\n\n\n\nCategory\nvalor\n\n\n\n\nFurniture\n182.220\n\n\nOffice Supplies\n27.418\n\n\nTechnology\n166.160\n\n\n\nRespuesta: Entre las dos llamadas cambiaron dos argumentos: variable y operacion.\nEn la primera llamada analizamos Profit y calculamos su suma. En la segunda analizamos Sales y calculamos su mediana.\nEl argumento grupo permaneció igual: en ambos casos agrupamos los datos por Category.\nLa función no necesitó modificarse. Su comportamiento cambia según los argumentos que recibe. Esta es precisamente una de las ventajas de construir funciones reutilizables: podemos aplicar una misma operación general a distintas variables y solicitar diferentes cálculos.\n\n\nEjercicio 3. Crear otro gráfico\nConstruimos el primer gráfico relacionando los descuentos con las ventas y coloreando los puntos según el segmento:\n\ncrear_grafico(\n  superstore,\n  \"Discount\",\n  \"Sales\",\n  grupo = \"Segment\"\n)\n\n\n\n\n\n\n\n\nDespués construimos el segundo gráfico relacionando las ventas con las ganancias y coloreando los puntos según la categoría:\n\ncrear_grafico(\n  superstore,\n  \"Sales\",\n  \"Profit\",\n  grupo = \"Category\"\n)\n\n\n\n\n\n\n\n\nRespuesta: Utilizar una función evita tener que escribir desde cero todos los componentes de cada gráfico. En lugar de repetir el código de ggplot(), geom_point(), labs() y theme_minimal(), solamente proporcionamos los nombres de las variables que queremos representar.\nAdemás, la función mantiene una estructura común para los gráficos y permite modificar sus variables y agrupaciones mediante argumentos.\nEsto facilita la reutilización del código y reduce las posibilidades de introducir diferencias accidentales entre gráficos que deberían seguir el mismo criterio de presentación.\n\n\nEjercicio 4. Modificar una función\nPara incorporar la operación maximo, modificamos dos partes de analisis_descriptivo().\nPrimero, agregamos \"maximo\" a la lista de operaciones reconocidas:\nif (!operacion %in% c(\n  \"promedio\", \"suma\", \"mediana\", \"maximo\"\n)) {\n  stop(\"Operación no reconocida.\")\n}\nDespués, incorporamos la operación correspondiente dentro de switch():\nmaximo = max(\n  .data[[variable]],\n  na.rm = TRUE\n)\nLa parte de summarise() queda así:\nsummarise(\n  valor = switch(\n    operacion,\n    promedio = mean(\n      .data[[variable]],\n      na.rm = TRUE\n    ),\n    suma = sum(\n      .data[[variable]],\n      na.rm = TRUE\n    ),\n    mediana = median(\n      .data[[variable]],\n      na.rm = TRUE\n    ),\n    maximo = max(\n      .data[[variable]],\n      na.rm = TRUE\n    )\n  ),\n  .groups = \"drop\"\n)\nAl ejecutar la nueva operación:\nanalisis_descriptivo(\n  superstore,\n  \"Profit\",\n  \"Category\",\n  \"maximo\"\n)\nObtenemos:\n\n\n\nCategory\nvalor\n\n\n\n\nFurniture\n1013.127\n\n\nOffice Supplies\n4946.370\n\n\nTechnology\n8399.976\n\n\n\nRespuesta: No fue necesario modificar las otras funciones. Solamente modificamos analisis_descriptivo(), porque es la responsable de realizar los cálculos descriptivos.\ncrear_formula() y crear_grafico() tienen responsabilidades diferentes y no dependen de la operación estadística que agregamos.\nEste ejercicio permite observar una ventaja de la modularidad: cuando cada función tiene una responsabilidad bien definida, podemos ampliar una parte del programa sin tener que modificar todas las demás.\n\n\nEjercicio 5. Identificar responsabilidades\nLas tres modificaciones propuestas corresponden a funciones diferentes:\n\n\n\n\n\n\n\nModificación\nFunción responsable\n\n\n\n\nCambiar los colores de un gráfico\ncrear_grafico()\n\n\nIncorporar la desviación estándar\nanalisis_descriptivo()\n\n\nConstruir fórmulas con tres variables explicativas\ncrear_formula()\n\n\n\nRespuesta y reflexión:\nLa asignación es correcta porque cada función tiene una responsabilidad específica.\n\ncrear_grafico() se ocupa de construir gráficos.\nanalisis_descriptivo() se ocupa de calcular resúmenes estadísticos.\ncrear_formula() se ocupa de construir fórmulas.\n\nPor tanto, cada modificación debe realizarse en la función que tiene la responsabilidad correspondiente.\nEsta reflexión permite distinguir dos conceptos relacionados: abstracción y modularidad.\nLa abstracción consiste en identificar las características importantes de un problema y construir una representación que permita trabajar con ellas sin tener que ocuparse continuamente de todos los detalles.\nLa modularidad consiste en organizar un programa en unidades más pequeñas, con responsabilidades definidas, que puedan desarrollarse, modificarse y mantenerse de manera independiente.\nAmbos conceptos se complementan. La abstracción ayuda a pensar y simplificar el problema; la modularidad ayuda a organizar la solución en componentes que colaboran entre sí.\nEn programación funcional, como la que hemos explorado mediante Racket, la abstracción y la composición de funciones son herramientas importantes para razonar sobre los problemas. En otros contextos de programación, como el imperativo, suele destacarse especialmente la organización modular del código.\nSin embargo, no son propiedades exclusivas de un paradigma o de un lenguaje. Podemos utilizar abstracción y modularidad tanto en R como en Racket, Python u otros lenguajes.\nLa idea fundamental es que un programa bien organizado no consiste simplemente en dividir el código en partes pequeñas. También debemos procurar que cada parte tenga un propósito claro y que sus responsabilidades estén bien delimitadas.",
+    "crumbs": [
+      "Inicio",
+      "PARTE V — Proyecto completo.",
+      "22. Construir las piezas pequeñas"
+    ]
   }
 ]
